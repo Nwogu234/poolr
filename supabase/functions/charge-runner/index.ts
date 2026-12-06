@@ -1,56 +1,46 @@
-// Bills due charges and sends pending refunds. Called every minute by the
-// scheduler with the CRON_SECRET. Claims rows with SKIP LOCKED, so two runs
-// never take the same charge; Stripe idempotency keys come from our row ids.
-import type Stripe from "stripe";
+// Bills due charges, settles stuck ones and sends pending refunds. Called
+// every minute by the scheduler with the CRON_SECRET. Rows are claimed with
+// SKIP LOCKED; Stripe idempotency keys come from our row ids (see run.ts).
 import { db } from "../_shared/db.ts";
 import { env, handler, json, requireCron } from "../_shared/http.ts";
 import { idem, stripe } from "../_shared/stripe.ts";
+import { attemptCharge, type ChargeStore, type DueCharge, type Payments } from "./run.ts";
 
 Deno.serve(handler(async (req) => {
   requireCron(req, env("CRON_SECRET"));
   const sql = db();
   const s = stripe();
-  const summary = { charged: 0, failed: 0, refunds: 0 };
+  const store: ChargeStore = {
+    result: async (id, ok, pi, code, needsAction) => {
+      await sql`select private.charge_result(${id}, ${ok}, ${pi}, ${code}, ${needsAction})`;
+    },
+    recordPaymentIntent: async (id, pi) => {
+      await sql`select private.record_payment_intent(${id}, ${pi})`;
+    },
+  };
+  const payments: Payments = {
+    createPaymentIntent: (params, key) =>
+      s.paymentIntents.create(params as never, { idempotencyKey: key }) as unknown as Promise<
+        { id: string; status: string }
+      >,
+  };
 
-  const due = await sql`select * from private.claim_due_charges(50)`;
-  for (const c of due) {
-    if (!c.stripe_customer_id || !c.stripe_payment_method_id) {
-      await sql`select private.charge_result(${c.charge_id}, false, null, 'no_card', false)`;
-      summary.failed++;
-      continue;
-    }
-    try {
-      const pi = await s.paymentIntents.create({
-        amount: Number(c.amount_minor),
-        currency: String(c.currency).toLowerCase(),
-        customer: c.stripe_customer_id,
-        payment_method: c.stripe_payment_method_id,
-        off_session: true,
-        confirm: true,
-        description: c.description,
-        transfer_group: `pool_${c.pool_id}`,
-        metadata: { charge_id: c.charge_id, business_id: c.business_id, pool_id: c.pool_id },
-      }, { idempotencyKey: idem.charge(c.charge_id, c.attempt) });
-      if (pi.status === "succeeded") {
-        await sql`select private.charge_result(${c.charge_id}, true, ${pi.id})`;
-        summary.charged++;
-      }
-      // Other statuses (processing) are settled by the webhook.
-    } catch (e) {
-      const err = e as Stripe.errors.StripeError & { payment_intent?: { id: string } };
-      const needsAction = err.code === "authentication_required";
-      await sql`select private.charge_result(${c.charge_id}, false, ${err.payment_intent?.id ?? null},
-        ${err.code ?? "error"}, ${needsAction})`;
-      summary.failed++;
-    }
+  const summary = { charged: 0, declined: 0, pending: 0, reconciled: 0, refunds: 0 };
+  // Stuck first: repeat the same attempt with the same key and settle from Stripe's answer.
+  for (const c of await sql<DueCharge[]>`select * from private.claim_stuck_charges(50)`) {
+    await attemptCharge(c, store, payments);
+    summary.reconciled++;
+  }
+  for (const c of await sql<DueCharge[]>`select * from private.claim_due_charges(50)`) {
+    summary[await attemptCharge(c, store, payments)]++;
   }
 
-  const refunds = await sql`select * from private.claim_due_refunds(50)`;
-  for (const r of refunds) {
+  for (const r of await sql`select * from private.claim_due_refunds(50)`) {
     try {
-      await s.refunds.create({ payment_intent: r.stripe_payment_intent_id, amount: Number(r.amount_minor) }, {
-        idempotencyKey: idem.refund(r.refund_id),
-      });
+      await s.refunds.create(
+        { payment_intent: r.stripe_payment_intent_id, amount: Number(r.amount_minor) },
+        { idempotencyKey: idem.refund(r.refund_id) },
+      );
       await sql`select private.refund_result(${r.refund_id}, true)`;
       summary.refunds++;
     } catch (e) {

@@ -10,18 +10,19 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
   const signature = req.headers.get("stripe-signature");
   const body = await req.text();
-  let event: Stripe.Event;
-  try {
-    event = await stripe().webhooks.constructEventAsync(
-      body,
-      signature ?? "",
-      env("STRIPE_WEBHOOK_SECRET"),
-      300,
-      cryptoProvider,
-    );
-  } catch {
-    return json({ error: "BAD_SIGNATURE" }, 400);
+  // Platform events and Connect (vendor account) events come to separate
+  // endpoints in Stripe, each with its own signing secret; accept either.
+  let event: Stripe.Event | null = null;
+  for (const secret of [env("STRIPE_WEBHOOK_SECRET"), Deno.env.get("STRIPE_CONNECT_WEBHOOK_SECRET")]) {
+    if (!secret) continue;
+    try {
+      event = await stripe().webhooks.constructEventAsync(body, signature ?? "", secret, 300, cryptoProvider);
+      break;
+    } catch {
+      // try the next secret
+    }
   }
+  if (!event) return json({ error: "BAD_SIGNATURE" }, 400);
 
   const sql = db();
   const inserted = await sql`
@@ -82,6 +83,7 @@ async function handle(event: Stripe.Event): Promise<void> {
       return;
     }
     case "account.updated": {
+      if (!event.account) return; // Connect events only
       const account = await s.accounts.retrieve(id);
       await sql`
         update public.vendor_terms t set payouts_enabled = ${

@@ -1,7 +1,7 @@
 -- Payments: saved cards, charge queue, results, missed payments, chargebacks.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(21);
 
 -- Fixture: an approved vendor with a live monthly deal (starts at 3: £24, 4: £22.50, 5: £20).
 insert into auth.users (id, email)
@@ -78,6 +78,22 @@ select ok((select next_attempt_at > now() + interval '1 day' from public.charges
 select is(pg_temp.fail2() || ',' || pg_temp.fail2(), 'retry,retry', 'second and third failures retry again');
 select is(pg_temp.fail2(), 'removed', 'after three retries the seat is removed');
 select is((select frozen from public.profiles where id = '00000000-0000-0000-0000-000000000102'), true, 'and the account is frozen');
+
+-- A late failure for an old PaymentIntent is ignored.
+select is((select private.charge_result((select id from public.charges where business_id = '00000000-0000-0000-0000-000000000202'), false, 'pi_old', 'card_declined')),
+  'stale', 'a failure from an earlier attempt cannot fail the current one');
+-- Money that arrives after the seat was removed is refunded.
+select is(private.charge_result((select id from public.charges where business_id = '00000000-0000-0000-0000-000000000202'), true, 'pi_2'),
+  'refunded_late', 'a payment that lands after removal is recorded and refunded');
+select is((select count(*) from public.refunds where business_id = '00000000-0000-0000-0000-000000000202'), 1::bigint, 'one refund is queued');
+
+-- Stuck charges are reclaimed with the same attempt number (same Stripe key).
+update public.charges set status = 'processing', claimed_at = now() - interval '20 minutes', attempts = 1
+ where business_id = '00000000-0000-0000-0000-000000000203';
+select is((select attempt from private.claim_stuck_charges(10)), 1, 'a stuck charge is retried as the same attempt');
+
+select is((select bool_and(private.rate_limit('t:u1', 2, interval '1 hour')) from generate_series(1, 2))
+          and not private.rate_limit('t:u1', 2, interval '1 hour'), true, 'rate limit allows 2 then refuses');
 
 set local role authenticated;
 select pg_temp.as_user(1);

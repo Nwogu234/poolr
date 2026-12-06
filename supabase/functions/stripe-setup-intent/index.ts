@@ -20,6 +20,19 @@ Deno.serve(handler(async (req) => {
   if (!member || !["owner", "can_join"].includes(member.role)) throw new HttpError(403, "NOT_ALLOWED");
   if (member.frozen || member.banned) throw new HttpError(403, "ACCOUNT_FROZEN");
 
+  // Card-testing defence: a few saved-card attempts per person and per business.
+  for (
+    const [key, max, window] of [
+      [`setup:user:${user.id}`, 5, "1 hour"],
+      [`setup:user:${user.id}:day`, 10, "1 day"],
+      [`setup:business:${businessId}`, 5, "1 hour"],
+      [`setup:business:${businessId}:day`, 10, "1 day"],
+    ] as const
+  ) {
+    const [{ ok }] = await sql`select private.rate_limit(${key}, ${max}, ${window}::interval) as ok`;
+    if (!ok) throw new HttpError(429, "RATE_LIMITED", "Too many card attempts. Please try again later.");
+  }
+
   let [{ customer }] = await sql`select private.stripe_customer_for(${businessId}) as customer`;
   if (!customer) {
     const created = await stripe().customers.create(
@@ -34,6 +47,8 @@ Deno.serve(handler(async (req) => {
     customer,
     usage: "off_session",
     payment_method_types: ["card"],
+    // Ask the bank to authenticate the card holder when the card is saved.
+    payment_method_options: { card: { request_three_d_secure: "any" } },
     metadata: { business_id: businessId },
   });
   const ephemeralKey = await stripe().ephemeralKeys.create({ customer }, { apiVersion: STRIPE_API_VERSION });

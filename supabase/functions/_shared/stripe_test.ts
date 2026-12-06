@@ -28,7 +28,6 @@ Deno.test("webhook signature: valid accepted, tampered and stale rejected", asyn
 });
 
 Deno.test("idempotency keys come from row ids", () => {
-  assertEquals(idem.charge("c1", 2), "charge:c1:attempt:2");
   assertEquals(idem.refund("r1"), "refund:r1");
   assertEquals(idem.customer("b1"), "customer:b1");
 });

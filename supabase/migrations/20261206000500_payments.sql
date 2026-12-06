@@ -14,6 +14,29 @@ create table private.stripe_events (
 -- Invoice numbers: POOLR-<year>-<sequence>.
 create sequence private.invoice_seq;
 
+-- When the runner claimed a charge (to find ones stuck in 'processing').
+alter table public.charges add column claimed_at timestamptz;
+
+-- Simple sliding-window rate limits for edge functions.
+create table private.rate_events (
+  key text not null,
+  at timestamptz not null default now()
+);
+create index rate_events_key on private.rate_events (key, at);
+
+-- True (and counted) if under the limit; false if the caller must wait.
+create or replace function private.rate_limit(p_key text, p_max int, p_window interval) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended('rate:' || p_key, 0));
+  if (select count(*) from private.rate_events where key = p_key and at > now() - p_window) >= p_max then
+    return false;
+  end if;
+  insert into private.rate_events (key) values (p_key);
+  delete from private.rate_events where key = p_key and at < now() - interval '2 days';
+  return true;
+end $$;
+
 -- ---------------------------------------------------------------------------
 -- Customers and cards
 -- ---------------------------------------------------------------------------
@@ -101,7 +124,7 @@ begin
      limit p_limit
      for update skip locked
   ), claimed as (
-    update public.charges c set status = 'processing', attempts = c.attempts + 1
+    update public.charges c set status = 'processing', attempts = c.attempts + 1, claimed_at = now()
       from due where c.id = due.id
     returning c.id, c.attempts, c.amount_minor, c.currency, c.seat_id, c.pool_id, c.business_id, c.kind
   )
@@ -115,6 +138,41 @@ begin
     left join private.stripe_customers sc on sc.business_id = cl.business_id
     left join private.payment_method_refs r on r.payment_method_id = s.payment_method_id;
 end $$;
+
+-- Charges left in 'processing' (runner died, or Stripe timed out). The runner
+-- repeats the same attempt with the same idempotency key, so Stripe returns
+-- the original PaymentIntent instead of charging again, and settles from it.
+create or replace function private.claim_stuck_charges(p_limit int default 50)
+returns table (charge_id uuid, attempt int, amount_minor bigint, currency char(3), stripe_customer_id text,
+               stripe_payment_method_id text, pool_id uuid, business_id uuid, description text)
+language plpgsql security definer set search_path = '' as $$
+begin
+  return query
+  with stuck as (
+    select c.id from public.charges c
+     where c.status = 'processing' and c.claimed_at < now() - interval '15 minutes'
+     order by c.claimed_at limit p_limit
+     for update skip locked
+  ), claimed as (
+    update public.charges c set claimed_at = now() from stuck where c.id = stuck.id
+    returning c.id, c.attempts, c.amount_minor, c.currency, c.seat_id, c.pool_id, c.business_id
+  )
+  select cl.id, cl.attempts, cl.amount_minor, cl.currency, sc.stripe_customer_id, r.stripe_payment_method_id,
+         cl.pool_id, cl.business_id, format('Poolr: %s, Pool #%s', pr.name, p.number)
+    from claimed cl
+    join public.pool_seats s on s.id = cl.seat_id
+    join public.pools p on p.id = cl.pool_id
+    join public.products pr on pr.id = p.product_id
+    left join private.stripe_customers sc on sc.business_id = cl.business_id
+    left join private.payment_method_refs r on r.payment_method_id = s.payment_method_id;
+end $$;
+
+-- Remember the PaymentIntent of the current attempt (before its outcome is known).
+create or replace function private.record_payment_intent(p_charge uuid, p_payment_intent text) returns void
+language sql security definer set search_path = '' as $$
+  insert into private.charge_refs (charge_id, stripe_payment_intent_id) values (p_charge, p_payment_intent)
+  on conflict (charge_id) do update set stripe_payment_intent_id = excluded.stripe_payment_intent_id;
+$$;
 
 -- Remove a seat for missed payments: it leaves (the others are protected),
 -- the joiner's account is frozen and their standing drops.
@@ -135,16 +193,32 @@ end $$;
 create or replace function private.charge_result(p_charge uuid, p_succeeded boolean, p_payment_intent text,
   p_error text default null, p_requires_action boolean default false) returns text
 language plpgsql security definer set search_path = '' as $$
-declare c public.charges; v_retries int; v_over int; v_next interval;
+declare c public.charges; v_retries int; v_over int; v_next interval; v_latest text; v_seat public.seat_status;
 begin
   select * into c from public.charges where id = p_charge for update;
   if not found then raise exception 'unknown charge %', p_charge; end if;
+  select stripe_payment_intent_id into v_latest from private.charge_refs where charge_id = c.id;
+  -- A late failure from an earlier attempt must not fail the current one.
+  if not p_succeeded and p_payment_intent is not null and v_latest is not null and v_latest <> p_payment_intent then
+    return 'stale';
+  end if;
+  -- A failure only counts while the charge is being attempted.
+  if not p_succeeded and c.status <> 'processing' then return c.status::text; end if;
   insert into private.charge_refs (charge_id, stripe_payment_intent_id, last_error) values (c.id, p_payment_intent, p_error)
   on conflict (charge_id) do update set stripe_payment_intent_id = coalesce(excluded.stripe_payment_intent_id, private.charge_refs.stripe_payment_intent_id),
                                         last_error = excluded.last_error;
-  if c.status in ('succeeded', 'refunded', 'partially_refunded', 'cancelled') then return c.status::text; end if;
+  if c.status in ('succeeded', 'refunded', 'partially_refunded') then return c.status::text; end if;
 
   if p_succeeded then
+    select status into v_seat from public.pool_seats where id = c.seat_id;
+    if c.status = 'cancelled' or v_seat in ('removed', 'left', 'cancelled') and c.status = 'failed' then
+      -- Money arrived for a charge we had given up on: record it and give it back.
+      update public.charges set status = 'succeeded', paid_at = now(), next_attempt_at = null where id = c.id;
+      insert into public.refunds (charge_id, business_id, amount_minor, source, reason)
+      values (c.id, c.business_id, c.amount_minor, 'poolr', 'Payment arrived after the charge was closed');
+      perform private.audit_as('stripe', 'charge.late_success_refunded', 'charge', c.id::text);
+      return 'refunded_late';
+    end if;
     update public.charges set status = 'succeeded', paid_at = now(), next_attempt_at = null,
            invoice_number = coalesce(invoice_number, 'POOLR-' || to_char(now(), 'YYYY') || '-' || lpad(nextval('private.invoice_seq')::text, 7, '0'))
      where id = c.id;
@@ -236,6 +310,7 @@ begin
     'set_stripe_customer(uuid,text)', 'stripe_customer_for(uuid)',
     'record_payment_method(uuid,text,text,text,text,int,int)', 'claim_due_charges(int)',
     'charge_result(uuid,boolean,text,text,boolean)', 'chargeback(text,text)', 'remove_for_non_payment(uuid)',
+    'claim_stuck_charges(int)', 'record_payment_intent(uuid,text)', 'rate_limit(text,int,interval)',
     'claim_due_refunds(int)', 'refund_result(uuid,boolean)'
   ] loop
     execute format('revoke all on function private.%s from public, anon, authenticated', f);
