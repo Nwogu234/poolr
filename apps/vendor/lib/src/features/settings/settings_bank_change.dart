@@ -75,13 +75,19 @@ class _BankChangeStripeDialogState extends ConsumerState<BankChangeStripeDialog>
       _error = null;
     });
     String? error;
+    final repo = SettingsRepository(ref.read(poolrApiProvider));
     try {
-      final url = await SettingsRepository(ref.read(poolrApiProvider)).stripeDashboardLink(vendor.vendorId);
-      final uri = url == null ? null : Uri.tryParse(url);
-      if (uri == null || !stripeDashboardUrlAllowed(uri)) {
-        error = _otherError;
-      } else {
-        await ref.read(stripeDashboardOpenerProvider)(uri);
+      // The backend asks for a recent sign-in here too (REAUTH_REQUIRED).
+      final link = await withReauth(context, ref, () async => (url: await repo.stripeDashboardLink(vendor.vendorId)));
+      if (!mounted) return;
+      if (link != null) {
+        // Null link: they closed "Confirm it's you", so nothing to say.
+        final uri = link.url == null ? null : Uri.tryParse(link.url!);
+        if (uri == null || !stripeDashboardUrlAllowed(uri)) {
+          error = _otherError;
+        } else {
+          await ref.read(stripeDashboardOpenerProvider)(uri);
+        }
       }
     } on PoolrRpcException catch (e) {
       error = e.code == 'NOT_ALLOWED' ? 'Only the owner or finance can change the bank account.' : _otherError;

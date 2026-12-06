@@ -244,6 +244,52 @@ void main() {
       expect(find.textContaining('raw server text'), findsNothing);
     });
 
+    testWidgets('asks to confirm it is you first when the backend wants a recent sign-in', (tester) async {
+      final app = await _pump(
+        tester,
+        setUp: (api, _) {
+          var confirmed = false;
+          api.onInvoke('stripe-dashboard-link', (_) {
+            if (!confirmed) {
+              confirmed = true;
+              throw const ReauthRequiredException();
+            }
+            return {'url': 'https://connect.stripe.com/express/sample'};
+          });
+        },
+      );
+      await _openStep1(tester);
+      await tester.tap(find.text('Open my Stripe payouts page'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ConfirmCodeDialog), findsOneWidget);
+      expect(_opened, isEmpty);
+      await tester.enterText(
+        find.descendant(of: find.byType(ConfirmCodeDialog), matching: find.byType(TextField)),
+        '123456',
+      );
+      await tester.pumpAndSettle();
+      expect(_invokes(app, 'stripe-dashboard-link'), [
+        for (var i = 0; i < 2; i++) {'vendor_id': sampleVendorId},
+      ]);
+      expect(_opened, [Uri.parse('https://connect.stripe.com/express/sample')]);
+      expect(find.byType(BankChangeStripeDialog), findsOneWidget);
+    });
+
+    testWidgets('closing "Confirm it\'s you" on step 1 opens nothing and says nothing', (tester) async {
+      await _pump(
+        tester,
+        setUp: (api, _) => api.onInvoke('stripe-dashboard-link', (_) => throw const ReauthRequiredException()),
+      );
+      await _openStep1(tester);
+      await tester.tap(find.text('Open my Stripe payouts page'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(ConfirmCodeDialog), matching: find.bySemanticsLabel('Close')));
+      await tester.pumpAndSettle();
+      expect(find.byType(BankChangeStripeDialog), findsOneWidget);
+      expect(_opened, isEmpty);
+      expect(find.text("We couldn't open Stripe. Please try again."), findsNothing);
+    });
+
     testWidgets("I've changed it closes step 1 and opens step 2", (tester) async {
       await _pump(tester);
       await _openStep2(tester);

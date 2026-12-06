@@ -46,10 +46,10 @@ class SettingsRepository {
     params: {'p_vendor_id': vendorId, 'p_email': email.trim(), 'p_role': role},
   );
 
-  /// Edge function `stripe-dashboard-link` (owner and finance): a one-off
-  /// link to the vendor's own Stripe payouts page, where the bank account is
-  /// changed. Null when the answer has no link. The caller checks the link
-  /// before opening it.
+  /// Edge function `stripe-dashboard-link`: a single-use link to the
+  /// vendor's own Stripe payouts page, where the bank account is changed.
+  /// Needs a recent sign-in, so call it through `withReauth`. Null when the
+  /// answer has no link. The caller checks the link before opening it.
   // TODO(contract): stripe-dashboard-link shape to confirm with Backend
   Future<String?> stripeDashboardLink(String vendorId) async {
     final res = await _api.invoke<Object?>('stripe-dashboard-link', body: {'vendor_id': vendorId});
