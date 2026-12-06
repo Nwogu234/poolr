@@ -1,15 +1,17 @@
-// Vendor business bank account (V0 step 2 and Settings). The browser turns the
-// bank fields into a Stripe.js bank_account token; only the token reaches us.
-// Body: { vendor_id, bank_token, account_number }. Owner only, recent sign-in.
-// account_number (UK, 8 digits) is for the staff bank check (Confirmation of
-// Payee): accepted only with bank_token, kept only after a fresh Stripe token
-// made from it has the same fingerprint as the account's default bank, stored
-// only in Vault, and never logged or echoed.
+// Vendor business bank account (V0 step 2 and Settings).
+// Body: { vendor_id, bank_token?, account_number }. Owner only, recent sign-in.
+// Express accounts: Poolr sets the bank (Stripe.js token, raw fields never
+// reach us) only before Stripe onboarding starts. After that the vendor changes
+// the bank inside Stripe and calls this with account_number only, to confirm it
+// for the bank check. account_number (UK, 8 digits) is kept only after a fresh
+// Stripe token made from it has the same fingerprint as the account's default
+// bank, stored only in Vault, and never logged or echoed.
 // Returns { bank_name, last4, name_matches, payouts_paused_until, bank_check }.
 import { db } from "../_shared/db.ts";
 import { requireRecentAuth, requireUser } from "../_shared/auth.ts";
 import { handler, HttpError, json, requireUuid } from "../_shared/http.ts";
 import { stripe } from "../_shared/stripe.ts";
+import { attachBank } from "../_shared/bank.ts";
 import {
   connectAccountParams,
   currentDefaultBank,
@@ -25,7 +27,8 @@ Deno.serve(handler(async (req) => {
   requireRecentAuth(req);
   const body = await req.json().catch(() => ({}));
   const vendorId = requireUuid(body.vendor_id, "vendor_id");
-  if (typeof body.bank_token !== "string" || !TOKEN.test(body.bank_token)) {
+  const bankToken = body.bank_token ?? null;
+  if (bankToken !== null && (typeof bankToken !== "string" || !TOKEN.test(bankToken))) {
     throw new HttpError(400, "INVALID_INPUT", "bank_token must be a Stripe bank account token");
   }
   const accountNumber = typeof body.account_number === "string"
@@ -35,6 +38,9 @@ Deno.serve(handler(async (req) => {
     throw new HttpError(400, "INVALID_INPUT", "Please enter the 8-digit account number.");
   }
   const vendor = await requireVendorOwner(user.id, vendorId);
+  if (bankToken === null && accountNumber === null) {
+    throw new HttpError(400, "INVALID_INPUT", "Please enter the bank details.");
+  }
   if (vendor.country_code === "GB" && accountNumber === null) {
     throw new HttpError(400, "INVALID_INPUT", "Please enter the 8-digit account number for the bank check.");
   }
@@ -56,20 +62,10 @@ Deno.serve(handler(async (req) => {
     [{ account }] = await sql`select private.vendor_stripe_account(${vendorId}) as account`;
   }
 
-  let bank;
-  try {
-    bank = await stripe().accounts.createExternalAccount(account, {
-      external_account: body.bank_token,
-      default_for_currency: true,
-    });
-  } catch (e) {
-    const code = (e as { code?: string }).code;
-    if (code === "token_already_used" || code === "resource_missing" || code === "invalid_request_error") {
-      throw new HttpError(400, "INVALID_INPUT", "Please check the bank details and try again.");
-    }
-    throw e;
+  if (bankToken !== null) {
+    const [{ made }] = await sql`select private.connect_link_made(${vendorId}) as made`;
+    await attachBank(stripe().accounts, account, bankToken, made);
   }
-  if (bank.object !== "bank_account") throw new HttpError(400, "INVALID_INPUT", "Please add a bank account.");
 
   // Record whatever Stripe now holds as the default bank (C3 pause if it changed).
   const current = await currentDefaultBank(stripe().accounts, account);
@@ -77,6 +73,8 @@ Deno.serve(handler(async (req) => {
     ? await sql`select private.vendor_bank_seen(${account}, ${current.fingerprint}, ${current.bank_name},
                                                 ${current.last4}, ${current.account_holder_name}) as result`
     : [{ result: null }];
+  if (!current) throw new HttpError(409, "NO_BANK_YET", "Add your bank account first.");
+
   // Bank check: prove the number is this exact account (a shared sort code
   // makes sort code + last 4 a weak match), then keep it in Vault only.
   if (accountNumber && current?.fingerprint && current.routing_number) {
@@ -96,8 +94,8 @@ Deno.serve(handler(async (req) => {
   const [{ check }] = await sql`select private.bank_check_state(${vendorId}) as check`;
 
   return json({
-    bank_name: current?.bank_name ?? bank.bank_name ?? null,
-    last4: current?.last4 ?? bank.last4,
+    bank_name: current.bank_name,
+    last4: current.last4,
     name_matches: result?.name_matches ?? false,
     payouts_paused_until: until,
     bank_check: check?.status ?? "needed",

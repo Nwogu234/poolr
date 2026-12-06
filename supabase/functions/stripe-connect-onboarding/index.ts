@@ -28,6 +28,9 @@ Deno.serve(handler(async (req) => {
     [{ account }] = await sql`select private.vendor_stripe_account(${vendorId}) as account`;
   }
 
+  // From the first link on, Stripe owns the bank details (Express): note it
+  // before creating the link so Poolr never tries to set the bank afterwards.
+  await sql`select private.mark_connect_link(${vendorId})`;
   const appUrl = env("APP_URL");
   const link = await stripe().accountLinks.create({
     account,

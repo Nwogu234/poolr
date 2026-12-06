@@ -499,3 +499,25 @@ begin
     execute format('grant execute on function private.%s to service_role', f);
   end loop;
 end $$;
+
+-- ---------------------------------------------------------------------------
+-- Express accounts (Stripe collects requirements): Poolr may set the bank only
+-- until the first Account Link exists. After that the vendor changes their
+-- bank inside Stripe and re-enters the number in Poolr for the check.
+-- ---------------------------------------------------------------------------
+alter table private.vendor_payment_accounts add column stripe_link_at timestamptz;
+
+create or replace function private.mark_connect_link(p_vendor_id uuid) returns void
+language sql security definer set search_path = '' as $$
+  update private.vendor_payment_accounts set stripe_link_at = coalesce(stripe_link_at, now()) where vendor_id = p_vendor_id;
+$$;
+
+create or replace function private.connect_link_made(p_vendor_id uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select stripe_link_at is not null from private.vendor_payment_accounts where vendor_id = p_vendor_id), false)
+$$;
+
+revoke all on function private.mark_connect_link(uuid) from public, anon, authenticated;
+revoke all on function private.connect_link_made(uuid) from public, anon, authenticated;
+grant execute on function private.mark_connect_link(uuid) to service_role;
+grant execute on function private.connect_link_made(uuid) to service_role;
