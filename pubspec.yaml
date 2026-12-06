@@ -7,6 +7,7 @@ environment:
   sdk: ^3.13.0
 
 workspace:
+  - apps/member
   - packages/poolr_core
   - packages/poolr_test
   - packages/poolr_ui

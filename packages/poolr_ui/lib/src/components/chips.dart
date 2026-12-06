@@ -21,9 +21,13 @@ class PoolrChip extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.style = PoolrChipStyle.filter,
+    this.showCheck = false,
   });
 
   final String label;
+
+  /// Prefixes a tick when selected (onboarding interests, board O5).
+  final bool showCheck;
   final bool selected;
   final VoidCallback? onTap;
   final PoolrChipStyle style;
@@ -46,7 +50,8 @@ class PoolrChip extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 14, vertical: big ? 10 : 8),
               child: Text(
-                label,
+                selected && showCheck ? '✓ $label' : label,
+                semanticsLabel: label,
                 style: PoolrType.bodySm.copyWith(
                   fontSize: big ? 14 : 13,
                   fontWeight: selected && big ? FontWeight.w700 : FontWeight.w500,

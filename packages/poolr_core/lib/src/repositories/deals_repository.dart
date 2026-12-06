@@ -24,4 +24,7 @@ abstract interface class DealsRepository {
   Future<List<String>> categories();
 
   Future<DealListing> listing(String dealId);
+
+  /// Pools matching what the business pays for (onboarding, board O7).
+  Future<List<DealListing>> forInterests(Set<String> categoryNames);
 }

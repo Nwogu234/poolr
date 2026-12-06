@@ -71,6 +71,10 @@ abstract final class PoolrColors {
   /// Avatar fill for the signed-in business.
   static const avatarBlue = Color(0xFF4F7FD9);
 
+  /// Decorative circles on the Welcome hero (board O1).
+  static const heroCircleA = Color(0xFFD5E1F8);
+  static const heroCircleB = Color(0xFFDCE6F9);
+
   /// Very light blue panel used on portals.
   static const paleBlue = Color(0xFFF4F7FD);
 

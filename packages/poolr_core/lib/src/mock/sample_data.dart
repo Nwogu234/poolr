@@ -1,6 +1,8 @@
+import '../models/account.dart';
 import '../models/deal.dart';
 import '../models/money.dart';
 import '../models/pool.dart';
+import '../models/pool_preview.dart';
 import '../models/vendor.dart';
 
 /// Sample data copied from the locked UI boards. The names and prices are
@@ -115,4 +117,73 @@ abstract final class SampleData {
   );
 
   static const categories = ['All', 'Payroll', 'Accounting', 'Cyber security', 'Phones', 'HR'];
+
+  static const ledgerly = Vendor(
+    id: 'v_ledgerly',
+    name: 'Ledgerly',
+    tagline: 'Accounting for small firms',
+    grade: Grade.outstanding,
+    brandColor: 0xFF184CB1,
+  );
+
+  static const booksy = Vendor(
+    id: 'v_booksy',
+    name: 'Booksy Pro',
+    tagline: 'Online booking for clinics and salons',
+    grade: Grade.good,
+    brandColor: 0xFF184CB1,
+  );
+
+  static const ledgerlyDeal = Deal(
+    id: 'd_ledgerly',
+    vendor: ledgerly,
+    category: 'Accounting',
+    dealType: DealType.monthly,
+    normalPrice: Money.whole(30, gbp),
+    tierPrices: {3: Money.whole(22, gbp), 4: Money.whole(20, gbp), 5: Money.whole(18, gbp)},
+  );
+
+  static const booksyDeal = Deal(
+    id: 'd_booksy',
+    vendor: booksy,
+    category: 'Booking software',
+    dealType: DealType.monthly,
+    normalPrice: Money.whole(42, gbp),
+    tierPrices: {3: Money.whole(31, gbp), 4: Money.whole(28, gbp), 5: Money.whole(25, gbp)},
+  );
+
+  /// Onboarding interests (board O5), in board order.
+  static const interestCategories = [
+    Category(id: 'c_payroll', slug: 'payroll', name: 'Payroll'),
+    Category(id: 'c_accounting', slug: 'accounting', name: 'Accounting'),
+    Category(id: 'c_phones', slug: 'business-phones', name: 'Business phones'),
+    Category(id: 'c_booking', slug: 'booking-software', name: 'Booking software'),
+    Category(id: 'c_insurance', slug: 'insurance', name: 'Insurance'),
+    Category(id: 'c_card_machines', slug: 'card-machines', name: 'Card machines'),
+    Category(id: 'c_hr', slug: 'hr-software', name: 'HR software'),
+    Category(id: 'c_web', slug: 'website-and-email', name: 'Website and email'),
+    Category(id: 'c_marketing', slug: 'marketing-tools', name: 'Marketing tools'),
+    Category(id: 'c_energy', slug: 'energy', name: 'Energy'),
+  ];
+
+  static const harlowPhysio = CompanyMatch(
+    name: 'Harlow Physio Ltd',
+    companyNumber: '10293847',
+    status: 'Active',
+    locality: 'Leeds',
+    postcode: 'LS6 2AB',
+  );
+
+  /// The invite link on board 1 (poolr.co.uk/p/payflow-bright-dental).
+  static final payflowInvite = PoolPreview(
+    shareSlug: 'payflow-bright-dental',
+    deal: payflowDeal,
+    poolNumber: 1,
+    inviterInitials: 'BD',
+    inviterFirstName: 'Aisha',
+    inviterBusiness: 'Bright Dental Ltd',
+    inviterTown: 'Leeds',
+    memberCount: 1,
+    memberInitials: const ['BD'],
+  );
 }
