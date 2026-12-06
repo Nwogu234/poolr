@@ -2,7 +2,7 @@ name: Database tests
 
 on:
   pull_request:
-    paths: ["supabase/**", "scripts/test-db.sh", ".github/workflows/db-tests.yml"]
+    paths: ["supabase/**", "scripts/test-db.sh", "scripts/db/**", ".github/workflows/db-tests.yml"]
   push:
     branches: [main]
 

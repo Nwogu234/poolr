@@ -1,0 +1,102 @@
+// Stripe webhook. Verifies the signature on the raw body (5-minute tolerance),
+// records each event id once, re-fetches the object from Stripe, then acts.
+// Only Stripe events change payment state.
+import type Stripe from "stripe";
+import { db } from "../_shared/db.ts";
+import { env, json } from "../_shared/http.ts";
+import { cryptoProvider, stripe } from "../_shared/stripe.ts";
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
+  const signature = req.headers.get("stripe-signature");
+  const body = await req.text();
+  let event: Stripe.Event;
+  try {
+    event = await stripe().webhooks.constructEventAsync(
+      body,
+      signature ?? "",
+      env("STRIPE_WEBHOOK_SECRET"),
+      300,
+      cryptoProvider,
+    );
+  } catch {
+    return json({ error: "BAD_SIGNATURE" }, 400);
+  }
+
+  const sql = db();
+  const inserted = await sql`
+    insert into private.stripe_events (id, type) values (${event.id}, ${event.type})
+    on conflict (id) do nothing returning id`;
+  if (inserted.length === 0) {
+    const [seen] = await sql`select processed_at from private.stripe_events where id = ${event.id}`;
+    if (seen?.processed_at) return json({ received: true, duplicate: true });
+  }
+
+  try {
+    await handle(event);
+    await sql`update private.stripe_events set processed_at = now(), error = null where id = ${event.id}`;
+    return json({ received: true });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    await sql`update private.stripe_events set error = ${message.slice(0, 500)} where id = ${event.id}`;
+    console.error(`webhook ${event.type} failed: ${message}`);
+    return json({ error: "PROCESSING_FAILED" }, 500); // Stripe retries
+  }
+});
+
+async function handle(event: Stripe.Event): Promise<void> {
+  const sql = db();
+  const s = stripe();
+  const id = (event.data.object as { id: string }).id;
+
+  switch (event.type) {
+    case "setup_intent.succeeded": {
+      const si = await s.setupIntents.retrieve(id, { expand: ["payment_method"] });
+      const pm = si.payment_method as Stripe.PaymentMethod | null;
+      const businessId = si.metadata?.business_id;
+      if (!pm?.card || !businessId || typeof si.customer !== "string") return;
+      await sql`select private.record_payment_method(${businessId}, ${pm.id}, ${si.customer},
+        ${pm.card.brand}, ${pm.card.last4}, ${pm.card.exp_month}, ${pm.card.exp_year})`;
+      return;
+    }
+    case "payment_intent.succeeded":
+    case "payment_intent.payment_failed":
+    case "payment_intent.requires_action": {
+      const pi = await s.paymentIntents.retrieve(id);
+      const chargeId = pi.metadata?.charge_id;
+      if (!chargeId) return;
+      const succeeded = pi.status === "succeeded";
+      if (!succeeded && pi.status !== "requires_payment_method" && pi.status !== "requires_action") return;
+      await sql`select private.charge_result(${chargeId}, ${succeeded}, ${pi.id},
+        ${pi.last_payment_error?.code ?? null}, ${pi.status === "requires_action"})`;
+      return;
+    }
+    case "charge.dispute.created":
+    case "charge.dispute.closed": {
+      const dispute = await s.disputes.retrieve(id);
+      const pi = typeof dispute.payment_intent === "string"
+        ? dispute.payment_intent
+        : dispute.payment_intent?.id;
+      if (!pi) return;
+      await sql`select private.chargeback(${pi}, ${dispute.status})`;
+      return;
+    }
+    case "account.updated": {
+      const account = await s.accounts.retrieve(id);
+      await sql`
+        update public.vendor_terms t set payouts_enabled = ${
+        account.payouts_enabled === true
+      }, updated_at = now()
+          from private.vendor_payment_accounts a
+         where a.vendor_id = t.vendor_id and a.stripe_account_id = ${account.id}`;
+      await sql`
+        update private.vendor_payment_accounts set identity_verified_at = coalesce(identity_verified_at, now())
+         where stripe_account_id = ${account.id} and ${
+        account.individual?.verification?.status === "verified"
+      }`;
+      return;
+    }
+    default:
+      return; // not an event we act on
+  }
+}
