@@ -75,3 +75,5 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 - The Risk queue's "why it's here" line is written by rules from the data (e.g. "Escalated, £120 held", "Vendor reply overdue"), not by Claude, so it is instant and never wrong about the facts. Claude's notes stay on the case, vetting and post pages.
 - High risk: escalated disputes holding £500 or more or past their decision date, payouts on hold, refunds or releases waiting for a second approver, and pools where more than one leaver started Poolr's price guarantee in 90 days.
 - Searches are counted as demand (top searches with no results per country); the app reports each search.
+- Making someone admin or finance waits for a different admin's approval, and anyone newly raised waits 24 hours before approving refunds, payouts or rule changes. Poolr's first admins are set up directly at launch. Staff and rule changes need a sign-in within the last few minutes.
+- Searches forget who searched after 90 days.

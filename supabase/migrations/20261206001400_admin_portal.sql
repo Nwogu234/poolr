@@ -22,6 +22,25 @@ language sql stable security definer set search_path = '' as $$
   );
 $$;
 
+-- Two-person rules can't be dodged by making a new admin: granting or raising
+-- admin/finance waits for a different admin, and anyone newly raised waits
+-- 24 hours before they can approve anything (Gilfoyle, PR 24).
+alter table public.staff add column role_changed_at timestamptz;   -- null = set up by Poolr at launch
+alter table public.rule_change_requests add column kind text not null default 'rules' check (kind in ('rules', 'staff_role'));
+
+create or replace function private.staff_rank(r public.staff_role) returns int
+language sql immutable set search_path = '' as $$
+  select case r when 'admin' then 3 when 'finance' then 2 else 1 end;
+$$;
+
+create or replace function private.require_seasoned_approver() returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if exists (select 1 from public.staff where user_id = auth.uid() and role_changed_at > now() - interval '24 hours') then
+    perform private.err('NOT_ALLOWED', 'New or newly raised staff can approve after 24 hours.');
+  end if;
+end $$;
+
 -- ---------------------------------------------------------------------------
 -- Searches: demand with no vendor (A2 category panel, A5)
 -- ---------------------------------------------------------------------------
@@ -230,6 +249,7 @@ declare c jsonb; v_id uuid; v_old jsonb;
 begin
   perform private.uid();
   if not private.is_staff('admin') then perform private.err('NOT_ALLOWED'); end if;
+  perform private.require_recent_auth();
   if jsonb_typeof(p_changes) <> 'array' or jsonb_array_length(p_changes) not between 1 and 50 then perform private.err('INVALID_INPUT'); end if;
   if coalesce(btrim(p_reason), '') = '' or char_length(p_reason) > 1000 then perform private.err('INVALID_INPUT', 'Say why.'); end if;
   for c in select * from jsonb_array_elements(p_changes) loop
@@ -263,7 +283,17 @@ begin
   if r.id is null then perform private.err('NOT_FOUND'); end if;
   if r.status <> 'pending' then perform private.err('WRONG_STATE'); end if;
   if r.requested_by = auth.uid() then perform private.err('NOT_ALLOWED', 'A second admin must approve.'); end if;
-  if p_approve then
+  perform private.require_seasoned_approver();
+  if p_approve and r.kind = 'staff_role' then
+    if (r.changes ->> 'user_id')::uuid = auth.uid() then perform private.err('NOT_ALLOWED', 'You can''t approve your own role.'); end if;
+    insert into public.staff (user_id, role, display_name, active, role_changed_at)
+    values ((r.changes ->> 'user_id')::uuid, (r.changes ->> 'role')::public.staff_role,
+            coalesce(r.changes ->> 'display_name', 'Poolr staff'), true, now())
+    on conflict (user_id) do update set role = excluded.role, active = true, role_changed_at = now(),
+      display_name = coalesce(r.changes ->> 'display_name', public.staff.display_name);
+    perform private.audit('staff.set', 'staff', r.changes ->> 'user_id',
+                          jsonb_build_object('role', r.changes ->> 'role', 'active', true, 'request_id', r.id));
+  elsif p_approve then
     for c in select * from jsonb_array_elements(r.changes) loop
       select value into v_old from public.rules where key = c ->> 'key' and country_code is not distinct from (c ->> 'country_code');
       insert into public.rules (key, country_code, value, description)
@@ -300,19 +330,36 @@ end $$;
 -- ---------------------------------------------------------------------------
 create or replace function public.set_staff(p_user_id uuid, p_role public.staff_role, p_active boolean, p_display_name text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
+declare c public.staff; v_id uuid; v_active boolean := coalesce(p_active, true);
 begin
   perform private.uid();
   if not private.is_staff('admin') then perform private.err('NOT_ALLOWED'); end if;
+  perform private.require_recent_auth();
   if not exists (select 1 from auth.users where id = p_user_id) then perform private.err('NOT_FOUND'); end if;
-  insert into public.staff (user_id, role, display_name, active)
-  values (p_user_id, p_role, coalesce(nullif(btrim(p_display_name), ''), 'Poolr staff'), coalesce(p_active, true))
+  select * into c from public.staff where user_id = p_user_id;
+  -- Granting or raising admin/finance (or switching such a person back on) needs a second admin.
+  if v_active and private.staff_rank(p_role) >= 2
+     and (c.user_id is null or not c.active or private.staff_rank(p_role) > private.staff_rank(c.role)) then
+    if p_user_id = auth.uid() then perform private.err('NOT_ALLOWED', 'You can''t raise your own role.'); end if;
+    insert into public.rule_change_requests (requested_by, kind, changes, reason)
+    values (auth.uid(), 'staff_role', jsonb_build_object('user_id', p_user_id, 'role', p_role,
+            'display_name', nullif(btrim(p_display_name), '')), 'Staff role: ' || p_role)
+    returning id into v_id;
+    perform private.audit('staff.role_requested', 'staff', p_user_id::text, jsonb_build_object('role', p_role, 'request_id', v_id));
+    insert into private.outbox (kind, payload) values ('staff.rule_change_requested', jsonb_build_object('request_id', v_id));
+    return jsonb_build_object('ok', true, 'status', 'pending', 'request_id', v_id);
+  end if;
+  -- Lowering, switching off, inspector roles and names apply at once.
+  insert into public.staff (user_id, role, display_name, active, role_changed_at)
+  values (p_user_id, p_role, coalesce(nullif(btrim(p_display_name), ''), 'Poolr staff'), v_active, now())
   on conflict (user_id) do update set role = excluded.role, active = excluded.active,
+    role_changed_at = case when excluded.active and not public.staff.active then now() else public.staff.role_changed_at end,
     display_name = coalesce(nullif(btrim(p_display_name), ''), public.staff.display_name);
   if not exists (select 1 from public.staff where role = 'admin' and active) then
     perform private.err('WRONG_STATE', 'Poolr must keep at least one active admin.');
   end if;
-  perform private.audit('staff.set', 'staff', p_user_id::text, jsonb_build_object('role', p_role, 'active', p_active));
-  return jsonb_build_object('ok', true);
+  perform private.audit('staff.set', 'staff', p_user_id::text, jsonb_build_object('role', p_role, 'active', v_active));
+  return jsonb_build_object('ok', true, 'status', 'applied');
 end $$;
 
 create or replace function public.audit_log(p_before timestamptz default null, p_entity text default null, p_limit int default 100)
@@ -328,6 +375,45 @@ begin
      where (p_before is null or a.at < p_before) and (p_entity is null or a.entity = p_entity)
      order by a.at desc limit least(greatest(coalesce(p_limit, 100), 1), 500)) x), '[]');
 end $$;
+
+-- Second approvals (C4) also need a seasoned approver.
+create or replace function public.decide_approval(p_request_id uuid, p_approve boolean)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare r public.approval_requests; v_dispute uuid;
+begin
+  perform private.uid();
+  if not private.is_staff('finance') then perform private.err('NOT_ALLOWED'); end if;
+  select * into r from public.approval_requests where id = p_request_id for update;
+  if not found or r.status <> 'pending' then perform private.err('WRONG_STATE'); end if;
+  if r.requested_by = auth.uid() then perform private.err('SECOND_ADMIN_REQUIRED', 'Someone else must approve this.'); end if;
+  perform private.require_seasoned_approver();
+  if r.vendor_id is not null and private.is_vendor_member(r.vendor_id) then perform private.err('NOT_ALLOWED'); end if;
+  update public.approval_requests set status = case when p_approve then 'approved' else 'rejected' end,
+         decided_by = auth.uid(), decided_at = now() where id = r.id;
+  if r.kind = 'refund' then
+    update public.refunds set status = case when p_approve then 'pending' else 'rejected' end
+     where id = r.target_id and status = 'awaiting_approval'
+     returning dispute_id into v_dispute;
+    if p_approve then
+      perform private.apply_refund_effects(r.target_id);
+    elsif v_dispute is not null then
+      perform private.dispute_event(v_dispute, 'system', 'A refund on this case was not approved.');
+      perform private.sync_dispute_refund(v_dispute);
+    end if;
+  elsif p_approve then
+    update public.payouts set held = false, hold_reason = null where id = r.target_id and status = 'scheduled';
+  end if;
+  perform private.audit('approval.decide', r.kind, r.target_id::text, jsonb_build_object('approve', p_approve, 'amount_minor', r.amount_minor));
+  return jsonb_build_object('status', case when p_approve then 'approved' else 'rejected' end);
+end $$;
+
+-- Searches keep who searched for 90 days only (scheduled daily).
+create or replace function private.forget_search_users() returns int
+language sql security definer set search_path = '' as $$
+  with u as (update public.search_events set user_id = null where user_id is not null and created_at < now() - interval '90 days' returning 1)
+  select count(*)::int from u;
+$$;
+revoke all on function private.forget_search_users() from public;
 
 -- ---------------------------------------------------------------------------
 -- Grants

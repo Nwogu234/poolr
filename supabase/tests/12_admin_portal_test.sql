@@ -1,7 +1,7 @@
 -- Admin portal: two-factor staff, risk queue, demand, rules with second approval, staff roles, audit log.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(26);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'ada@test.local'), ('00000000-0000-0000-0000-0000000000a2', 'bo@test.local'),
@@ -19,7 +19,8 @@ insert into public.resource_posts (kind, title, body, author_id, status, country
   values ('guide', 'Cut card fees', 'x', '00000000-0000-0000-0000-0000000000a1', 'pending', 'GB');
 
 create function pg_temp.as_(p_id text, p_aal text default 'aal2') returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', p_id, 'role', 'authenticated', 'aal', p_aal)::text, true);
+  select set_config('request.jwt.claims', json_build_object('sub', p_id, 'role', 'authenticated', 'aal', p_aal,
+    'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 create temp table ids (k text primary key, v uuid);
 grant select, insert on ids to authenticated;
@@ -60,10 +61,32 @@ select is(public.decide_rule_change((select v from ids where k = 'req'), true) -
 select is((select value from public.rules where key = 'fee.standard_bps' and country_code = 'US'), '900'::jsonb, 'the change applies for that country');
 select is(public.rule_change_log() -> 0 ->> 'approved_by', 'Bo', 'the change log shows who approved');
 
--- Staff roles and the audit log.
-select is(public.set_staff('00000000-0000-0000-0000-0000000000a1', 'admin', false) ->> 'ok', 'true', 'an admin can switch off another admin');
+-- Staff roles: raising someone to finance or admin waits for a second admin,
+-- and the newly raised person can't approve anything for 24 hours.
+select pg_temp.as_('00000000-0000-0000-0000-0000000000a1');
+select is(public.set_staff('00000000-0000-0000-0000-0000000000a3', 'finance', true) ->> 'status', 'pending',
+  'one admin alone cannot make a finance approver');
+reset role;
+select is((select role::text from public.staff where user_id = '00000000-0000-0000-0000-0000000000a3'), 'inspector', 'the role is unchanged until approved');
+insert into ids select 'staffreq', id from public.rule_change_requests where kind = 'staff_role';
+set local role authenticated;
+select throws_ok($$ select public.decide_rule_change((select v from ids where k = 'staffreq'), true) $$, 'P0001', 'NOT_ALLOWED',
+  'the admin who asked cannot approve the role');
+select pg_temp.as_('00000000-0000-0000-0000-0000000000a2');
+select public.decide_rule_change((select v from ids where k = 'staffreq'), true);
+insert into ids select 'req2', (public.request_rule_change('[{"key": "fee.standard_bps", "country_code": "GB", "value": 950}]', 'test') ->> 'request_id')::uuid;
+select pg_temp.as_('00000000-0000-0000-0000-0000000000a3');
+select throws_ok($$ select public.decide_rule_change((select v from ids where k = 'req2'), true) $$, 'P0001', 'NOT_ALLOWED',
+  'someone newly raised cannot approve for 24 hours');
+select pg_temp.as_('00000000-0000-0000-0000-0000000000a2');
+select is(public.set_staff('00000000-0000-0000-0000-0000000000a1', 'admin', false) ->> 'status', 'applied', 'switching off an admin applies at once');
 select throws_ok($$ select public.set_staff('00000000-0000-0000-0000-0000000000a2', 'admin', false) $$, 'P0001', 'WRONG_STATE',
   'Poolr always keeps one active admin');
+select pg_temp.as_('00000000-0000-0000-0000-0000000000a2', 'aal2');
+select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a2', 'role', 'authenticated', 'aal', 'aal2',
+  'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint - 3600)))::text, true);
+select throws_ok($$ select public.set_staff('00000000-0000-0000-0000-0000000000a3', 'inspector', true) $$, 'P0001', 'REAUTH_REQUIRED',
+  'staff changes need a fresh sign-in');
 select pg_temp.as_('00000000-0000-0000-0000-0000000000a3');
 select throws_ok($$ select public.audit_log() $$, 'P0001', 'NOT_ALLOWED', 'the audit log is for admins');
 select pg_temp.as_('00000000-0000-0000-0000-0000000000a2');

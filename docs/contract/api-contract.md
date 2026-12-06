@@ -189,7 +189,7 @@ All admin RPCs check `staff.role`. Every call is audited.
 | `connect_demand` | staff | `p_country_code?` | `[{vendor_name, vendor_key, pools, businesses, invite_asks, website}]` (recruiting signal) |
 | `request_rule_change` | admin | `p_changes jsonb`, `p_reason` | `{request_id}` |
 | `decide_rule_change` | admin (not the requester) | `p_request_id`, `p_approve bool` | `{status}` |
-| `set_staff` | admin | `p_user_id`, `p_role`, `p_active`, `p_display_name?` | `{ok}`; `WRONG_STATE` if no active admin would be left |
+| `set_staff` | admin, fresh sign-in | `p_user_id`, `p_role`, `p_active`, `p_display_name?` | `{ok, status: 'applied'}` for lowering, switching off, inspector and names; `{ok, status: 'pending', request_id}` when granting or raising admin/finance (a different admin approves it with `decide_rule_change`); `WRONG_STATE` if no active admin would be left |
 | `freeze_member` / `unfreeze_member` | admin | `p_user_id`, `p_reason` | `{ok}` |
 | `hold_payout` / `release_payout` | finance | `p_payout_id`, `p_reason` | `{status, held, approval_needed}` (releases over £500 need a second person, C4) |
 | `decide_approval` | admin or finance, not the requester | `p_request_id`, `p_approve` | `{status}` (refunds and payout releases over the threshold) |
