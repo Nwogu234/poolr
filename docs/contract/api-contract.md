@@ -53,10 +53,20 @@ Kickstart: when the seat that reaches `start_at` joins, `join_pool` marks the po
 
 | RPC | Params | Returns |
 | --- | --- | --- |
-| `post_comment` | `p_pool_id`, `p_body`, `p_parent_id?`, `p_is_question bool` | `{comment}` |
-| `edit_comment` | `p_comment_id`, `p_body` | `{comment}` |
-| `delete_comment` | `p_comment_id` | `{ok}` |
-| `like_comment` / `unlike_comment` | `p_comment_id` | `{likes}` |
+| `pool_comments` | `p_pool_id`, `p_before? timestamptz` (page back), `p_limit?` (default 50, max 100) | `{vendor_reply_hours (median, last 90 days, null if none), comments[{id, parent_id, body, created_at, edited_at, is_question, answered_at, pinned, is_vendor, is_poolr, deleted, author_first_name, author_business_name, author_standing, likes, liked_by_me, is_mine}]}` newest first; `NOT_FOUND` unless pool member, vendor team or staff |
+| `post_comment` | `p_pool_id`, `p_body`, `p_parent_id?`, `p_is_question bool` | `{comment_id}`; pool members only; 30 an hour; `COMMENT_HAS_PAYMENT_DETAILS` (C5) |
+| `vendor_post_comment` | `p_pool_id`, `p_body`, `p_parent_id?` | `{comment_id}`; vendor owner/support; a reply marks the question answered |
+| `post_poolr_notice` | `p_pool_id`, `p_body` | `{comment_id}`; admin; pinned |
+| `edit_comment` | `p_comment_id`, `p_body` | `{ok}` (author only) |
+| `delete_comment` | `p_comment_id` | `{ok}` (author or admin; body becomes `[deleted]`) |
+| `like_comment` | `p_comment_id`, `p_like bool` (false = unlike) | `{likes}` |
+| `pin_comment` | `p_comment_id`, `p_pinned bool` | `{ok}` (vendor or admin) |
+| `invite_to_pool` | `p_pool_id`, `p_email` | `{ok}`; emails the share link; pool members only; 10 a day |
+| `pool_payments` | `p_seat_id` | `[{charge_id, kind, period_start, period_end, amount_minor, currency, status, invoice_number, paid_at, created_at}]` newest first; no card details |
+| `my_pools_summary` | `p_business_id` | `{currency, monthly_total_minor, saved_this_year_minor, next_payment{amount_minor, due_at, product_name, vendor_name}\|null}` |
+| `set_invoice_email` | `p_business_id`, `p_email` | `{ok}`; owner; needs a recent sign-in (C5) |
+
+New comments add a `pool_events` row with kind `comment`; re-fetch `pool_comments` on it.
 
 ### Problems and feedback
 
@@ -212,5 +222,5 @@ Realtime respects RLS, so subscribe with `postgres_changes` filtered by the id.
 | `TIERS_INVALID` | Tiers not decreasing, outside 2-5, or above normal price |
 | `SECOND_ADMIN_REQUIRED` | Rule change decided by the requester |
 | `RATE_LIMITED` | Too many calls |
-| `REAUTH_REQUIRED` | Sign in again (email code) and retry: card add/remove, team invites/removals, payout bank (C5) |
+| `REAUTH_REQUIRED` | Sign in again (email code) and retry: card add/remove, team invites/removals, payout bank, invoice email (C5) |
 | `COMMENT_HAS_PAYMENT_DETAILS` | A comment contains a card number or bank details (C5) |
