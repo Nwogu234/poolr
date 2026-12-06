@@ -2104,5 +2104,101 @@
   "billingSave": "Save",
   "billingCancel": "Cancel",
   "billingEmailInvalid": "Enter a valid email address",
-  "billingChangeFailed": "That didn't save. Try again."
+  "billingChangeFailed": "That didn't save. Try again.",
+  "resourcesSubtitle": "Freebies, new products and ideas for your business",
+  "resourcesFilterForYou": "For you",
+  "resourcesFilterFreebies": "Freebies",
+  "resourcesFilterNew": "New on Poolr",
+  "resourcesFilterGuides": "Guides",
+  "resourcesFilterEvents": "Events",
+  "resourcesCommunityTitle": "Your community · {place}",
+  "@resourcesCommunityTitle": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesCommunitySaved": "{amount} saved this year",
+  "@resourcesCommunitySaved": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesCommunityByPractices": "by {count} practices pooling on Poolr · you saved {amount}",
+  "@resourcesCommunityByPractices": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesCommunityByBusinesses": "by {count} businesses pooling on Poolr · you saved {amount}",
+  "@resourcesCommunityByBusinesses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesCommunityYouSaved": "You saved {amount} this year",
+  "@resourcesCommunityYouSaved": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesTopPool": "Top pool: {name}",
+  "@resourcesTopPool": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesFormingNearYou": "{count, plural, =1{1 pool forming near you} other{{count} pools forming near you}}",
+  "@resourcesFormingNearYou": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "resourcesVettedVendor": "vetted vendor",
+  "resourcesJustJoined": "just joined Poolr",
+  "resourcesKindFreebie": "Freebie",
+  "resourcesKindSponsored": "Sponsored",
+  "resourcesKindGuide": "Guide",
+  "resourcesKindGuideRead": "Guide · {n} min read",
+  "@resourcesKindGuideRead": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "resourcesKindEvent": "Event · {when}",
+  "@resourcesKindEvent": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesGetItFree": "Get it free",
+  "resourcesSeeVendor": "See the vendor",
+  "resourcesReadGuide": "Read the guide",
+  "resourcesGoing": "I'm going",
+  "resourcesYouAreGoing": "You're going",
+  "resourcesEmpty": "Nothing here yet. Check back soon.",
+  "resourcesAdvertImage": "Advert image"
 }
