@@ -22,7 +22,7 @@ Future<void> main() async {
   final List<Override> overrides;
   if (config.isConfigured) {
     // Session in memory only: a reload signs staff out anyway (the staff
-    // token is memory-only), so nothing is left in the browser's storage.
+    // token is memory-only), so the browser keeps no session or refresh token.
     final (:api, :auth) = await initPoolrSupabase(config, authStorage: const EmptyLocalStorage());
     overrides = [
       backendModeProvider.overrideWithValue(BackendMode.supabase),
