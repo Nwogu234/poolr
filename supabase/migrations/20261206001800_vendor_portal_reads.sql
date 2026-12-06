@@ -125,7 +125,7 @@ begin
     perform private.err('WRONG_STATE');
   end if;
   insert into private.vetting_requests (vendor_id, kind, title, body, created_by)
-  values (p_vendor_id, p_kind, btrim(p_title), nullif(btrim(p_body), '')) returning id into v_id;
+  values (p_vendor_id, p_kind, btrim(p_title), nullif(btrim(p_body), ''), auth.uid()) returning id into v_id;
   perform private.notify('vendor.vetting_request', null, jsonb_build_object('title', btrim(p_title)), null, p_vendor_id);
   perform private.audit('vetting.request', 'vendor', p_vendor_id::text, jsonb_build_object('request_id', v_id, 'kind', p_kind));
   return jsonb_build_object('request_id', v_id);
