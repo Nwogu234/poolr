@@ -16,8 +16,11 @@ import 'src/startup.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   const config = PoolrSupabaseConfig.fromEnvironment();
-  if (!appMayStart(release: kReleaseMode, hasKey: config.isConfigured, allowSample: allowSampleData)) {
-    // A release build without a backend would sign anyone in on sample data.
+  const stripeKey = String.fromEnvironment('STRIPE_PUBLISHABLE_KEY');
+  if (!appMayStart(release: kReleaseMode, hasKey: config.isConfigured, allowSample: allowSampleData) ||
+      !stripeKeyAcceptable(stripeKey)) {
+    // A release build without a backend would sign anyone in on sample data,
+    // and a Stripe key that is not pk_ must never be used.
     runApp(const NotSetUpApp());
     return;
   }

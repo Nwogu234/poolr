@@ -25,6 +25,19 @@ void main() {
     });
   });
 
+  group('stripeKeyAcceptable', () {
+    test('no key or a publishable key is fine', () {
+      expect(stripeKeyAcceptable(''), isTrue);
+      expect(stripeKeyAcceptable('pk_test_123'), isTrue);
+    });
+
+    test('secret, restricted or other keys stop the portal', () {
+      expect(stripeKeyAcceptable('sk_test_123'), isFalse); // security-reviewed: fake test value
+      expect(stripeKeyAcceptable('rk_test_123'), isFalse); // security-reviewed: fake test value
+      expect(stripeKeyAcceptable('nonsense'), isFalse);
+    });
+  });
+
   testWidgets('the refusal page says the build is not set up', (tester) async {
     await tester.pumpWidget(const NotSetUpApp());
     await tester.pumpAndSettle();
@@ -32,5 +45,6 @@ void main() {
       find.text("This build isn't set up. Poolr needs to set its server address before it can run."),
       findsOneWidget,
     );
+    await expectLater(find.byType(NotSetUpApp), matchesGoldenFile('goldens/not_set_up.png'));
   });
 }
