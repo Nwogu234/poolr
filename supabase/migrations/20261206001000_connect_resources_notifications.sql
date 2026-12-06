@@ -8,7 +8,10 @@ insert into public.rules (key, value, description) values
   ('connect.max_members', '20', 'Businesses that can join one Connect pool'),
   ('connect.daily_starts', '3', 'Connect pools a person can start per day'),
   ('resources.sponsored_every', '6', 'At most 1 in N feed posts is sponsored'),
-  ('resources.daily_posts', '3', 'Resource posts a person can submit per day')
+  ('resources.daily_posts', '3', 'Resource posts a person can submit per day'),
+  ('connect.daily_invites', '3', 'Vendor invite emails a person can trigger per day'),
+  ('connect.invite_resend_days', '30', 'Days before the same address can get another vendor invite'),
+  ('community.min_group', '5', 'Businesses pooling before the community card shows group totals')
 on conflict on constraint rules_unique do nothing;
 
 -- ===========================================================================
@@ -58,6 +61,15 @@ create table private.vendor_invites (
   invited_by uuid not null references auth.users (id),
   created_at timestamptz not null default now(),
   primary key (connect_pool_id, business_id)
+);
+
+-- Every address Poolr has emailed a vendor invite to: one email per address
+-- per connect.invite_resend_days across all pools, and a one-click unsubscribe.
+create table private.invite_recipients (
+  email extensions.citext primary key,
+  last_sent_at timestamptz,
+  unsubscribe_token text not null unique default private.random_slug(24),
+  unsubscribed_at timestamptz
 );
 
 alter table public.connect_pools enable row level security;
@@ -133,8 +145,8 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- The Connect pool page. Signed-in visitors see the starter (who chose to
--- share it) and a count; members see who's interested and the comments.
+-- The Connect pool page. Signed-in visitors see the starter's initials (C1)
+-- and a count; members see who's interested and the comments.
 create or replace function public.connect_pool(p_connect_pool_id uuid default null, p_share_slug text default null)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare c public.connect_pools; v_member boolean;
@@ -146,7 +158,7 @@ begin
   return jsonb_build_object(
     'connect_pool_id', c.id, 'vendor_name', c.vendor_name, 'vendor_website', c.vendor_website, 'product_name', c.product_name,
     'status', c.status, 'vendor_id', c.vendor_id, 'is_member', v_member,
-    'started_by', (select name from public.businesses where id = c.business_id),
+    'started_by', (select case when v_member then name else private.initials(name) end from public.businesses where id = c.business_id),
     'member_count', (select count(*) from public.connect_pool_members where connect_pool_id = c.id),
     'invite_asks', (select count(*) from private.vendor_invites where connect_pool_id = c.id),
     'asked_by_me', exists (select 1 from private.vendor_invites i where i.connect_pool_id = c.id
@@ -192,27 +204,56 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- A member asks Poolr to invite the vendor. The first ask with an email sends
--- one email from Poolr (never from the member); later asks add to the count.
+-- A member asks Poolr to invite the vendor. Poolr sends the email itself: it
+-- names the vendor as plain text and links only to Poolr's vendor sign-up
+-- (never to an address a member typed), with an unsubscribe link. One email
+-- per address per 30 days across all pools; each person can trigger 3 a day;
+-- unsubscribed addresses get nothing. Every ask still counts as demand.
 create or replace function public.invite_vendor_to_poolr(p_connect_pool_id uuid, p_business_id uuid, p_email text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_first boolean;
+declare v_email text := lower(btrim(p_email)); r private.invite_recipients; v_sent boolean := false;
 begin
   perform private.uid();
   if not private.is_business_member(p_business_id, '{owner,can_join}')
      or not exists (select 1 from public.connect_pool_members where connect_pool_id = p_connect_pool_id and business_id = p_business_id) then
     perform private.err('NOT_ALLOWED');
   end if;
-  if p_email is not null and p_email !~* '^[^@\s]+@[^@\s]+\.[^@\s]+$' then perform private.err('INVALID_INPUT', 'Please check the email address.'); end if;
-  v_first := not exists (select 1 from private.vendor_invites where connect_pool_id = p_connect_pool_id and email is not null);
-  insert into private.vendor_invites (connect_pool_id, business_id, email, invited_by)
-  values (p_connect_pool_id, p_business_id, lower(btrim(p_email)), auth.uid())
-  on conflict (connect_pool_id, business_id) do update set email = coalesce(private.vendor_invites.email, excluded.email);
-  if v_first and p_email is not null then
-    insert into private.outbox (kind, payload) values ('connect.vendor_invite',
-      jsonb_build_object('to', lower(btrim(p_email)), 'connect_pool_id', p_connect_pool_id));
+  if v_email is not null and (v_email !~* '^[^@\s]+@[^@\s]+\.[^@\s]+$' or char_length(v_email) > 254) then
+    perform private.err('INVALID_INPUT', 'Please check the email address.');
   end if;
-  return jsonb_build_object('ok', true, 'asks', (select count(*) from private.vendor_invites where connect_pool_id = p_connect_pool_id));
+  if not exists (select 1 from public.connect_pools where id = p_connect_pool_id and status = 'open') then
+    perform private.err('WRONG_STATE');
+  end if;
+  insert into private.vendor_invites (connect_pool_id, business_id, email, invited_by)
+  values (p_connect_pool_id, p_business_id, v_email, auth.uid())
+  on conflict (connect_pool_id, business_id) do update set email = coalesce(private.vendor_invites.email, excluded.email);
+  if v_email is not null
+     and not exists (select 1 from private.vendor_invites where connect_pool_id = p_connect_pool_id and email is not null
+                       and business_id <> p_business_id) then
+    insert into private.invite_recipients (email) values (v_email) on conflict (email) do nothing;
+    select * into r from private.invite_recipients where email = v_email for update;
+    if r.unsubscribed_at is null
+       and (r.last_sent_at is null or r.last_sent_at < now() - make_interval(days => private.rule_int('connect.invite_resend_days')::int)) then
+      if not private.rate_limit('vendor_invite:' || auth.uid()::text, private.rule_int('connect.daily_invites')::int, interval '1 day') then
+        perform private.err('RATE_LIMITED');
+      end if;
+      update private.invite_recipients set last_sent_at = now() where email = v_email;
+      insert into private.outbox (kind, payload) values ('connect.vendor_invite',
+        jsonb_build_object('to', v_email, 'connect_pool_id', p_connect_pool_id, 'unsubscribe_token', r.unsubscribe_token));
+      v_sent := true;
+    end if;
+  end if;
+  return jsonb_build_object('ok', true, 'email_sent', v_sent,
+                            'asks', (select count(*) from private.vendor_invites where connect_pool_id = p_connect_pool_id));
+end $$;
+
+-- The unsubscribe link in a vendor invite (no sign-in needed).
+create or replace function public.unsubscribe_vendor_invites(p_token text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  update private.invite_recipients set unsubscribed_at = coalesce(unsubscribed_at, now())
+   where unsubscribe_token = p_token and char_length(coalesce(p_token, '')) = 24;
+  return jsonb_build_object('ok', true);            -- same answer either way
 end $$;
 
 -- Admin: Connect demand per vendor (recruiting signal).
@@ -232,18 +273,31 @@ begin
      group by c.vendor_key) x), '[]');
 end $$;
 
--- When a vendor is approved, its Connect pools can become real pools.
+-- When a vendor is approved, its Connect pools can become real pools. Names
+-- must match; where both sides gave a website the domains must match too.
+-- Same name but a different website goes to staff to check by hand.
+create or replace function private.web_host(p_url text) returns text
+language sql immutable set search_path = '' as $$
+  select nullif(regexp_replace(lower(substring(p_url from '^https?://([^/:?#]+)')), '^www\.', ''), '');
+$$;
+
 create or replace function private.link_connect_pools() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare v_key text := private.vendor_key(coalesce(new.trading_name, new.business_name)); v_host text := private.web_host(new.website);
 begin
   if new.status = 'approved' and old.status is distinct from 'approved' then
     with linked as (
       update public.connect_pools set status = 'vendor_joined', vendor_id = new.id
-       where status = 'open' and vendor_key = private.vendor_key(coalesce(new.trading_name, new.business_name))
+       where status = 'open' and vendor_key = v_key
+         and (v_host is null or private.web_host(vendor_website) is null or private.web_host(vendor_website) = v_host)
        returning id)
     insert into private.outbox (kind, business_id, payload)
     select 'connect.vendor_joined', cm.business_id, jsonb_build_object('connect_pool_id', cm.connect_pool_id, 'vendor_id', new.id)
       from public.connect_pool_members cm join linked l on l.id = cm.connect_pool_id;
+    insert into private.outbox (kind, payload)
+    select 'staff.connect_check', jsonb_build_object('connect_pool_id', c.id, 'vendor_id', new.id)
+      from public.connect_pools c
+     where c.status = 'open' and c.vendor_key = v_key and private.web_host(c.vendor_website) is distinct from v_host;
   end if;
   return new;
 end $$;
@@ -288,7 +342,9 @@ create table public.event_rsvps (
 
 alter table public.resource_posts enable row level security;
 alter table public.event_rsvps enable row level security;
-grant select on public.resource_posts to authenticated;
+-- Claude's notes and who reviewed stay with staff (read via resource_review_queue).
+grant select (id, kind, title, body, link, image_path, author_id, business_id, vendor_id, category_id, country_code, town,
+              event_at, read_minutes, status, review_note, published_at, created_at) on public.resource_posts to authenticated;
 create policy resource_posts_read on public.resource_posts for select to authenticated
   using (status = 'published' or author_id = (select auth.uid()) or private.is_staff());
 grant select on public.event_rsvps to authenticated;
@@ -357,12 +413,29 @@ begin
   if p_action not in ('publish', 'question', 'reject') then perform private.err('INVALID_INPUT'); end if;
   if p_action in ('question', 'reject') and coalesce(btrim(p_note), '') = '' then perform private.err('INVALID_INPUT', 'Add a note for the author.'); end if;
   update public.resource_posts set status = case p_action when 'publish' then 'published' when 'question' then 'question' else 'rejected' end,
-         review_note = left(p_note, 1000), reviewed_by = auth.uid(),
+         review_note = case when p_action = 'publish' then null else left(p_note, 1000) end, reviewed_by = auth.uid(),
          published_at = case when p_action = 'publish' then now() end
    where id = r.id;
   perform private.notify('resource.' || p_action, null, jsonb_build_object('post_id', r.id), r.author_id);
   perform private.audit('resource.review', 'resource_post', r.id::text, jsonb_build_object('action', p_action));
   return jsonb_build_object('status', case p_action when 'publish' then 'published' when 'question' then 'question' else 'rejected' end);
+end $$;
+
+-- Staff: the review queue with Claude's notes.
+create or replace function public.resource_review_queue(p_status text default 'pending', p_limit int default 50)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform private.uid();
+  if not private.is_staff() then perform private.err('NOT_ALLOWED'); end if;
+  return coalesce((select jsonb_agg(to_jsonb(x) order by x.created_at) from (
+    select p.id, p.kind, p.title, p.body, p.link, p.image_path, p.event_at, p.town, p.status, p.ai_check, p.review_note,
+           p.created_at, p.vendor_id, p.business_id,
+           case when p.vendor_id is not null then (select coalesce(v.trading_name, v.business_name) from public.vendors v where v.id = p.vendor_id)
+                when p.business_id is not null then (select name from public.businesses where id = p.business_id) else 'Poolr' end as author_name
+      from public.resource_posts p
+     where p.status = coalesce(p_status, 'pending')
+       and not (p.vendor_id is not null and private.is_vendor_member(p.vendor_id))
+     order by p.created_at limit least(greatest(coalesce(p_limit, 50), 1), 200)) x), '[]');
 end $$;
 
 -- The member feed. Filters: for_you, freebies, new, guides, events. New vendors
@@ -458,8 +531,11 @@ begin
     select jsonb_build_object(
       'town', b.town, 'sector', b.sector,
       'currency', (select currency from public.countries where code = b.country_code),
-      'saved_this_year_minor', coalesce((select sum(s) from saved), 0),
-      'businesses_pooling', (select count(*) from saved where s > 0),
+      -- group totals only when enough businesses pool that no one's spend can be worked out
+      'saved_this_year_minor', case when (select count(*) from saved where s > 0) >= private.rule_int('community.min_group')
+                                    then coalesce((select sum(s) from saved), 0) end,
+      'businesses_pooling', case when (select count(*) from saved where s > 0) >= private.rule_int('community.min_group')
+                                 then (select count(*) from saved where s > 0) end,
       'you_saved_minor', coalesce((select s from saved where business_id = b.id), 0),
       'top_category', (select jsonb_build_object('name', cat.name, 'forming_pools', count(*))
                          from public.pools p join public.products pr on pr.id = p.product_id
@@ -719,6 +795,47 @@ language sql security definer set search_path = '' as $$
 $$;
 
 -- ===========================================================================
+-- Storage: resource images (private until the post is published) and logos
+-- ===========================================================================
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('resource-images', 'resource-images', false, 5242880, array['image/png', 'image/jpeg', 'image/webp']),
+       ('logos', 'logos', true, 2097152, array['image/png', 'image/jpeg', 'image/webp'])
+on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+create or replace function private.can_read_resource_image(p_path text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select (storage.foldername(p_path))[1] = auth.uid()::text
+      or private.is_staff()
+      or exists (select 1 from public.resource_posts where image_path = p_path and status = 'published');
+$$;
+
+-- logos/business/<business id>/<file> (business owners), logos/vendor/<vendor id>/<file> (vendor owners)
+create or replace function private.can_write_logo(p_path text) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare f text[] := storage.foldername(p_path);
+begin
+  if array_length(f, 1) is distinct from 2 or f[2] !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    return false;
+  end if;
+  return (f[1] = 'business' and private.is_business_member(f[2]::uuid, '{owner}'))
+      or (f[1] = 'vendor' and private.is_vendor_member(f[2]::uuid, '{owner}'));
+end $$;
+grant execute on function private.can_read_resource_image(text) to anon, authenticated; -- security-reviewed: anon may read images of published posts only
+grant execute on function private.can_write_logo(text) to authenticated;
+
+create policy resource_images_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'resource-images' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy resource_images_read on storage.objects for select to anon, authenticated
+  using (bucket_id = 'resource-images' and private.can_read_resource_image(name));
+create policy logos_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'logos' and private.can_write_logo(name));
+create policy logos_update on storage.objects for update to authenticated
+  using (bucket_id = 'logos' and private.can_write_logo(name)) with check (bucket_id = 'logos' and private.can_write_logo(name));
+create policy logos_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'logos' and private.can_write_logo(name));
+
+-- ===========================================================================
 -- Grants
 -- ===========================================================================
 do $$
@@ -730,7 +847,7 @@ begin
     'invite_vendor_to_poolr(uuid,uuid,text)', 'connect_demand(char)',
     'submit_resource_post(text,text,text,text,text,timestamptz,text,uuid,uuid,uuid)', 'withdraw_resource_post(uuid)',
     'review_resource_post(uuid,text,text)', 'resources_feed(uuid,text,timestamptz,int)', 'rsvp_event(uuid,boolean)',
-    'community_stats(uuid)', 'mark_notifications_read(uuid[])', 'set_notification_pref(text,boolean,boolean)',
+    'community_stats(uuid)', 'resource_review_queue(text,int)', 'mark_notifications_read(uuid[])', 'set_notification_pref(text,boolean,boolean)',
     'register_push_token(text,text)', 'remove_push_token(text)'
   ] loop
     execute format('revoke all on function public.%s from public, anon', f);
@@ -738,6 +855,8 @@ begin
   end loop;
 end $$;
 grant execute on function private.is_connect_member(uuid) to authenticated;
+revoke all on function public.unsubscribe_vendor_invites(text) from public;
+grant execute on function public.unsubscribe_vendor_invites(text) to anon, authenticated; -- security-reviewed: email unsubscribe link, token-only, same answer either way
 grant execute on function private.claim_ai_jobs(int) to service_role;
 grant execute on function private.finish_ai_job(bigint) to service_role;
 grant execute on function private.resource_context(uuid) to service_role;

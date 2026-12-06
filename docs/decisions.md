@@ -55,9 +55,11 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 
 - Connect pools hold up to 20 businesses (`connect.max_members`); a person can start 3 a day.
 - Visitors to a Connect pool link see the vendor, who started it (business name) and how many joined; names of other members and the thread are for members only.
-- "Invite this vendor to Poolr": Poolr sends one email per Connect pool, from Poolr, to the first address a member gives; later asks only add to the count admins see.
+- "Invite this vendor to Poolr": Poolr sends one email per Connect pool, from Poolr, to the first address a member gives; later asks only add to the count admins see. The email links only to Poolr's vendor sign-up, an address gets at most one invite per 30 days, and it has an unsubscribe link.
+- Visitors to a Connect pool link see the starter's initials only; members see business names.
+- Linking a Connect pool to a newly approved vendor needs the names to match and, where both gave a website, the same domain; same name with a different website goes to staff.
 - When that vendor is approved, its Connect pools close to new members, are marked "vendor joined" and members are told, so they can start a normal pool.
 - Who can post in Resources: members post guides and events; vetted vendors post freebies, events and sponsored posts; Poolr staff post guides. Every post gets a Claude check (staff-only notes), then staff publish, ask a question or reject.
 - Sponsored posts: always labelled, at most 1 in 6 cards (`resources.sponsored_every`) and only in "For you". Charging vendors for sponsored posts is not built: to add / to go over.
-- "Your community" card counts businesses in the same town and sector, and savings against the normal price this calendar year.
+- "Your community" card counts businesses in the same town and sector, and savings against the normal price this calendar year. Group totals stay hidden until 5 businesses in the group pool, so no one's spending can be worked out.
 - Notifications: money and security messages can't be turned off. Push is on for everything by default; email is on except for pool chatter (comments and similar).

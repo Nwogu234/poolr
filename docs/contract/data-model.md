@@ -112,7 +112,8 @@ Cross-business reads are RPCs, not views: `my_pools(p_business_id)`, `pool_membe
 | Bucket | Path pattern | Access |
 | --- | --- | --- |
 | `avatars` | `{user_id}/…` | public read, owner write |
-| `logos` | `business/{id}/…`, `vendor/{id}/…` | public read, team write |
+| `logos` | `business/{id}/…`, `vendor/{id}/…` (png/jpeg/webp, 2 MB) | public read; the business or vendor owner writes |
+| `resource-images` | `{uid}/…` (png/jpeg/webp, 5 MB) | uploader and staff; everyone once the post is published |
 | `vetting` | `{vendor_id}/…` | vendor team + staff |
 | `evidence` | `dispute/{dispute_id}/…` | dispute parties + staff |
 | `resources` | `{post_id}/…` | public read, author write |

@@ -51,6 +51,8 @@ Kickstart: when the seat that reaches `start_at` joins, `join_pool` marks the po
 
 ### Pool page
 
+`pool_outlook(p_pool_id)` (members): `{leaver: {business_name, leaves_at}|null, price_now_minor, protected_until, guarantee_until|null, price_after_minor, waiting_count, currency}` for the Seat open board. `protected_until` = end of the leaver-funded month; `guarantee_until` = end of Poolr's guarantee (it can stop earlier if its cap runs out); `price_after_minor` = tier price if the seat stays empty; `waiting_count` = businesses on the deal's waitlist.
+
 | RPC | Params | Returns |
 | --- | --- | --- |
 | `pool_comments` | `p_pool_id`, `p_before? timestamptz` (page back), `p_limit?` (default 50, max 100) | `{vendor_reply_hours (median, last 90 days, null if none), comments[{id, parent_id, body, created_at, edited_at, is_question, answered_at, pinned, is_vendor, is_poolr, deleted, author_first_name, author_business_name, author_standing, likes, liked_by_me, is_mine}]}` newest first; `NOT_FOUND` unless an open seat (pledged/active/notice), vendor team or staff; a business that left sees comments up to its `left_at`, a removed one sees nothing |
@@ -88,12 +90,13 @@ Matchmaking only: no money, Stamp or disputes, and the page says it is arranged 
 | RPC | Params | Returns |
 | --- | --- | --- |
 | `start_connect_pool` | `p_vendor_name`, `p_vendor_website?` (https), `p_product_name?`, `p_business_id` | `{connect_pool_id, share_slug}`; `PRO_REQUIRED` if not Pro; `WRONG_STATE` if the vendor is already on Poolr; 3 a day |
-| `connect_pool` | `p_connect_pool_id?` or `p_share_slug?` | `{vendor_name, vendor_website, product_name, status, vendor_id, is_member, started_by, member_count, invite_asks, asked_by_me, members[]?, comments[]?}`; `members` (business name, is_starter, joined_at) and `comments` only for members |
+| `connect_pool` | `p_connect_pool_id?` or `p_share_slug?` | `{vendor_name, vendor_website, product_name, status, vendor_id, is_member, started_by (initials for non-members), member_count, invite_asks, asked_by_me, members[]?, comments[]?}`; `members` (business name, is_starter, joined_at) and `comments` only for members |
 | `join_connect_pool` | `p_connect_pool_id`, `p_business_id` | `{ok}` (free; up to `connect.max_members`); `WRONG_STATE` once closed or the vendor joined |
 | `leave_connect_pool` | `p_connect_pool_id`, `p_business_id` | `{ok}` |
 | `post_connect_comment` | `p_connect_pool_id`, `p_body`, `p_parent_id?` | `{comment_id}` (members; card and bank details blocked) |
 | `delete_connect_comment` | `p_comment_id` | `{ok}` (author or admin) |
-| `invite_vendor_to_poolr` | `p_connect_pool_id`, `p_business_id`, `p_email?` | `{ok, asks}`; Poolr emails the vendor once per pool (first ask with an email) |
+| `invite_vendor_to_poolr` | `p_connect_pool_id`, `p_business_id`, `p_email?` | `{ok, email_sent, asks}`; Poolr emails once per pool, once per address per 30 days, never to unsubscribed addresses; the email names the vendor as plain text and links only to Poolr's vendor sign-up; 3 emails per person a day |
+| `unsubscribe_vendor_invites` | `p_token` (from the email's link; no sign-in) | `{ok}` |
 
 When the vendor is approved on Poolr, its open Connect pools become `vendor_joined` (with `vendor_id`) and members get `connect.vendor_joined`, so the app can offer "Start a pool with them".
 
@@ -105,9 +108,9 @@ When the vendor is approved on Poolr, its open Connect pools become `vendor_join
 | `submit_resource_post` | `p_kind` (member_guide/event for members with `p_business_id`; freebie/event/sponsored for vetted vendors with `p_vendor_id`; guide for staff), `p_title`, `p_body`, `p_link?`, `p_image_path?` (`<uid>/<file>`), `p_event_at?`, `p_town?`, `p_business_id?`, `p_vendor_id?`, `p_category_id?` | `{post_id, status: 'pending'}` (Claude check, then staff); 3 a day |
 | `withdraw_resource_post` | `p_post_id` | `{ok}` (author) |
 | `rsvp_event` | `p_post_id`, `p_going` (false cancels) | `{going}` |
-| `community_stats` | `p_business_id` | `{town, sector, currency, saved_this_year_minor, businesses_pooling, you_saved_minor, top_category: {name, forming_pools}}` |
+| `community_stats` | `p_business_id` | `{town, sector, currency, saved_this_year_minor, businesses_pooling, you_saved_minor, top_category: {name, forming_pools}}`; the two group totals are null until 5 businesses in the group pool (`community.min_group`) |
 
-Authors see their own posts in `resource_posts` with `status` and `review_note` (question/rejected).
+Authors see their own posts in `resource_posts` with `status` and `review_note` (question/rejected). Select named columns: `ai_check` and `reviewed_by` are staff-only. Images go in the `resource-images` bucket under `<uid>/`.
 
 ### Notifications
 
@@ -181,6 +184,7 @@ All admin RPCs check `staff.role`. Every call is audited.
 | `save_inspection` | staff | `p_inspection_id`, `p_area_scores` ({area: score}), `p_summary`, `p_strengths text[]`, `p_improvements text[]`, `p_report_md?` | `{score, grade}` |
 | `sign_off_inspection` | staff | `p_inspection_id`, `p_opened_evidence`, `p_both_sides_shown`, `p_no_link` (the three checks) | `{status: 'sent_to_vendor', vendor_reply_due}` (10 working days) |
 | `publish_inspection` | staff | `p_inspection_id` | `{status: 'published'}` after the vendor replied or the window ended (a job publishes unreplied ones); sets grade, score and fee band; Inadequate pauses live products |
+| `resource_review_queue` | staff | `p_status?` (pending), `p_limit?` | posts with `ai_check {notes, suggestion}` and author name |
 | `review_resource_post` | staff | `p_post_id`, `p_action` (publish/question/reject), `p_note` (needed for question/reject) | `{status}`; the post's `ai_check` holds Claude's `{notes, suggestion}` |
 | `connect_demand` | staff | `p_country_code?` | `[{vendor_name, vendor_key, pools, businesses, invite_asks, website}]` (recruiting signal) |
 | `request_rule_change` | admin | `p_changes jsonb`, `p_reason` | `{request_id}` |
@@ -202,7 +206,7 @@ Admin reads: `admin_overview_v`, `risk_queue_v`, `demand_v` (searches, waitlists
 | Channel | Source | Who |
 | --- | --- | --- |
 | `pool:{pool_id}` | `pool_events` inserts (kind, seats_now) and `pool_comments` for that pool; re-fetch on event | pool members, vendor |
-| `connect:{id}` | `connect_pool_comments` | connect pool members |
+| (none for Connect pools) | poll `connect_pool` while the page is open | the tables have no read policy |
 | `inbox:{user_id}` | `notifications` inserts | self |
 | `dispute:{id}` | `dispute_events` | dispute parties, staff |
 

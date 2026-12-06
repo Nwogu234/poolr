@@ -1,7 +1,7 @@
 -- Connect pools, the Resources feed, Claude post checks and the notification inbox.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(49);
+select plan(60);
 
 -- Fixture: u1 (Pro) .. u4 own businesses b1..b4 in Enfield; an approved vendor; an admin.
 insert into auth.users (id, email)
@@ -55,7 +55,7 @@ select throws_ok($$ select count(*) from public.connect_pools $$, '42501', null,
 select pg_temp.as_user(3);
 select is((public.connect_pool(null, (select s from ids where k = 'cp')) ->> 'is_member')::boolean, false, 'a visitor opens the share link');
 select is(public.connect_pool(null, (select s from ids where k = 'cp')) -> 'members', 'null'::jsonb, 'visitors do not see who has joined');
-select is(public.connect_pool(pg_temp.id('cp')) ->> 'started_by', 'Biz 1', 'visitors see who started it');
+select is(public.connect_pool(pg_temp.id('cp')) ->> 'started_by', 'B1', 'visitors see the starter''s initials only (C1)');
 select throws_ok($$ select public.post_connect_comment(pg_temp.id('cp'), 'Hello') $$, 'P0001', 'NOT_ALLOWED', 'join to comment');
 select public.join_connect_pool(pg_temp.id('cp'), pg_temp.b(3));
 select is(jsonb_array_length(public.connect_pool(pg_temp.id('cp')) -> 'members'), 2, 'joining is free and shows the members');
@@ -67,8 +67,9 @@ select is(public.connect_pool(pg_temp.id('cp')) -> 'comments' -> 0 ->> 'body', '
 select pg_temp.as_user(1);
 select public.invite_vendor_to_poolr(pg_temp.id('cp'), pg_temp.b(1), 'sales@acme.example');
 select pg_temp.as_user(3);
-select is((public.invite_vendor_to_poolr(pg_temp.id('cp'), pg_temp.b(3), 'other@acme.example') ->> 'asks')::int, 2,
-  'each member''s ask is counted');
+select is(public.invite_vendor_to_poolr(pg_temp.id('cp'), pg_temp.b(3), 'other@acme.example') ->> 'email_sent', 'false',
+  'only the first ask with an email sends one');
+select is((public.connect_pool(pg_temp.id('cp')) ->> 'invite_asks')::int, 2, 'each member''s ask is counted');
 select throws_ok($$ select public.invite_vendor_to_poolr(pg_temp.id('cp'), pg_temp.b(4)) $$, 'P0001', 'NOT_ALLOWED',
   'only members can ask');
 select throws_ok($$ select public.connect_demand() $$, 'P0001', 'NOT_ALLOWED', 'demand is staff only');
@@ -76,11 +77,35 @@ select pg_temp.as_staff();
 select is((public.connect_demand('GB') -> 0 ->> 'businesses')::int, 2, 'staff see Connect demand per vendor');
 reset role;
 select is((select count(*) from private.outbox where kind = 'connect.vendor_invite'), 1::bigint, 'Poolr emails the vendor once per pool');
+select is((select payload - 'unsubscribe_token' from private.outbox where kind = 'connect.vendor_invite'),
+  jsonb_build_object('to', 'sales@acme.example', 'connect_pool_id', pg_temp.id('cp')), 'the email carries no member-typed link');
+-- A second Connect pool for the same address within 30 days sends nothing; unsubscribing stops it for good.
+insert into public.connect_pools (id, vendor_name, vendor_key, country_code, created_by, business_id)
+  values ('00000000-0000-0000-0000-00000000c002', 'Acme', 'acme', 'GB', '00000000-0000-0000-0000-000000000104', '00000000-0000-0000-0000-000000000204');
+insert into public.connect_pool_members values ('00000000-0000-0000-0000-00000000c002', '00000000-0000-0000-0000-000000000204',
+  '00000000-0000-0000-0000-000000000104');
+set local role authenticated;
+select pg_temp.as_user(4);
+select is(public.invite_vendor_to_poolr('00000000-0000-0000-0000-00000000c002', pg_temp.b(4), 'SALES@acme.example') ->> 'email_sent', 'false',
+  'one invite per address per 30 days across pools');
+reset role;
+insert into ids select 'unsub', null, unsubscribe_token from private.invite_recipients where email = 'sales@acme.example';
+grant select on ids to anon;
+set local role anon;
+select public.unsubscribe_vendor_invites((select s from ids where k = 'unsub'));
+reset role;
+update private.invite_recipients set last_sent_at = now() - interval '40 days';
+set local role authenticated;
+select pg_temp.as_user(4);
+select is(public.invite_vendor_to_poolr('00000000-0000-0000-0000-00000000c002', pg_temp.b(4), 'sales@acme.example') ->> 'email_sent', 'false',
+  'an unsubscribed address gets nothing');
+reset role;
 
 -- The vendor is approved: the Connect pool links to it and members are told.
 update public.vendors set status = 'approved', approved_at = now() where id = '00000000-0000-0000-0000-00000000a001';
 select is((select status from public.connect_pools where id = pg_temp.id('cp')), 'vendor_joined', 'approval links the Connect pool');
-select is((select count(*) from private.outbox where kind = 'connect.vendor_joined'), 2::bigint, 'every member is told the vendor joined');
+select is((select count(*) from private.outbox where kind = 'connect.vendor_joined' and payload ->> 'connect_pool_id' = pg_temp.id('cp')::text),
+  2::bigint, 'every member is told the vendor joined');
 set local role authenticated;
 select pg_temp.as_user(4);
 select throws_ok($$ select public.join_connect_pool(pg_temp.id('cp'), pg_temp.b(4)) $$, 'P0001', 'WRONG_STATE',
@@ -110,6 +135,13 @@ select throws_ok($$ select private.save_resource_ai(pg_temp.id('post'), '{"notes
   'P0001', 'INVALID_INPUT', 'Claude can only suggest publish, question or reject');
 select private.save_resource_ai(pg_temp.id('post'), '{"notes": "Useful and plain.", "suggestion": "publish"}');
 select is((select ai_check ->> 'suggestion' from public.resource_posts where id = pg_temp.id('post')), 'publish', 'Claude''s notes are saved for staff');
+set local role authenticated;
+select pg_temp.as_user(1);
+select throws_ok($$ select ai_check from public.resource_posts where id = pg_temp.id('post') $$, '42501', null,
+  'members (even the author) cannot read Claude''s notes');
+select pg_temp.as_staff();
+select is(public.resource_review_queue() -> 0 -> 'ai_check' ->> 'suggestion', 'publish', 'staff see Claude''s notes in the queue');
+reset role;
 select private.finish_ai_job(id) from private.outbox where kind = 'resource.ai_check' and payload ->> 'post_id' = pg_temp.id('post')::text;
 update private.outbox set sent_at = now() - interval '20 minutes' where kind = 'resource.ai_check';
 select is((select count(*) from private.claim_ai_jobs(5)), 1::bigint, 'a job from a run that died is claimed again; a finished one is not');
@@ -153,6 +185,22 @@ select is((public.rsvp_event((select id from public.resource_posts where title =
 select throws_ok($$ select public.rsvp_event((select id from public.resource_posts where title = 'Old meetup')) $$, 'P0001', 'NOT_FOUND',
   'no RSVP to past events');
 select is(public.community_stats(pg_temp.b(2)) ->> 'town', 'Enfield', 'the community card is for the member''s town');
+select is(public.community_stats(pg_temp.b(2)) -> 'saved_this_year_minor', 'null'::jsonb, 'group totals stay hidden below 5 businesses');
+-- Storage: resource images are private until published; logos only by the team's owner.
+reset role;
+grant select, insert on storage.objects to authenticated;   -- as on Supabase; policies decide
+insert into storage.objects (bucket_id, name) values ('resource-images', '00000000-0000-0000-0000-000000000101/pic.png'),
+  ('resource-images', '00000000-0000-0000-0000-000000000101/draft.png');
+update public.resource_posts set image_path = '00000000-0000-0000-0000-000000000101/pic.png' where id = pg_temp.id('post');
+set local role authenticated;
+select pg_temp.as_user(2);
+select is((select count(*) from storage.objects where bucket_id = 'resource-images'), 1::bigint, 'others see only images of published posts');
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('resource-images', '00000000-0000-0000-0000-000000000101/x.png') $$,
+  '42501', null, 'uploads only into your own folder');
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('logos', 'business/00000000-0000-0000-0000-000000000201/l.png') $$,
+  '42501', null, 'only a business''s owner uploads its logo');
+select lives_ok($$ insert into storage.objects (bucket_id, name) values ('logos', 'business/00000000-0000-0000-0000-000000000202/l.png') $$,
+  'owners upload their logo');
 
 -- ---------------------------------------------------------------- Notifications
 reset role;
