@@ -78,11 +78,12 @@ create unique index pool_seats_one_per_deal on public.pool_seats (product_id, bu
 create index pool_seats_business on public.pool_seats (business_id, status);
 create index pool_seats_pool on public.pool_seats (pool_id, status);
 
--- Never more than pool.max_seats open seats (backs up the RPC's row lock).
+-- Never more than pool.max_seats taken seats (backs up the RPC's row lock).
 create or replace function private.check_pool_size() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if (select count(*) from public.pool_seats where pool_id = new.pool_id and status in ('pledged', 'active', 'notice'))
+  -- Seats on notice don't count: a newcomer may take one, and the leaver goes.
+  if (select count(*) from public.pool_seats where pool_id = new.pool_id and status in ('pledged', 'active'))
      > private.rule_int('pool.max_seats') then
     raise exception using errcode = 'P0001', message = 'POOL_FULL', hint = 'This pool is full.';
   end if;
