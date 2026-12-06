@@ -26,7 +26,7 @@ Future<void> _confirmCode(WidgetTester tester) async {
 
 void main() {
   testWidgets('A7 shows every card with the board values', (tester) async {
-    await pumpAdminApp(tester, location: Routes.rules, size: _size);
+    await pumpAdminApp(tester, location: Routes.rules, staff: samAdmin, size: _size);
     for (final t in [
       'The numbers that run Poolr',
       'Poolr fee',
@@ -69,6 +69,7 @@ void main() {
     await pumpAdminApp(
       tester,
       location: Routes.rules,
+      staff: samAdmin,
       size: _size,
       overrides: [secondApproverLimitProvider.overrideWithValue(75000)],
     );
@@ -76,7 +77,7 @@ void main() {
   });
 
   testWidgets('Request approval with no edits asks for a change', (tester) async {
-    await pumpAdminApp(tester, location: Routes.rules, size: _size);
+    await pumpAdminApp(tester, location: Routes.rules, staff: samAdmin, size: _size);
     await tester.tap(find.text('Request approval for changes'));
     await tester.pump();
     expect(find.text('Change a number first.'), findsOneWidget);
@@ -84,7 +85,7 @@ void main() {
   });
 
   testWidgets('edits go through Confirm it\'s you and land in the change log as pending', (tester) async {
-    await pumpAdminApp(tester, location: Routes.rules, size: _size);
+    await pumpAdminApp(tester, location: Routes.rules, staff: samAdmin, size: _size);
     await _type(tester, 'Standard fee', '11%');
     await _type(tester, 'Refunds and releases over this need a second admin', '£400');
     await tester.tap(find.text('Request approval for changes'));
@@ -106,7 +107,7 @@ void main() {
   });
 
   testWidgets('cancelling Confirm it\'s you sends nothing', (tester) async {
-    await pumpAdminApp(tester, location: Routes.rules, size: _size);
+    await pumpAdminApp(tester, location: Routes.rules, staff: samAdmin, size: _size);
     await _type(tester, 'Outstanding fee', '6%');
     await tester.tap(find.text('Request approval for changes'));
     await tester.pumpAndSettle();
@@ -117,21 +118,21 @@ void main() {
   });
 
   testWidgets('+ Add a country says it is not built yet', (tester) async {
-    await pumpAdminApp(tester, location: Routes.rules, size: _size);
+    await pumpAdminApp(tester, location: Routes.rules, staff: samAdmin, size: _size);
     await tester.tap(find.text('+ Add a country'));
     await tester.pump();
     expect(find.text('Adding a country is not built yet.'), findsOneWidget);
   });
 
   testWidgets('narrow window stacks the cards', (tester) async {
-    await pumpAdminApp(tester, location: Routes.rules, size: const Size(700, 1400));
+    await pumpAdminApp(tester, location: Routes.rules, staff: samAdmin, size: const Size(700, 1400));
     expect(find.text('The numbers that run Poolr'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('A7 meets tap target guidelines', (tester) async {
     final handle = tester.ensureSemantics();
-    await pumpAdminApp(tester, location: Routes.rules, size: _size);
+    await pumpAdminApp(tester, location: Routes.rules, staff: samAdmin, size: _size);
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     handle.dispose();
