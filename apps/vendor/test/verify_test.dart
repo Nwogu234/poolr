@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:poolr_core/poolr_core.dart' show ReauthRequiredException;
@@ -321,7 +322,7 @@ void main() {
       expect(find.text('Check the sort code and account number.'), findsOneWidget);
     });
 
-    testWidgets('with no current vendor, Continue goes to vetting as before', (tester) async {
+    testWidgets('with no current vendor, Continue shows an error and stays', (tester) async {
       final app = await pumpVendorApp(
         tester,
         location: Routes.signUpBank,
@@ -330,7 +331,73 @@ void main() {
       await _fillBoardSample(tester);
       await _continue(tester);
       expect(_bankCalls(app), isEmpty);
-      expect(app.router.state.uri.path, Routes.vetting);
+      expect(find.text("We couldn't save the bank account. Please try again."), findsOneWidget);
+      expect(app.router.state.uri.path, Routes.signUpBank);
+      expect(find.text('41829930'), findsOneWidget);
+    });
+
+    testWidgets('BANK_IN_STRIPE points to the Stripe payouts page', (tester) async {
+      final app = await refused(tester, 'BANK_IN_STRIPE', hint: 'raw text that must not show');
+      await _fillBoardSample(tester);
+      await _continue(tester);
+      expect(
+        find.text('Change your bank account in your Stripe payouts page, then come back to confirm it.'),
+        findsOneWidget,
+      );
+      expect(find.text('raw text that must not show'), findsNothing);
+      expect(app.router.state.uri.path, Routes.signUpBank);
+    });
+  });
+
+  group('bank tokenizer choice', () {
+    ProviderContainer container({required bool supabase, String stripeKey = ''}) {
+      final c = ProviderContainer(
+        overrides: [
+          supabaseConfiguredProvider.overrideWithValue(supabase),
+          stripeConfigProvider.overrideWithValue(StripeConfig(stripeKey)),
+        ],
+      );
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    test('sample mode (no Supabase config) uses the fake', () {
+      expect(container(supabase: false).read(bankTokenizerProvider), isA<FakeBankTokenizer>());
+    });
+
+    test('a real backend with no Stripe key refuses with a plain message', () async {
+      final tokenizer = container(supabase: true).read(bankTokenizerProvider);
+      expect(tokenizer, isNot(isA<FakeBankTokenizer>()));
+      await expectLater(
+        tokenizer.tokenize(accountHolderName: 'Clearcall Ltd', sortCode: '20-45-77', accountNumber: '41829930'),
+        throwsA(
+          isA<BankTokenException>().having(
+            (e) => e.message,
+            'message',
+            "Bank details can't be saved right now. Please contact Poolr.",
+          ),
+        ),
+      );
+    });
+
+    test('a real backend with a secret Stripe key refuses to build', () {
+      expect(() => container(supabase: true, stripeKey: 'sk_test_x').read(bankTokenizerProvider), throwsA(anything));
+    });
+
+    testWidgets('a real backend with no Stripe key: the message shows and nothing is sent', (tester) async {
+      final app = await pumpVendorApp(
+        tester,
+        location: Routes.signUpBank,
+        overrides: [
+          supabaseConfiguredProvider.overrideWithValue(true),
+          stripeConfigProvider.overrideWithValue(const StripeConfig('')),
+        ],
+      );
+      await _fillBoardSample(tester);
+      await _continue(tester);
+      expect(find.text("Bank details can't be saved right now. Please contact Poolr."), findsOneWidget);
+      expect(_bankCalls(app), isEmpty);
+      expect(app.router.state.uri.path, Routes.signUpBank);
     });
   });
 }

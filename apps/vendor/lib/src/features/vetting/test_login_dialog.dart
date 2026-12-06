@@ -62,10 +62,18 @@ class _TestLoginDialogState extends ConsumerState<TestLoginDialog> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        // Card or bank details are refused by the server: its hint says so.
-        _error = (e.hint != null && e.hint!.trim().isNotEmpty) ? e.hint : _plain(e.code);
+        _error = _message(e);
       });
     }
+  }
+
+  /// Card or bank details are refused with INVALID_INPUT, and only then is
+  /// the server's hint shown. Any other code gets a plain sentence, so raw
+  /// server text never reaches the page.
+  static String _message(PoolrRpcException e) {
+    final hint = e.hint;
+    if (e.code == 'INVALID_INPUT' && hint != null && hint.trim().isNotEmpty) return hint;
+    return _plain(e.code);
   }
 
   static String _plain(String code) => switch (code) {
