@@ -37,6 +37,7 @@ class Deal {
     this.noticeDays = 30,
     this.included = const [],
     this.closesAt,
+    this.lifetimePromise,
   });
 
   final String id;
@@ -67,6 +68,10 @@ class Deal {
   /// One-off and lifetime pools close on this date if they haven't started.
   final DateTime? closesAt;
 
+  /// What "lifetime" includes, written by the vendor and checked by Poolr.
+  /// Required for lifetime deals (spec: the listing must state it exactly).
+  final LifetimePromise? lifetimePromise;
+
   /// Price at a given pool size: the best tier the size has reached, or
   /// the start price below the start number.
   Money priceAt(int seats) {
@@ -83,4 +88,24 @@ class Deal {
 
   /// Price when the pool starts.
   Money get startPrice => priceAt(startAt);
+}
+
+/// The exact promise behind a lifetime deal (board "Lifetime deal").
+@immutable
+class LifetimePromise {
+  const LifetimePromise({
+    required this.features,
+    required this.limits,
+    required this.updates,
+    required this.support,
+    required this.ifTheyClose,
+    required this.notIncluded,
+  });
+
+  final String features;
+  final String limits;
+  final String updates;
+  final String support;
+  final String ifTheyClose;
+  final String notIncluded;
 }

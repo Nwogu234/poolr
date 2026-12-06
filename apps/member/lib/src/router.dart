@@ -2,8 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'features/deals/deal_screen.dart';
+import 'features/deals/report_screen.dart';
+import 'features/deals/vendor_screen.dart';
 import 'features/home/deals_screen.dart';
 import 'features/home/home_shell.dart';
+import 'features/inbox/inbox_screen.dart';
 import 'features/invite/invite_screen.dart';
 import 'features/invite/web_signup_screen.dart';
 import 'features/onboarding/business_screen.dart';
@@ -61,6 +65,21 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: 'code', builder: (_, _) => const EmailCodeScreen()),
         ],
       ),
+      GoRoute(
+        path: '/deal/:id',
+        builder: (_, s) => DealScreen(dealId: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/vendor/:id',
+        builder: (_, s) => VendorScreen(vendorId: s.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'report',
+            builder: (_, s) => ReportScreen(vendorId: s.pathParameters['id']!),
+          ),
+        ],
+      ),
+      GoRoute(path: Routes.inbox, builder: (_, _) => const InboxScreen()),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => HomeShell(shell: shell),
         branches: [

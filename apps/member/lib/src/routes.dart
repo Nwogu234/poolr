@@ -13,6 +13,17 @@ abstract final class Routes {
   static const resources = '/resources'; // 11
   static const pools = '/pools'; // 8
 
+  /// Deal page (3), lifetime deal or full pool (4c), by deal id.
+  static String deal(String id) => '/deal/$id';
+
+  /// Vendor profile (4, or 4b before the first inspection).
+  static String vendor(String id) => '/vendor/$id';
+
+  /// Latest inspection report (5).
+  static String report(String vendorId) => '/vendor/$vendorId/report';
+
+  static const inbox = '/inbox'; // 2b
+
   /// Invite link (board 1), e.g. /p/payflow-bright-dental.
   static String invite(String slug) => '/p/$slug';
 

@@ -82,21 +82,47 @@ class TermRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final labelStyle = PoolrType.bodySm.copyWith(color: PoolrColors.slate);
+    final valueStyle = PoolrType.strong.copyWith(fontSize: 14);
     return MergeSemantics(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 11),
         decoration: BoxDecoration(
           border: first ? null : const Border(top: BorderSide(color: PoolrColors.divider)),
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: PoolrType.bodySm.copyWith(color: PoolrColors.slate)),
-            const SizedBox(width: PoolrSpace.md),
-            Expanded(
-              child: Text(value, textAlign: TextAlign.right, style: PoolrType.strong.copyWith(fontSize: 14)),
-            ),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Like the boards' flex row: when the two don't fit on one line,
+            // both shrink in proportion to their natural widths.
+            final scale = MediaQuery.textScalerOf(context);
+            double natural(String t, TextStyle s) => (TextPainter(
+              text: TextSpan(text: t, style: s),
+              textDirection: TextDirection.ltr,
+              textScaler: scale,
+            )..layout()).width;
+            const gap = PoolrSpace.md;
+            final l = natural(label, labelStyle);
+            final v = natural(value, valueStyle);
+            final available = constraints.maxWidth - gap;
+            final fits = l + v <= available;
+            final labelWidth = (l - (l + v - available) * l / (l + v)).clamp(0.0, l);
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (fits)
+                  Text(label, style: labelStyle)
+                else
+                  SizedBox(
+                    width: labelWidth.ceilToDouble(),
+                    child: Text(label, style: labelStyle),
+                  ),
+                const SizedBox(width: gap),
+                Expanded(
+                  child: Text(value, textAlign: TextAlign.right, style: valueStyle),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

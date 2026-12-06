@@ -7,6 +7,7 @@ import 'package:poolr_ui/poolr_ui.dart';
 
 import '../../l10n.dart';
 import '../../providers.dart';
+import '../../routes.dart';
 import 'deal_card.dart';
 
 class _Category extends Notifier<int> {
@@ -109,7 +110,7 @@ class DealsScreen extends ConsumerWidget {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                         // The deal page arrives in the next update.
-                        child: DealCard(listing: l, onTap: () {}),
+                        child: DealCard(listing: l, onTap: () => context.push(Routes.deal(l.deal.id))),
                       ),
                   ],
           ),
@@ -145,8 +146,13 @@ class TabHeader extends ConsumerWidget {
           else
             Semantics(header: true, child: Text(title!, style: PoolrType.screenTitle)),
           const Spacer(),
-          // Inbox (2b) and Account (12) arrive in later updates.
-          PoolrIconButton(icon: LucideIcons.bell, tooltip: l10n.inboxTooltip, badge: true, onPressed: () {}),
+          // Account (12) arrives in a later update.
+          PoolrIconButton(
+            icon: LucideIcons.bell,
+            tooltip: l10n.inboxTooltip,
+            badge: true,
+            onPressed: () => context.push(Routes.inbox),
+          ),
           const SizedBox(width: 8),
           Tooltip(
             message: l10n.accountTooltip,

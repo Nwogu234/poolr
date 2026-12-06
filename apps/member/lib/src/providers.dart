@@ -8,6 +8,10 @@ final accountRepositoryProvider = Provider<AccountRepository>((ref) => MockAccou
 
 final dealsRepositoryProvider = Provider<DealsRepository>((ref) => MockDealsRepository());
 
+final vendorRepositoryProvider = Provider<VendorRepository>((ref) => MockVendorRepository());
+
+final inboxRepositoryProvider = Provider<InboxRepository>((ref) => MockInboxRepository());
+
 final poolPreviewRepositoryProvider = Provider<PoolPreviewRepository>((ref) => MockPoolPreviewRepository());
 
 /// The signed-in user, or null.

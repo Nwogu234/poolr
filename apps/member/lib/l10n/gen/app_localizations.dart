@@ -856,6 +856,612 @@ abstract class AppLocalizations {
   /// **'Coming in the next update'**
   String get comingNext;
 
+  /// No description provided for @shareTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get shareTooltip;
+
+  /// No description provided for @inviteBusinessTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite a business'**
+  String get inviteBusinessTooltip;
+
+  /// No description provided for @perMonthAllInLong.
+  ///
+  /// In en, this message translates to:
+  /// **'per month, all in'**
+  String get perMonthAllInLong;
+
+  /// No description provided for @saveAYear.
+  ///
+  /// In en, this message translates to:
+  /// **'save {amount} a year'**
+  String saveAYear(String amount);
+
+  /// No description provided for @joinedToUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'{joined} joined · {more} more to unlock {price}'**
+  String joinedToUnlock(int joined, int more, String price);
+
+  /// No description provided for @joinedStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'{joined} joined · pool started'**
+  String joinedStarted(int joined);
+
+  /// No description provided for @maxSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'{max} max'**
+  String maxSeats(int max);
+
+  /// No description provided for @tierIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} in'**
+  String tierIn(int n);
+
+  /// No description provided for @dealFreeToJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Free to join. Nobody is charged until {n} businesses are in. When more join, everyone\'s price drops from the next bill.'**
+  String dealFreeToJoin(int n);
+
+  /// No description provided for @termsUpFront.
+  ///
+  /// In en, this message translates to:
+  /// **'The terms, up front'**
+  String get termsUpFront;
+
+  /// No description provided for @termBilling.
+  ///
+  /// In en, this message translates to:
+  /// **'Billing'**
+  String get termBilling;
+
+  /// No description provided for @billingMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly, from the day the pool starts'**
+  String get billingMonthly;
+
+  /// No description provided for @termLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Pool length'**
+  String get termLength;
+
+  /// No description provided for @lengthFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'{months} months, then {price} or a new pool'**
+  String lengthFixed(int months, String price);
+
+  /// No description provided for @lengthRolling.
+  ///
+  /// In en, this message translates to:
+  /// **'Rolling, no end date'**
+  String get lengthRolling;
+
+  /// No description provided for @termLeaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaving'**
+  String get termLeaving;
+
+  /// No description provided for @leavingFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'In for {months} months, unless someone takes your seat. Free to leave if Poolr upholds a problem with the vendor.'**
+  String leavingFixed(int months);
+
+  /// No description provided for @leavingRolling.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days\' notice. Free to leave if someone takes your seat, or if Poolr upholds a problem with the vendor.'**
+  String leavingRolling(int days);
+
+  /// No description provided for @termIfLeaves.
+  ///
+  /// In en, this message translates to:
+  /// **'If someone leaves'**
+  String get termIfLeaves;
+
+  /// No description provided for @ifLeavesValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Your price stays the same for up to {months} months. Whoever leaves pays for the first; Poolr\'s price guarantee covers the rest.'**
+  String ifLeavesValue(int months);
+
+  /// No description provided for @termData.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get termData;
+
+  /// No description provided for @dataValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours to export, any time'**
+  String get dataValue;
+
+  /// No description provided for @termHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden fees'**
+  String get termHidden;
+
+  /// No description provided for @hiddenValue.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get hiddenValue;
+
+  /// No description provided for @stampTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Poolr Stamp of Trust'**
+  String get stampTitle;
+
+  /// No description provided for @stampInspectedSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspected {month} · vetted since {since}'**
+  String stampInspectedSince(String month, String since);
+
+  /// No description provided for @firstInspectionDue.
+  ///
+  /// In en, this message translates to:
+  /// **'First inspection due {month}'**
+  String firstInspectionDue(String month);
+
+  /// No description provided for @readFullReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the full report'**
+  String get readFullReport;
+
+  /// No description provided for @whatYouGet.
+  ///
+  /// In en, this message translates to:
+  /// **'What you get'**
+  String get whatYouGet;
+
+  /// No description provided for @joinThePool.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the pool'**
+  String get joinThePool;
+
+  /// No description provided for @freeUntilStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Free until it starts'**
+  String get freeUntilStarts;
+
+  /// No description provided for @lifetimeDealTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifetime deal'**
+  String get lifetimeDealTitle;
+
+  /// No description provided for @onceAllIn.
+  ///
+  /// In en, this message translates to:
+  /// **'once, all in'**
+  String get onceAllIn;
+
+  /// No description provided for @paysForItself.
+  ///
+  /// In en, this message translates to:
+  /// **'Usually {usual} a month, so it pays for itself in {months} months.'**
+  String paysForItself(String usual, int months);
+
+  /// No description provided for @lifetimeProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{{joined} joined · {more} more to unlock the lifetime price. Closes in 1 day if not started.} other{{joined} joined · {more} more to unlock the lifetime price. Closes in {days} days if not started.}}'**
+  String lifetimeProgress(int days, int joined, int more);
+
+  /// No description provided for @lifetimeMeansTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What \"lifetime\" means here'**
+  String get lifetimeMeansTitle;
+
+  /// No description provided for @lifetimeMeansSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Written by {vendor}, checked by Poolr. This is the exact promise.'**
+  String lifetimeMeansSub(String vendor);
+
+  /// No description provided for @promiseFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Features'**
+  String get promiseFeatures;
+
+  /// No description provided for @promiseLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'Limits'**
+  String get promiseLimits;
+
+  /// No description provided for @promiseUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get promiseUpdates;
+
+  /// No description provided for @promiseSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get promiseSupport;
+
+  /// No description provided for @promiseIfTheyClose.
+  ///
+  /// In en, this message translates to:
+  /// **'If they close'**
+  String get promiseIfTheyClose;
+
+  /// No description provided for @promiseNotIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not included'**
+  String get promiseNotIncluded;
+
+  /// No description provided for @joinForFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Join for free'**
+  String get joinForFree;
+
+  /// No description provided for @lifetimeCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Charged {price} once, only when the {nth} business joins.'**
+  String lifetimeCharge(String price, String nth);
+
+  /// No description provided for @poolFullLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Pool {number} is full.'**
+  String poolFullLead(int number);
+
+  /// No description provided for @poolFullBody.
+  ///
+  /// In en, this message translates to:
+  /// **' {seats} businesses are paying {price}. The next business to join starts Pool {next}, with the same prices and terms.'**
+  String poolFullBody(int seats, String price, int next);
+
+  /// No description provided for @priceAtSize.
+  ///
+  /// In en, this message translates to:
+  /// **' /month at {n}'**
+  String priceAtSize(int n);
+
+  /// No description provided for @usuallyDownTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Usually {usual} · down to {price} at {n}'**
+  String usuallyDownTo(String usual, String price, int n);
+
+  /// No description provided for @poolJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Pool {number} · {joined} joined'**
+  String poolJoined(int number, int joined);
+
+  /// No description provided for @moreToUnlockPricePct.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more to unlock {price}, {pct}% off} other{{count} more to unlock {price}, {pct}% off}}'**
+  String moreToUnlockPricePct(int count, String price, int pct);
+
+  /// No description provided for @waitForSeatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rather wait for a seat in a full pool?'**
+  String get waitForSeatTitle;
+
+  /// No description provided for @waitForSeatBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If a seat frees up, it\'s offered to businesses waiting, Pro members first. You\'d pay {price}.'**
+  String waitForSeatBody(String price);
+
+  /// No description provided for @tellMeSeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell me if a seat frees up'**
+  String get tellMeSeat;
+
+  /// No description provided for @mergeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'If Pool {number} stays small, Poolr merges it with any other {vendor} pool when that lowers everyone\'s price.'**
+  String mergeNote(int number, String vendor);
+
+  /// No description provided for @joinPoolNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Join Pool {number} for free'**
+  String joinPoolNumber(int number);
+
+  /// No description provided for @nobodyCharged.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is charged until {n} businesses join.'**
+  String nobodyCharged(int n);
+
+  /// No description provided for @vendorRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'{town} · Companies House {companyNumber}'**
+  String vendorRegistered(String town, String companyNumber);
+
+  /// No description provided for @onPoolrSince.
+  ///
+  /// In en, this message translates to:
+  /// **'On Poolr since {month}.'**
+  String onPoolrSince(String month);
+
+  /// No description provided for @stampInspectedHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Poolr Stamp of Trust · Inspected {month}'**
+  String stampInspectedHeader(String month);
+
+  /// No description provided for @gradeOfFour.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade {n} of 4'**
+  String gradeOfFour(int n);
+
+  /// No description provided for @doesWell.
+  ///
+  /// In en, this message translates to:
+  /// **'Does well'**
+  String get doesWell;
+
+  /// No description provided for @needsWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs work'**
+  String get needsWork;
+
+  /// No description provided for @readFullInspection.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the full inspection report'**
+  String get readFullInspection;
+
+  /// No description provided for @howVetted.
+  ///
+  /// In en, this message translates to:
+  /// **'How Poolr vetted {vendor}'**
+  String howVetted(String vendor);
+
+  /// No description provided for @vetIdentityChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity and Companies House checked'**
+  String get vetIdentityChecked;
+
+  /// No description provided for @vetProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Product tested by our team'**
+  String get vetProduct;
+
+  /// No description provided for @vetTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms checked for hidden fees'**
+  String get vetTerms;
+
+  /// No description provided for @vetQuarterly.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspected every quarter'**
+  String get vetQuarterly;
+
+  /// No description provided for @fromMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'From pool members'**
+  String get fromMembers;
+
+  /// No description provided for @reviewsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 review} other{{count} reviews}}'**
+  String reviewsCount(int count);
+
+  /// No description provided for @verifiedMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified pool member · {reviewer}'**
+  String verifiedMember(String reviewer);
+
+  /// No description provided for @vettedThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'{vendor} passed Poolr\'s vetting this week. It\'s yet to have its first inspection, which is due in {month} once members have used it for a full quarter.'**
+  String vettedThisWeek(String vendor, String month);
+
+  /// No description provided for @vettedInMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{vendor} passed Poolr\'s vetting in {since}. It\'s yet to have its first inspection, which is due in {month} once members have used it for a full quarter.'**
+  String vettedInMonth(String vendor, String since, String month);
+
+  /// No description provided for @whatVettingChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'What vetting checked'**
+  String get whatVettingChecked;
+
+  /// No description provided for @vetIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity and Companies House'**
+  String get vetIdentity;
+
+  /// No description provided for @firstInspectionDot.
+  ///
+  /// In en, this message translates to:
+  /// **'First inspection · due {month}'**
+  String firstInspectionDot(String month);
+
+  /// No description provided for @moneyProtectedLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Your money is protected.'**
+  String get moneyProtectedLead;
+
+  /// No description provided for @moneyProtectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **' Poolr holds {vendor}\'s payments until the service is delivered, and longer for new vendors.'**
+  String moneyProtectedBody(String vendor);
+
+  /// No description provided for @noReviewsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No reviews yet. Members of the first pool will be asked for feedback after their first month.'**
+  String get noReviewsYet;
+
+  /// No description provided for @seeVendorPool.
+  ///
+  /// In en, this message translates to:
+  /// **'See {vendor}\'s pool'**
+  String seeVendorPool(String vendor);
+
+  /// No description provided for @inspectionReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspection report'**
+  String get inspectionReport;
+
+  /// No description provided for @reportMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Q{q} {year} · Inspected {date} · Next due {month}'**
+  String reportMeta(int q, int year, String date, String month);
+
+  /// No description provided for @overall.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall'**
+  String get overall;
+
+  /// No description provided for @gradeScore.
+  ///
+  /// In en, this message translates to:
+  /// **'{grade} · {score}/100'**
+  String gradeScore(String grade, int score);
+
+  /// No description provided for @aiSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary, drafted with AI and checked by a Poolr inspector'**
+  String get aiSummary;
+
+  /// No description provided for @didRight.
+  ///
+  /// In en, this message translates to:
+  /// **'What they did right'**
+  String get didRight;
+
+  /// No description provided for @fellShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Where they fell short'**
+  String get fellShort;
+
+  /// No description provided for @vendorResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'{vendor}\'s response'**
+  String vendorResponse(String vendor);
+
+  /// No description provided for @howReportMade.
+  ///
+  /// In en, this message translates to:
+  /// **'How this report was made'**
+  String get howReportMade;
+
+  /// No description provided for @howReportMadeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'From delivery records, renewals, disputes and private member feedback. '**
+  String get howReportMadeBody;
+
+  /// No description provided for @seeEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'See the evidence'**
+  String get seeEvidence;
+
+  /// No description provided for @howGradesWork.
+  ///
+  /// In en, this message translates to:
+  /// **'How grades work'**
+  String get howGradesWork;
+
+  /// No description provided for @inboxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbox'**
+  String get inboxTitle;
+
+  /// No description provided for @inboxSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get inboxSettings;
+
+  /// No description provided for @inboxNeedsYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs you'**
+  String get inboxNeedsYou;
+
+  /// No description provided for @inboxToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get inboxToday;
+
+  /// No description provided for @inboxThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get inboxThisWeek;
+
+  /// No description provided for @inboxEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get inboxEarlier;
+
+  /// No description provided for @hoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{just now} =1{1 hr ago} other{{count} hrs ago}}'**
+  String hoursAgo(int count);
+
+  /// No description provided for @inboxEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet.'**
+  String get inboxEmpty;
+
   /// No description provided for @invitedYouFromTitle.
   ///
   /// In en, this message translates to:

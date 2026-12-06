@@ -22,6 +22,12 @@ class MockDealsRepository implements DealsRepository {
     DealListing(deal: SampleData.booksyDeal, openPool: _pool(SampleData.booksyDeal, 1)),
   ];
 
+  /// A newly vetted vendor's first pool (vendor profile 4b).
+  late final DealListing _clearcall = DealListing(
+    deal: SampleData.clearcallDeal,
+    openPool: _pool(SampleData.clearcallDeal, 0),
+  );
+
   static Pool _pool(Deal deal, int members) => Pool(
     id: 'p_${deal.id}',
     deal: deal,
@@ -62,6 +68,10 @@ class MockDealsRepository implements DealsRepository {
   @override
   Future<DealListing> listing(String dealId) async {
     await Future<void>.delayed(latency);
-    return _all.firstWhere((l) => l.deal.id == dealId, orElse: () => throw StateError('No deal $dealId'));
+    return [
+      ..._all,
+      ..._matchesOnly,
+      _clearcall,
+    ].firstWhere((l) => l.deal.id == dealId, orElse: () => throw StateError('No deal $dealId'));
   }
 }
