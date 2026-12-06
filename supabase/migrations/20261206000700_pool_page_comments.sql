@@ -178,7 +178,7 @@ end $$;
 
 create or replace function public.pin_comment(p_comment_id uuid, p_pinned boolean)
 returns jsonb language plpgsql security definer set search_path = '' as $$
--- CLEMENCE (2026-12-06): vendors pin and unpin their own comments in their own
+-- Product owner (2026-12-06): vendors pin and unpin their own comments in their own
 -- pools; only staff pin or unpin anything else, including Poolr's notice.
 declare c public.pool_comments; v record;
 begin

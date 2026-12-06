@@ -1,4 +1,4 @@
--- Staff sign in with password AND email code (CLEMENCE's choice), enforced on
+-- Staff sign in with password AND email code (the product owner's choice), enforced on
 -- the server (Gilfoyle). Supabase gives a full session after either step on
 -- its own, so the password step hands the portal a one-time token, and only
 -- the email-code session that presents it becomes a staff session.

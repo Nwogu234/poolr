@@ -148,7 +148,7 @@ end $$;
 
 
 -- ---------------------------------------------------------------------------
--- Member quotes on the vendor dashboard (CLEMENCE 2026-12-06): the member
+-- Member quotes on the vendor dashboard (product owner, 2026-12-06): the member
 -- decides, with a "show to the vendor" switch that is on by default and can
 -- be turned off any time. Vendors still never read member_feedback rows.
 -- ---------------------------------------------------------------------------
