@@ -4881,6 +4881,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Give feedback on {vendor}'**
   String feedbackGiveOn(String vendor);
+
+  /// No description provided for @proStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start Pro. Try again.'**
+  String get proStartFailed;
+
+  /// No description provided for @proStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on Pro.'**
+  String get proStarted;
+
+  /// No description provided for @proStartPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment received. Pro will switch on in a moment.'**
+  String get proStartPending;
+
+  /// No description provided for @reportProblemProofRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach photos or PDFs up to 10 MB.'**
+  String get reportProblemProofRefused;
+
+  /// No description provided for @loadFailedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your account. Check your connection.'**
+  String get loadFailedMessage;
+
+  /// No description provided for @loadFailedTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get loadFailedTryAgain;
+
+  /// No description provided for @notSetUpMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This build isn\'t set up. Please update the app.'**
+  String get notSetUpMessage;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

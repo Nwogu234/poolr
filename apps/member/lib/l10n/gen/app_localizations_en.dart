@@ -3014,4 +3014,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String feedbackGiveOn(String vendor) {
     return 'Give feedback on $vendor';
   }
+
+  @override
+  String get proStartFailed => 'Couldn\'t start Pro. Try again.';
+
+  @override
+  String get proStarted => 'You\'re on Pro.';
+
+  @override
+  String get proStartPending => 'Payment received. Pro will switch on in a moment.';
+
+  @override
+  String get reportProblemProofRefused => 'Attach photos or PDFs up to 10 MB.';
+
+  @override
+  String get loadFailedMessage => 'We couldn\'t load your account. Check your connection.';
+
+  @override
+  String get loadFailedTryAgain => 'Try again';
+
+  @override
+  String get notSetUpMessage => 'This build isn\'t set up. Please update the app.';
 }
