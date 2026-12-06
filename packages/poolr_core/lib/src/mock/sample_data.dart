@@ -488,7 +488,7 @@ abstract final class SampleData {
 
   static const businessCard = PaymentCard(id: 'pm_4242', brand: 'visa', last4: '4242', isDefault: true);
 
-  static const invoiceEmail = 'accounts@brightdental.co.uk';
+  static const invoiceEmail = 'accounts@example.com';
 
   static final payflowComments = PoolComments(
     vendorReplyHours: 24,

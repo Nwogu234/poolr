@@ -34,6 +34,7 @@ class SupabaseAccountRepository implements AccountRepository {
   final _controller = StreamController<AppUser?>.broadcast();
   final _ready = Completer<void>();
   AppUser? _user;
+  bool _loadFailed = false;
 
   /// How recent a "Confirm it's you" sign-in must be (C5).
   static const reauthWindow = Duration(minutes: 5);
@@ -48,10 +49,20 @@ class SupabaseAccountRepository implements AccountRepository {
     if (!_ready.isCompleted) _ready.complete();
   }
 
-  void _set(AppUser? u) {
+  /// True when someone is signed in but their profile and business could
+  /// not be read (e.g. offline). Not the same as "no business yet": the
+  /// router shows "We couldn't load your account" with "Try again" instead
+  /// of the business step, so nobody creates a second business by mistake.
+  bool get loadFailed => _loadFailed;
+
+  void _set(AppUser? u, {bool loadFailed = false}) {
     _user = u;
+    _loadFailed = u != null && loadFailed;
     _controller.add(u);
   }
+
+  /// The bare session, flagged [loadFailed], when the read fails.
+  void _setLoadFailed(PoolrSession s) => _set(AppUser(id: s.userId, email: s.email), loadFailed: true);
 
   Future<void> _onSession(PoolrSession? s) async {
     try {
@@ -61,11 +72,24 @@ class SupabaseAccountRepository implements AccountRepository {
         _set(await _loadUser(s));
       }
     } on Object {
-      // Profile not readable yet (e.g. offline): keep the bare session so
-      // the person can still finish onboarding; the router only guides.
-      if (s != null && _user?.id != s.userId) _set(AppUser(id: s.userId, email: s.email));
+      if (s != null && _user?.id != s.userId) _setLoadFailed(s);
     } finally {
       _markReady();
+    }
+  }
+
+  /// "Try again" after [loadFailed]: reads the profile and business again.
+  /// Stays [loadFailed] if the read fails again.
+  Future<void> retryLoad() async {
+    final s = _auth.current;
+    if (s == null) {
+      _set(null);
+      return;
+    }
+    try {
+      _set(await _loadUser(s));
+    } on Object {
+      _setLoadFailed(s);
     }
   }
 
@@ -132,15 +156,15 @@ class SupabaseAccountRepository implements AccountRepository {
       if (e.code == PoolrRpcException.auth) throw const AuthCodeException('invalid');
       rethrow;
     }
-    AppUser user;
     try {
-      user = await _loadUser(session);
-    } on PoolrRpcException {
-      user = AppUser(id: session.userId, email: session.email);
+      _set(await _loadUser(session));
+    } on Object {
+      // Signed in, but the account couldn't be read: the router shows the
+      // retry page, never the business step.
+      _setLoadFailed(session);
     }
-    _set(user);
     unawaited(_registerDevice());
-    return user;
+    return _user!;
   }
 
   @override

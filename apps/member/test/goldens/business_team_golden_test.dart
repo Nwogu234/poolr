@@ -29,7 +29,7 @@ void main() {
     await pumpMemberApp(tester, user: aisha, location: Routes.businessTeam);
     await tester.tap(find.text('Something wrong?'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Bright Dental www.brightdental.co.uk');
+    await tester.enterText(find.byType(TextField), 'Bright Dental www.example.com');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     FocusManager.instance.primaryFocus?.unfocus();

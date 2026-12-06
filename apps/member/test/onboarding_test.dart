@@ -17,7 +17,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Create your account'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'sam@harlowphysio.co.uk');
+    await tester.enterText(find.byType(TextField), 'sam@example.com');
     await tester.tap(find.text('Email me a code'));
     await tester.pumpAndSettle();
     expect(find.text('Check your email'), findsOneWidget);
@@ -60,7 +60,7 @@ void main() {
     final app = await pumpMemberApp(tester);
     app.container.read(onboardingProvider.notifier)
       ..start(EntryPath.signUp)
-      ..setEmail('sam@harlowphysio.co.uk');
+      ..setEmail('sam@example.com');
     await app.go('/signup/code');
     await tester.enterText(find.byType(TextField), '000000');
     await tester.pumpAndSettle();

@@ -48,7 +48,7 @@ FakePoolrApi _api() => FakePoolrApi()
     {
       'id': 'i_1',
       'business_id': _bid,
-      'email': 'sam@brightdental.co.uk',
+      'email': 'sam@example.com',
       'member_role': 'invoices_only',
       'expires_at': '2026-12-15T00:00:00Z',
       'accepted_at': null,
@@ -56,7 +56,7 @@ FakePoolrApi _api() => FakePoolrApi()
     {
       'id': 'i_old',
       'business_id': _bid,
-      'email': 'expired@brightdental.co.uk',
+      'email': 'expired@example.com',
       'member_role': 'can_join',
       'expires_at': '2026-11-01T00:00:00Z',
       'accepted_at': null,
@@ -64,7 +64,7 @@ FakePoolrApi _api() => FakePoolrApi()
     {
       'id': 'i_done',
       'business_id': _bid,
-      'email': 'ruth@brightdental.co.uk',
+      'email': 'ruth@example.com',
       'member_role': 'invoices_only',
       'expires_at': '2026-12-20T00:00:00Z',
       'accepted_at': '2026-12-01T09:00:00Z',
@@ -249,9 +249,7 @@ void main() {
       expect(team.members[1].fullName, '');
       expect(team.youAreOwner, isTrue);
 
-      expect(team.invites.map((i) => (i.id, i.email, i.role)), [
-        ('i_1', 'sam@brightdental.co.uk', TeamRole.invoicesOnly),
-      ]);
+      expect(team.invites.map((i) => (i.id, i.email, i.role)), [('i_1', 'sam@example.com', TeamRole.invoicesOnly)]);
       expect(team.teamMonthlyLimit.isZero, isTrue);
 
       expect(_named(api, 'select', 'businesses').single.$3, {
@@ -312,7 +310,7 @@ void main() {
       final api = _api()
         ..failRpc('update_business', 'INVALID_INPUT', hint: "Names can't contain web or email addresses.");
       await expectLater(
-        _team(api).renameBusiness('brightdental.co.uk'),
+        _team(api).renameBusiness('brightdental.example.com'),
         throwsA(isA<TeamException>().having((e) => e.code, 'code', TeamException.invalidInput)),
       );
     });
@@ -325,10 +323,10 @@ void main() {
 
     test('invite calls invite_teammate with email and role', () async {
       final api = _api();
-      await _team(api).invite(' sam@brightdental.co.uk ', TeamRole.canJoin);
+      await _team(api).invite(' sam@example.com ', TeamRole.canJoin);
       expect(_named(api, 'rpc', 'invite_teammate').single.$3, {
         'p_business_id': _bid,
-        'p_email': 'sam@brightdental.co.uk',
+        'p_email': 'sam@example.com',
         'p_role': 'can_join',
       });
     });
@@ -336,7 +334,7 @@ void main() {
     test('invite as owner is refused without calling', () async {
       final api = _api();
       await expectLater(
-        _team(api).invite('x@y.com', TeamRole.owner),
+        _team(api).invite('x@example.com', TeamRole.owner),
         throwsA(isA<TeamException>().having((e) => e.code, 'code', TeamException.invalidInput)),
       );
       expect(_named(api, 'rpc', 'invite_teammate'), isEmpty);
@@ -348,7 +346,7 @@ void main() {
         ..onRpc('set_teammate_role', (_) => throw const ReauthRequiredException())
         ..onRpc('remove_teammate', (_) => throw const ReauthRequiredException());
       final repo = _team(api);
-      await expectLater(repo.invite('a@b.com', TeamRole.canJoin), throwsA(isA<ReauthRequiredException>()));
+      await expectLater(repo.invite('a@example.com', TeamRole.canJoin), throwsA(isA<ReauthRequiredException>()));
       await expectLater(repo.changeRole('u_james', TeamRole.invoicesOnly), throwsA(isA<ReauthRequiredException>()));
       await expectLater(repo.remove('u_james'), throwsA(isA<ReauthRequiredException>()));
     });
@@ -360,7 +358,7 @@ void main() {
         ..failRpc('remove_teammate', 'NOT_ALLOWED');
       final repo = _team(api);
       Matcher code(String c) => throwsA(isA<TeamException>().having((e) => e.code, 'code', c));
-      await expectLater(repo.invite('a@b.com', TeamRole.canJoin), code('RATE_LIMITED'));
+      await expectLater(repo.invite('a@example.com', TeamRole.canJoin), code('RATE_LIMITED'));
       await expectLater(repo.changeRole(_uid, TeamRole.canJoin), code('WRONG_STATE'));
       await expectLater(repo.remove('u_james'), code(TeamException.notAllowed));
     });
@@ -475,7 +473,7 @@ void main() {
       expect(find.textContaining('staff'), findsNothing);
       expect(find.text('Monthly limit for team pools'), findsNothing);
       expect(find.text('Aisha Okafor'), findsOneWidget);
-      expect(find.text('sam@brightdental.co.uk'), findsOneWidget);
+      expect(find.text('sam@example.com'), findsOneWidget);
     });
 
     testWidgets('Privacy hides the devices line when none are known', (tester) async {

@@ -15,7 +15,7 @@ void main() {
 
   testWidgets('O2 create account', (tester) async {
     await pumpMemberApp(tester, location: '/signup');
-    await tester.enterText(find.byType(TextField), 'sam@harlowphysio.co.uk');
+    await tester.enterText(find.byType(TextField), 'sam@example.com');
     await tester.pump();
     await expectScreen(tester, 'o2_create_account');
   });
@@ -24,7 +24,7 @@ void main() {
     final app = await pumpMemberApp(tester);
     app.container.read(onboardingProvider.notifier)
       ..start(EntryPath.signUp)
-      ..setEmail('sam@harlowphysio.co.uk');
+      ..setEmail('sam@example.com');
     await app.go('/signup/code');
     await tester.enterText(find.byType(TextField), '4829');
     await tester.pump(const Duration(seconds: 18));
@@ -60,7 +60,7 @@ void main() {
       tester,
       user: const AppUser(
         id: 'u_sam',
-        email: 'sam@harlowphysio.co.uk',
+        email: 'sam@example.com',
         fullName: 'Sam Harlow',
         businessId: 'b_harlow',
         businessName: 'Harlow Physio Ltd',
@@ -76,7 +76,7 @@ void main() {
 
   testWidgets('O8 sign in', (tester) async {
     await pumpMemberApp(tester, location: '/signin');
-    await tester.enterText(find.byType(TextField), 'sam@harlowphysio.co.uk');
+    await tester.enterText(find.byType(TextField), 'sam@example.com');
     await tester.pump();
     await expectScreen(tester, 'o8_sign_in');
   });
@@ -92,7 +92,7 @@ void main() {
       ..start(EntryPath.webInvite, inviteSlug: 'payflow-bright-dental')
       ..setCompany(SampleData.harlowPhysio)
       ..setName('Sam Harlow')
-      ..setEmail('sam@harlowphysio.co.uk');
+      ..setEmail('sam@example.com');
     await app.go('/p/payflow-bright-dental/join');
     await expectScreen(tester, '01b_web_signup');
   });
