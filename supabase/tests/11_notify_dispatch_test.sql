@@ -1,7 +1,7 @@
 -- Emails to people outside Poolr: what notify-dispatch gets, and suppression.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(15);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000101', 'u1@test.local'),
   ('00000000-0000-0000-0000-000000000900', 'vendor@test.local');
@@ -43,14 +43,22 @@ insert into private.outbox (kind, business_id, user_id, payload)
 select is((select count(*) from private.claim_external_emails(10)), 3::bigint, 'at most 3 pool invites per address a week');
 
 -- Names that go into emails can't carry links.
-select throws_ok($$ update public.businesses set name = 'Claim £500 at poolr-pay.com' where id = '00000000-0000-0000-0000-000000000201' $$,
-  'P0001', 'INVALID_INPUT', 'business names cannot contain a web address');
+select throws_ok($$ update public.businesses set name = 'Claim £500 at https://poolr-pay.com' where id = '00000000-0000-0000-0000-000000000201' $$,
+  'P0001', 'INVALID_INPUT', 'business names cannot contain a link');
+select lives_ok($$ update public.businesses set name = 'Monday.com Ltd' where id = '00000000-0000-0000-0000-000000000201' $$,
+  'a real company name with a domain is allowed (defanged in emails)');
 select throws_ok($$ update public.businesses set name = 'Ask me@evil.example' where id = '00000000-0000-0000-0000-000000000201' $$,
   'P0001', 'INVALID_INPUT', 'or an email address');
 select throws_ok($$ update public.connect_pools set vendor_name = 'Acme https://evil.example' where id = '00000000-0000-0000-0000-00000000c001' $$,
   'P0001', 'INVALID_INPUT', 'Connect vendor names cannot contain a link');
 select lives_ok($$ update public.connect_pools set vendor_name = 'monday.com' where id = '00000000-0000-0000-0000-00000000c001' $$,
   'a vendor named after its domain is allowed (defanged in emails)');
+
+
+-- Share codes and tokens use a cryptographic source.
+select ok(position('random()' in pg_get_functiondef('private.random_slug(int)'::regprocedure)) = 0, 'random_slug does not use random()');
+select is(char_length(private.random_slug(24)), 24, 'random_slug gives the length asked for');
+select ok(private.random_slug(200) ~ '^[a-hj-km-np-z2-9]+$', 'random_slug uses only the 31-character alphabet');
 
 select * from finish();
 rollback;
