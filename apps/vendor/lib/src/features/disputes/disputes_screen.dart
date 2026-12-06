@@ -2,10 +2,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:poolr_supabase/poolr_supabase.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../../common/async_page.dart';
 import '../../common/portal_widgets.dart';
 import 'disputes_data.dart';
+import 'disputes_repository.dart';
+
+/// Opens a case file's signed link.
+// TODO(shared): apps/vendor has no url_launcher; once it does, default to
+// `launchUrl(uri, mode: LaunchMode.externalApplication)`.
+final disputeEvidenceOpenerProvider = Provider<Future<void> Function(Uri)>((ref) => (uri) async {});
 
 /// Board V7. Disputes: the open case with its timeline, the vendor's
 /// response, their record, how strikes work and closed cases.
@@ -14,13 +22,30 @@ class DisputesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final data = ref.watch(disputesPageProvider);
+    return AsyncPage(
+      value: ref.watch(disputesPageProvider),
+      onRetry: () => ref.invalidate(disputesPageProvider),
+      data: (data) => _DisputesBody(data: data),
+    );
+  }
+}
+
+class _DisputesBody extends StatelessWidget {
+  const _DisputesBody({required this.data});
+
+  final DisputesPageData data;
+
+  @override
+  Widget build(BuildContext context) {
     final count = data.open.length;
     final left = [
-      for (final d in data.open) ...[
+      for (final (i, d) in data.open.indexed) ...[
+        if (i > 0) const SizedBox(height: 16),
         _CaseCard(dispute: d),
-        const SizedBox(height: 16),
-        _ResponseCard(dispute: d, draft: data.draftReply, initial: data.suggestedAction),
+        if (d.canRespond) ...[
+          const SizedBox(height: 16),
+          _ResponseCard(key: ValueKey(d.id), dispute: d, draft: data.draftReply, initial: data.suggestedAction),
+        ],
       ],
     ];
     final right = [
@@ -119,7 +144,12 @@ class _CaseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final due = dispute.vendorReplyDueLabel;
+    final due = dispute.vendorReplyDue;
+    final pill = dispute.status == 'escalated'
+        ? 'Poolr is deciding'
+        : due == null
+        ? null
+        : 'Reply by ${DateFormat('EEE d MMM').format(due)}';
     return PortalCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -138,14 +168,15 @@ class _CaseCard extends StatelessWidget {
                   Semantics(header: true, child: Text(dispute.details, style: _h2)),
                 ],
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(color: PoolrColors.amberTint, borderRadius: BorderRadius.circular(99)),
-                child: Text(
-                  'Reply by $due',
-                  style: PoolrType.small.copyWith(fontWeight: FontWeight.w700, color: PoolrColors.amber),
+              if (pill != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(color: PoolrColors.amberTint, borderRadius: BorderRadius.circular(99)),
+                  child: Text(
+                    pill,
+                    style: PoolrType.small.copyWith(fontWeight: FontWeight.w700, color: PoolrColors.amber),
+                  ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 14),
@@ -170,13 +201,23 @@ class _CaseCard extends StatelessWidget {
   }
 }
 
-class _EventEntry extends StatelessWidget {
+class _EventEntry extends ConsumerWidget {
   const _EventEntry({required this.event});
 
   final DisputeEvent event;
 
+  /// Makes a short-lived link only when the file is opened.
+  Future<void> _open(WidgetRef ref, String path) async {
+    try {
+      final url = await ref.read(disputesRepositoryProvider).evidenceLink(path);
+      await ref.read(disputeEvidenceOpenerProvider)(Uri.parse(url));
+    } on PoolrRpcException {
+      // Not shown on the board; the file simply doesn't open.
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final style = _body.copyWith(height: 1.6);
     final day = DateFormat('d MMM').format(event.createdAt);
     return Column(
@@ -185,35 +226,44 @@ class _EventEntry extends StatelessWidget {
         Text('$day · ${event.actorName}', style: style.copyWith(fontWeight: FontWeight.w700)),
         // Written by a member or Poolr: plain text only.
         Text(event.body, style: style),
-        for (final file in event.evidence)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(LucideIcons.paperclip, size: 13, color: PoolrColors.slate),
-              const SizedBox(width: 6),
-              Flexible(child: Text(file, style: _k.copyWith(height: 1.6))),
-            ],
+        for (final path in event.evidence)
+          Semantics(
+            link: true,
+            child: InkWell(
+              onTap: () => _open(ref, path),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(LucideIcons.paperclip, size: 13, color: PoolrColors.slate),
+                  const SizedBox(width: 6),
+                  // Only the file name, never the uploader's id.
+                  Flexible(child: Text(path.split('/').last, style: _k.copyWith(height: 1.6))),
+                ],
+              ),
+            ),
           ),
       ],
     );
   }
 }
 
-class _ResponseCard extends StatefulWidget {
-  const _ResponseCard({required this.dispute, required this.draft, required this.initial});
+class _ResponseCard extends ConsumerStatefulWidget {
+  const _ResponseCard({super.key, required this.dispute, required this.draft, required this.initial});
 
   final VendorDispute dispute;
   final String draft;
   final DisputeAction initial;
 
   @override
-  State<_ResponseCard> createState() => _ResponseCardState();
+  ConsumerState<_ResponseCard> createState() => _ResponseCardState();
 }
 
-class _ResponseCardState extends State<_ResponseCard> {
+class _ResponseCardState extends ConsumerState<_ResponseCard> {
   late DisputeAction _action = widget.initial;
   late final _message = TextEditingController(text: widget.draft);
   bool _sent = false;
+  bool _sending = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -221,18 +271,40 @@ class _ResponseCardState extends State<_ResponseCard> {
     super.dispose();
   }
 
-  void _send() {
-    // Calls respond_dispute(p_action: _action.wire, p_body: _message.text) once wired.
-    setState(() => _sent = true);
+  Future<void> _send() async {
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(disputesRepositoryProvider)
+          .respond(
+            disputeId: widget.dispute.id,
+            action: _action,
+            body: _message.text.trim(),
+            refundMinor: widget.dispute.refundMinor,
+          );
+      if (!mounted) return;
+      setState(() => _sent = true);
+      ref.invalidate(disputesPageProvider);
+    } on PoolrRpcException catch (e) {
+      if (!mounted) return;
+      setState(() => _error = respondErrorText(e));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final refund = money(widget.dispute.refundMinor, currency: widget.dispute.currency);
+    final refundMinor = widget.dispute.refundMinor;
+    final refund = refundMinor == null ? null : money(refundMinor, currency: widget.dispute.currency);
+    final locked = _sent || _sending;
     final options = [
       (
         DisputeAction.refundAndClose,
-        'Refund $refund and close it',
+        refund == null ? 'Refund and close it' : 'Refund $refund and close it',
         'Fastest. Counts as resolved by you, never as a strike.',
       ),
       (DisputeAction.offer, 'Explain and offer something else', 'The member can accept or ask Poolr to decide.'),
@@ -254,7 +326,7 @@ class _ResponseCardState extends State<_ResponseCard> {
               title: title,
               subtitle: sub,
               selected: _action == action,
-              onTap: _sent ? null : () => setState(() => _action = action),
+              onTap: locked ? null : () => setState(() => _action = action),
             ),
           ],
           const SizedBox(height: 12),
@@ -262,7 +334,7 @@ class _ResponseCardState extends State<_ResponseCard> {
             height: 80,
             child: TextField(
               controller: _message,
-              readOnly: _sent,
+              readOnly: locked,
               expands: true,
               maxLines: null,
               textAlignVertical: TextAlignVertical.top,
@@ -287,15 +359,15 @@ class _ResponseCardState extends State<_ResponseCard> {
           const SizedBox(height: 17),
           Semantics(
             button: true,
-            enabled: !_sent,
+            enabled: !locked,
             child: SizedBox(
               height: 44,
               child: Material(
-                color: _sent ? PoolrColors.blue.withValues(alpha: 0.5) : PoolrColors.blue,
+                color: locked ? PoolrColors.blue.withValues(alpha: 0.5) : PoolrColors.blue,
                 borderRadius: BorderRadius.circular(10),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
-                  onTap: _sent ? null : _send,
+                  onTap: locked ? null : _send,
                   highlightColor: PoolrColors.deepBlue,
                   splashColor: PoolrColors.deepBlue,
                   child: Center(
@@ -308,11 +380,29 @@ class _ResponseCardState extends State<_ResponseCard> {
               ),
             ),
           ),
+          if (_error case final error?) ...[
+            const SizedBox(height: 10),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                error,
+                style: PoolrType.caption.copyWith(color: PoolrColors.red, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 }
+
+/// What to say when `respond_dispute` refuses.
+String respondErrorText(PoolrRpcException e) => switch (e.code) {
+  'COMMENT_HAS_PAYMENT_DETAILS' => "For your safety, comments can't include card or bank details.",
+  'WRONG_STATE' => 'This case has moved on. Refresh the page to see where it is.',
+  'NOT_FOUND' || 'NOT_ALLOWED' => 'Only the owner or support team can answer disputes.',
+  _ => e.hint ?? "We couldn't send your response. Please try again.",
+};
 
 /// One of the three response choices: a bordered row with a radio dot.
 class _Option extends StatelessWidget {
@@ -415,6 +505,9 @@ class _RecordCard extends StatelessWidget {
       ],
     );
     final days = record.medianDaysToFix;
+    final daysText = days == null
+        ? '–'
+        : '${days == days.roundToDouble() ? days.round() : days} day${days == 1 ? '' : 's'}';
     return _Card(
       title: 'Your record',
       child: Column(
@@ -431,7 +524,7 @@ class _RecordCard extends StatelessWidget {
             children: [
               Expanded(child: stat('Resolved by you', '${record.resolvedByYou}')),
               const SizedBox(width: 12),
-              Expanded(child: stat('Median time to fix', '$days day${days == 1 ? '' : 's'}')),
+              Expanded(child: stat('Median time to fix', daysText)),
             ],
           ),
         ],
@@ -497,6 +590,7 @@ class _ClosedCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (closed.isEmpty) Text('No closed cases yet.', style: style.copyWith(color: PoolrColors.slate)),
           for (final c in closed)
             Text.rich(
               TextSpan(

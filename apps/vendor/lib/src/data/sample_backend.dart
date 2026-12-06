@@ -1,5 +1,7 @@
 import 'package:poolr_supabase/poolr_supabase.dart';
 
+import '../features/disputes/disputes_fixtures.dart';
+
 /// Payflow Ltd's vendor id in the sample data.
 const sampleVendorId = '7b3d1c2e-0000-4000-8000-00000000f10e';
 
@@ -12,6 +14,7 @@ const sampleUser = PoolrSession(userId: 'u_tom_payflow', email: 'tom@payflow.co.
 ({FakePoolrApi api, FakeAuthRepository auth}) sampleBackend({bool signedIn = true}) {
   final api = FakePoolrApi();
   registerSignInFixtures(api);
+  registerDisputesFixtures(api);
   return (api: api, auth: FakeAuthRepository(signedIn: signedIn ? sampleUser : null));
 }
 
