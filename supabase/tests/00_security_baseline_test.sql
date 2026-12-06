@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(5);
+select plan(7);
 
 -- 1. Every table the apps can reach has row level security switched on.
 select is_empty(
@@ -52,6 +52,31 @@ select is_empty(
       where grantee = 'anon' and table_schema = 'public'
         and table_name = 'waitlist' and privilege_type = 'SELECT' $$,
   'anon cannot read the waitlist'
+);
+
+-- 6. Views run with the owner's rights (skipping RLS) unless security_invoker
+--    is set. A view without it must filter on auth.uid() itself and be listed
+--    here after a security review.
+select is_empty(
+  $$ select c.relname::text
+       from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind in ('v', 'm')
+        and not coalesce(c.reloptions, '{}') && array['security_invoker=true', 'security_invoker=on']
+        and c.relname not in ('waitlist_by_sector', 'waitlist_by_deal') $$,
+  'every view in public is security_invoker or security-reviewed'
+);
+
+-- 7. Realtime sends whole rows (RLS picks rows, not columns), so only tables
+--    whose every column is safe for every reader are published.
+select is_empty(
+  $$ select schemaname || '.' || tablename
+       from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and (schemaname, tablename) not in (
+          ('public', 'pool_comments'), ('public', 'notifications'),
+          ('public', 'dispute_events'), ('public', 'pool_events'),
+          ('public', 'connect_pool_comments')) $$,
+  'only reviewed tables are published to Realtime'
 );
 
 select * from finish();
