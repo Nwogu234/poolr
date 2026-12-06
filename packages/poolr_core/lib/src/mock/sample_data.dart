@@ -456,6 +456,7 @@ abstract final class SampleData {
   /// The Connect pool on the Connect pool board.
   static const tallyrollConnect = ConnectPool(
     id: 'c_tallyroll',
+    shareSlug: 'x7Kp2qWm',
     vendorName: 'Tallyroll',
     startedBy: 'Harlow Physio',
     memberCount: 3,

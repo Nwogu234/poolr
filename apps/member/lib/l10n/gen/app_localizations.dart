@@ -2647,7 +2647,7 @@ abstract class AppLocalizations {
   /// No description provided for @youAsked.
   ///
   /// In en, this message translates to:
-  /// **'You\'ve asked. Poolr will email {vendor}.'**
+  /// **'You\'ve asked Poolr to invite {vendor}.'**
   String youAsked(String vendor);
 
   /// No description provided for @whosInterested.
@@ -2841,6 +2841,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'name@company.com'**
   String get vendorEmailHint;
+
+  /// No description provided for @vendorInviteThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks, we\'ll let them know.'**
+  String get vendorInviteThanks;
+
+  /// No description provided for @vendorInviteBadEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the email address.'**
+  String get vendorInviteBadEmail;
+
+  /// No description provided for @vendorInviteRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve sent today\'s invites. Try again tomorrow.'**
+  String get vendorInviteRateLimited;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

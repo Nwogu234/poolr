@@ -25,6 +25,20 @@ abstract interface class ProRepository {
   Stream<bool> watchIsPro();
 }
 
+/// `invite_vendor_to_poolr` refused the email: `INVALID_INPUT` (not an
+/// email address) or `RATE_LIMITED` (3 invite emails a day per person).
+class VendorInviteException implements Exception {
+  const VendorInviteException(this.code);
+
+  static const invalidInput = 'INVALID_INPUT';
+  static const rateLimited = 'RATE_LIMITED';
+
+  final String code;
+
+  @override
+  String toString() => 'VendorInviteException($code)';
+}
+
 class ProRequiredException implements Exception {
   const ProRequiredException();
 }

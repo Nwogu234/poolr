@@ -1816,7 +1816,7 @@
       }
     }
   },
-  "youAsked": "You've asked. Poolr will email {vendor}.",
+  "youAsked": "You've asked Poolr to invite {vendor}.",
   "@youAsked": {
     "placeholders": {
       "vendor": {
@@ -1924,5 +1924,8 @@
     }
   },
   "orPoolrEmails": "Or Poolr emails them",
-  "vendorEmailHint": "name@company.com"
+  "vendorEmailHint": "name@company.com",
+  "vendorInviteThanks": "Thanks, we'll let them know.",
+  "vendorInviteBadEmail": "Check the email address.",
+  "vendorInviteRateLimited": "You've sent today's invites. Try again tomorrow."
 }

@@ -1721,7 +1721,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String youAsked(String vendor) {
-    return 'You\'ve asked. Poolr will email $vendor.';
+    return 'You\'ve asked Poolr to invite $vendor.';
   }
 
   @override
@@ -1837,4 +1837,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vendorEmailHint => 'name@company.com';
+
+  @override
+  String get vendorInviteThanks => 'Thanks, we\'ll let them know.';
+
+  @override
+  String get vendorInviteBadEmail => 'Check the email address.';
+
+  @override
+  String get vendorInviteRateLimited => 'You\'ve sent today\'s invites. Try again tomorrow.';
 }

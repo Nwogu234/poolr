@@ -5,7 +5,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Poolr uses the microphone when you tap the mic to say what you need.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Poolr turns what you say into text to find pools for you.</string>
+	<string>Poolr turns what you say into text to find pools. Your phone's speech service (Apple) may process the audio.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

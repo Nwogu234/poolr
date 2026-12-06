@@ -31,8 +31,12 @@ final walletRepositoryProvider = Provider<WalletRepository>((ref) => MockWalletR
 /// Where share links point (board 1 address bar).
 final shareBaseUrlProvider = Provider<String>((ref) => 'https://poolr.co.uk/p/');
 
+/// The web app's address, set at deploy (`--dart-define=APP_URL=...`).
+const appUrl = String.fromEnvironment('APP_URL', defaultValue: 'https://poolr.co.uk');
+
 /// Where a vendor invited from a Connect pool applies to join Poolr.
-final vendorApplyUrlProvider = Provider<String>((ref) => 'https://poolr.co.uk/vendors/apply');
+/// Shared links add `?connect=<share_slug>`.
+final vendorApplyUrlProvider = Provider<String>((ref) => '$appUrl/vendors/apply');
 
 final poolPreviewRepositoryProvider = Provider<PoolPreviewRepository>((ref) => MockPoolPreviewRepository());
 

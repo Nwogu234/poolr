@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:poolr_member/src/common/speech.dart';
 import 'package:poolr_member/src/features/pools/connect_pool_screen.dart';
 import 'package:poolr_member/src/features/pools/pro_screen.dart';
+import 'package:poolr_member/src/features/pools/share.dart';
 import 'package:poolr_member/src/features/pools/share_sheet.dart';
 import 'package:poolr_member/src/providers.dart';
 
@@ -103,6 +104,21 @@ void main() {
     await tester.tap(find.text('Send'));
     await tester.pumpAndSettle();
     expect(find.byType(VendorInviteSheet), findsNothing);
-    expect(find.text("You've asked. Poolr will email Tallyroll."), findsWidgets);
+    expect(find.text("Thanks, we'll let them know."), findsWidgets);
+  });
+
+  testWidgets('a vendor invite with a bad email shows why, and the share link uses the public code', (tester) async {
+    await pumpMemberApp(tester, user: aisha, location: '/connect/c_tallyroll');
+    await tester.tap(find.text('Join for free'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Invite Tallyroll to Poolr'));
+    await tester.pumpAndSettle();
+    final buttons = tester.widget<ShareButtons>(find.byType(ShareButtons));
+    expect(buttons.link, endsWith('/vendors/apply?connect=x7Kp2qWm'));
+    await tester.enterText(find.byType(TextField).last, 'sales@tallyroll');
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
+    expect(find.text('Check the email address.'), findsOneWidget);
+    expect(find.byType(VendorInviteSheet), findsOneWidget);
   });
 }

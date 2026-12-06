@@ -227,6 +227,7 @@ class _VendorInviteSheetState extends ConsumerState<VendorInviteSheet> {
   TextEditingController? _message;
   final _email = TextEditingController();
   var _sending = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -237,15 +238,30 @@ class _VendorInviteSheetState extends ConsumerState<VendorInviteSheet> {
 
   Future<void> _send() async {
     final email = _email.text.trim();
-    if (!looksLikeEmail(email)) return;
-    setState(() => _sending = true);
+    if (!looksLikeEmail(email)) {
+      setState(() => _error = context.l10n.vendorInviteBadEmail);
+      return;
+    }
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final l10n = context.l10n;
     try {
       await ref.read(connectRepositoryProvider).askToInvite(widget.pool.id, email: email);
       navigator.pop();
-      messenger.showSnackBar(SnackBar(content: Text(l10n.youAsked(widget.pool.vendorName))));
+      // The answer never says whether an email went out.
+      messenger.showSnackBar(SnackBar(content: Text(l10n.vendorInviteThanks)));
+    } on VendorInviteException catch (e) {
+      if (mounted) {
+        setState(
+          () => _error = e.code == VendorInviteException.rateLimited
+              ? l10n.vendorInviteRateLimited
+              : l10n.vendorInviteBadEmail,
+        );
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -256,7 +272,7 @@ class _VendorInviteSheetState extends ConsumerState<VendorInviteSheet> {
     final l10n = context.l10n;
     final c = widget.pool;
     _message ??= TextEditingController(text: l10n.vendorShareMessage(c.vendorName, c.memberCount));
-    final link = '${ref.watch(vendorApplyUrlProvider)}?connect=${Uri.encodeQueryComponent(c.id)}';
+    final link = '${ref.watch(vendorApplyUrlProvider)}?connect=${Uri.encodeQueryComponent(c.shareSlug)}';
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 10, 20, 24 + MediaQuery.viewInsetsOf(context).bottom),
       child: ListView(
@@ -319,6 +335,10 @@ class _VendorInviteSheetState extends ConsumerState<VendorInviteSheet> {
               PoolrButton(label: l10n.send, height: 48, expand: false, onPressed: _sending ? null : _send),
             ],
           ),
+          if (_error != null) ...[
+            const SizedBox(height: 6),
+            Text(_error!, style: PoolrType.small.copyWith(color: PoolrColors.red)),
+          ],
         ],
       ),
     );

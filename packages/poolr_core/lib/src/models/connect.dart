@@ -26,6 +26,7 @@ class ConnectComment {
 class ConnectPool {
   const ConnectPool({
     required this.id,
+    required this.shareSlug,
     required this.vendorName,
     required this.startedBy,
     required this.memberCount,
@@ -37,6 +38,9 @@ class ConnectPool {
   });
 
   final String id;
+
+  /// The random public link code (C1). Use it in anything shared, never [id].
+  final String shareSlug;
   final String vendorName;
   final String startedBy;
   final int memberCount;

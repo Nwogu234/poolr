@@ -36,6 +36,7 @@ class MockConnectRepository implements ConnectRepository {
     final id = 'c_${vendorName.trim().toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '')}';
     _pools[id] = ConnectPool(
       id: id,
+      shareSlug: 'k${id.hashCode.toRadixString(36)}',
       vendorName: vendorName.trim(),
       startedBy: 'Bright Dental',
       memberCount: 1,
@@ -58,6 +59,7 @@ class MockConnectRepository implements ConnectRepository {
       ? p
       : ConnectPool(
           id: p.id,
+          shareSlug: p.shareSlug,
           vendorName: p.vendorName,
           startedBy: p.startedBy.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w[0]).join(),
           memberCount: p.memberCount,
@@ -78,6 +80,7 @@ class MockConnectRepository implements ConnectRepository {
     _put(
       ConnectPool(
         id: p.id,
+        shareSlug: p.shareSlug,
         vendorName: p.vendorName,
         startedBy: p.startedBy,
         memberCount: p.memberCount + 1,
@@ -95,12 +98,19 @@ class MockConnectRepository implements ConnectRepository {
 
   @override
   Future<void> askToInvite(String id, {String? email}) async {
-    if (email != null) vendorEmails.add(email);
+    if (email != null) {
+      if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+        throw const VendorInviteException(VendorInviteException.invalidInput);
+      }
+      if (vendorEmails.length >= 3) throw const VendorInviteException(VendorInviteException.rateLimited);
+      vendorEmails.add(email);
+    }
     final p = _pools[id]!;
     if (p.askedByMe) return;
     _put(
       ConnectPool(
         id: p.id,
+        shareSlug: p.shareSlug,
         vendorName: p.vendorName,
         startedBy: p.startedBy,
         memberCount: p.memberCount,
