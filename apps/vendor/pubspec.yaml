@@ -20,6 +20,8 @@ dependencies:
   material_ui: ^1.12.0
   poolr_core:
     path: ../../packages/poolr_core
+  poolr_supabase:
+    path: ../../packages/poolr_supabase
   poolr_ui:
     path: ../../packages/poolr_ui
 

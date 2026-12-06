@@ -1,24 +1,32 @@
-import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
+import 'code_boxes.dart';
+
 /// "Confirm it's you": a six-digit email code asked for before a team or
 /// bank change, styled like the member app's email-code screen (O3).
 ///
-/// Returns true once a full six-digit code is confirmed, null if closed.
-Future<bool?> showConfirmCodeDialog(BuildContext context, {required String email}) {
+/// Returns true once the code is confirmed, null if closed. [verify]
+/// checks the code with the server and returns an error sentence, or null
+/// when it was right; without it any six digits are accepted (sample data).
+Future<bool?> showConfirmCodeDialog(
+  BuildContext context, {
+  required String email,
+  Future<String?> Function(String code)? verify,
+}) {
   return showDialog<bool>(
     context: context,
     barrierColor: PoolrColors.navy.withValues(alpha: 0.4),
-    builder: (_) => ConfirmCodeDialog(email: email),
+    builder: (_) => ConfirmCodeDialog(email: email, verify: verify),
   );
 }
 
 class ConfirmCodeDialog extends StatefulWidget {
-  const ConfirmCodeDialog({super.key, required this.email});
+  const ConfirmCodeDialog({super.key, required this.email, this.verify});
 
   final String email;
+  final Future<String?> Function(String code)? verify;
 
   @override
   State<ConfirmCodeDialog> createState() => _ConfirmCodeDialogState();
@@ -44,8 +52,31 @@ class _ConfirmCodeDialogState extends State<ConfirmCodeDialog> {
 
   bool get _complete => RegExp(r'^\d{6}$').hasMatch(_code.text);
 
-  void _confirm() {
-    if (_complete) Navigator.of(context).pop(true);
+  String? _error;
+  bool _busy = false;
+
+  Future<void> _confirm() async {
+    if (!_complete || _busy) return;
+    final verify = widget.verify;
+    if (verify == null) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final error = await verify(_code.text);
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.of(context).pop(true);
+    } else {
+      setState(() {
+        _busy = false;
+        _error = error;
+      });
+      _code.clear();
+    }
   }
 
   @override
@@ -98,9 +129,16 @@ class _ConfirmCodeDialogState extends State<ConfirmCodeDialog> {
                       style: subStyle,
                     ),
                     const SizedBox(height: 24),
-                    _CodeBoxes(controller: _code, focusNode: _focus, onComplete: _confirm),
+                    CodeBoxes(controller: _code, focusNode: _focus, onComplete: _confirm),
+                    if (_error != null) ...[
+                      const SizedBox(height: 8),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(_error!, style: PoolrType.caption.copyWith(color: PoolrColors.red)),
+                      ),
+                    ],
                     const SizedBox(height: 24),
-                    PoolrButton(label: 'Confirm', onPressed: _complete ? _confirm : null),
+                    PoolrButton(label: 'Confirm', onPressed: _complete && !_busy ? _confirm : null),
                   ],
                 ),
               ),
@@ -108,63 +146,6 @@ class _ConfirmCodeDialogState extends State<ConfirmCodeDialog> {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Six boxes over one hidden text field, so paste and one-time-code
-/// autofill both work (as in the member app).
-class _CodeBoxes extends StatelessWidget {
-  const _CodeBoxes({required this.controller, required this.focusNode, required this.onComplete});
-
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final VoidCallback onComplete;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = controller.text;
-    return Stack(
-      children: [
-        Row(
-          children: [
-            for (var i = 0; i < 6; i++) ...[
-              if (i > 0) const SizedBox(width: 8),
-              Expanded(
-                child: Container(
-                  height: 58,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(PoolrRadius.md),
-                    border: Border.all(
-                      color: i == text.length && focusNode.hasFocus ? PoolrColors.blue : PoolrColors.field,
-                      width: i == text.length && focusNode.hasFocus ? 1.5 : 1,
-                    ),
-                  ),
-                  child: Text(i < text.length ? text[i] : '', style: PoolrType.priceLg),
-                ),
-              ),
-            ],
-          ],
-        ),
-        Positioned.fill(
-          child: Opacity(
-            opacity: 0,
-            child: TextField(
-              controller: controller,
-              focusNode: focusNode,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              autofillHints: const [AutofillHints.oneTimeCode],
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-              decoration: const InputDecoration(labelText: '6-digit code'),
-              onChanged: (v) {
-                if (v.length == 6) onComplete();
-              },
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
