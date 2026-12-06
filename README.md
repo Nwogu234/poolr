@@ -38,4 +38,4 @@ Needs Postgres 16 and pgTAP (`apt install postgresql-16 postgresql-16-pgtap`).
 PGHOST=/tmp/pg PGPORT=54329 PGUSER=postgres ./scripts/test-db.sh
 ```
 
-It builds a fresh database from `supabase/tests/shim.sql` (a stand-in for what Supabase provides) plus every migration, then runs each `supabase/tests/NN_*.sql` file.
+It builds a fresh database from `scripts/db/shim.sql` (a stand-in for what Supabase provides) plus every migration, then runs each `supabase/tests/NN_*.sql` file.

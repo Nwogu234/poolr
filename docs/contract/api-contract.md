@@ -44,6 +44,8 @@ What the apps call and what comes back. Backend owns this file; changes go throu
 | `withdraw_notice` | `p_seat_id` | `{seat_id, status: 'active'}` (refunds the extra if not yet used) |
 | `join_waitlist` | `p_product_id`, `p_business_id` | `{position}` |
 | `confirm_received` | `p_seat_id` | `{ok}` (member says setup is done; starts payout clock) |
+| `remove_payment_method` | `p_payment_method_id` | `{ok}`; `CARD_IN_USE` if a seat depends on it (owner only) |
+| `change_seat_card` | `p_seat_id`, `p_payment_method_id` | `{ok}`; a failed payment on that seat is retried at once |
 
 Kickstart: when the seat that reaches `start_at` joins, `join_pool` marks the pool live, activates every pledged seat, creates the first `charges` rows and returns `kicked_off: true`. The charge runner bills cards within a minute; members get a notification either way.
 
@@ -91,8 +93,8 @@ Kickstart: when the seat that reaches `start_at` joins, `join_pool` marks the po
 
 | Function | Body | Returns |
 | --- | --- | --- |
-| `stripe-setup-intent` | `{business_id}` | `{client_secret, customer_id}`; card saved by webhook into `payment_methods` |
-| `payment-method-remove` | `{payment_method_id}` | `{ok}`; `CARD_IN_USE` if a seat depends on it |
+| `stripe-setup-intent` | `{business_id}` | `{client_secret, customer_id, ephemeral_key}` for Stripe's payment sheet; the card appears in `payment_methods` once Stripe's webhook confirms it (watch the table or re-fetch) |
+
 | `pro-checkout` | `{}` | `{client_secret}` for the Pro subscription |
 | `pro-cancel` | `{}` | `{current_period_end}` |
 | `start-pool-search` | `{query}` | `{vendors_on_poolr[], suggestion: 'connect_pool'\|null}` (Claude-assisted) |

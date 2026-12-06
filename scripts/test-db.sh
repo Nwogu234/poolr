@@ -7,7 +7,7 @@ DB="${POOLR_TEST_DB:-poolr_test}"
 psql -v ON_ERROR_STOP=1 -q -d postgres -c "drop database if exists $DB" -c "create database $DB" \
   -c "alter database $DB set search_path = \"\$user\", public, extensions"
 run() { psql -v ON_ERROR_STOP=1 -q -X -d "$DB" -f "$1" >/dev/null; }
-run supabase/tests/shim.sql
+run scripts/db/shim.sql
 for f in supabase/migrations/*.sql; do echo "migrate  $f"; run "$f"; done
 status=0
 for f in supabase/tests/[0-9]*.sql "$@"; do

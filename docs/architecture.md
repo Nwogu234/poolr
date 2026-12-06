@@ -43,7 +43,7 @@ The database is the source of truth. Money movements are first written as rows (
 
 ## Environments
 
-- Local and CI: plain Postgres 16 with a small Supabase shim (`supabase/tests/shim.sql`) so migrations and tests run without Docker.
+- Local and CI: plain Postgres 16 with a small Supabase shim (`scripts/db/shim.sql`) so migrations and tests run without Docker.
 - Live: the existing Supabase project. It also holds the landing page's `public.waitlist` table, which no migration touches. Migrations are applied only after review.
 
 ## Repo ownership
