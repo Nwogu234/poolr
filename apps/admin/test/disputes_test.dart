@@ -120,7 +120,7 @@ void main() {
       expect(rows[0].kind, ApprovalKind.refund);
       expect(rows[1].kind, ApprovalKind.release);
       expect(rows[0].amountMinor, 62000);
-      expect(rows[0].requestedById, 'staff_clemence');
+      expect(rows[0].requestedById, 'staff_ada');
       expect(rows[0].status, ApprovalStatus.waiting);
       expect(rows[0].canBeApprovedBy('staff_nimbus_ops'), isFalse);
       expect(rows[1].canBeApprovedBy('staff_sam'), isFalse);
@@ -338,7 +338,7 @@ void main() {
     await pumpAdminApp(tester, location: Routes.disputes);
     expect(find.text('Release £1,240 to Ledgerly · payout · asked by Sam Okafor (you)'), findsOneWidget);
     expect(find.text('Someone else must approve this.'), findsOneWidget);
-    expect(find.text('Approve'), findsOneWidget); // only on Clemence's request
+    expect(find.text('Approve'), findsOneWidget); // only on Ada's request
     expect(find.bySemanticsLabel(RegExp('^Approve: Release')), findsNothing);
   });
 
