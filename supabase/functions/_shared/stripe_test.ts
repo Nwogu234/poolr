@@ -1,6 +1,6 @@
-import { assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { assertEquals, assertRejects, assertThrows } from "jsr:@std/assert@1";
 import Stripe from "stripe";
-import { cryptoProvider, idem } from "./stripe.ts";
+import { checkStripeKey, cryptoProvider, idem } from "./stripe.ts";
 
 const s = new Stripe("sk_test_dummy", { httpClient: Stripe.createFetchHttpClient() });
 const secret = "whsec_test";
@@ -30,4 +30,13 @@ Deno.test("webhook signature: valid accepted, tampered and stale rejected", asyn
 Deno.test("idempotency keys come from row ids", () => {
   assertEquals(idem.refund("r1"), "refund:r1");
   assertEquals(idem.customer("b1"), "customer:b1");
+});
+
+Deno.test("live Stripe keys are refused unless ALLOW_LIVE_STRIPE=yes", () => {
+  assertEquals(checkStripeKey("sk_test_abc", undefined), "sk_test_abc");
+  assertEquals(checkStripeKey("rk_test_abc", undefined), "rk_test_abc");
+  assertThrows(() => checkStripeKey("sk_live_abc", undefined));
+  assertThrows(() => checkStripeKey("rk_live_abc", undefined));
+  assertThrows(() => checkStripeKey("sk_live_abc", "true"));
+  assertEquals(checkStripeKey("sk_live_abc", "yes"), "sk_live_abc");
 });
