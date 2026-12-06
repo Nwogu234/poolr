@@ -63,7 +63,8 @@ class _VettingScreenState extends ConsumerState<VettingScreen> {
       ref.invalidate(testLoginStatusProvider);
     } on PoolrRpcException catch (e) {
       if (!mounted) return;
-      final hint = e.hint;
+      // Only an INVALID_INPUT hint is shown; any other code gets plain words.
+      final hint = e.code == 'INVALID_INPUT' ? e.hint : null;
       setState(
         () => _testLoginError = hint != null && hint.trim().isNotEmpty
             ? hint

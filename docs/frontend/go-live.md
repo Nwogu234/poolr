@@ -2,6 +2,8 @@
 
 What has to be set, replaced or switched on before the member app (iOS, Android) and the member web pages (invite links, web sign-up) talk to the real backend. Without these the app runs on sample data, which is what every test and golden uses.
 
+The vendor portal has its own notes: [vendor-go-live.md](vendor-go-live.md).
+
 ## 1. Build settings (`--dart-define`)
 
 | Define | Needed for | Example | Notes |

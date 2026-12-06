@@ -404,6 +404,54 @@ void wireTests() {
       expect(app.api.calls.where((c) => c.$2 == 'set_vendor_test_login'), hasLength(1));
     });
 
+    testWidgets('Save: a hint with any code but INVALID_INPUT is ignored', (tester) async {
+      await pumpVendorApp(
+        tester,
+        location: Routes.vetting,
+        setUp: (api, _) => api.failRpc('set_vendor_test_login', 'INTERNAL', hint: 'raw server text'),
+      );
+      await tester.tap(find.text('Add test login'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(of: find.byType(TestLoginDialog), matching: find.byType(TextField)),
+        value,
+      );
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('raw server text'), findsNothing);
+      expect(find.text("We couldn't save the test login. Please try again."), findsOneWidget);
+    });
+
+    testWidgets('Remove: a hint with any code but INVALID_INPUT is ignored', (tester) async {
+      await pumpVendorApp(
+        tester,
+        location: Routes.vetting,
+        setUp: (api, _) {
+          registerTestLoginFixtures(api, saved: true);
+          api.failRpc('delete_vendor_test_login', 'NOT_ALLOWED', hint: 'raw server text');
+        },
+      );
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+      expect(find.text('raw server text'), findsNothing);
+      expect(find.text('Only the owner can remove the test login.'), findsOneWidget);
+    });
+
+    testWidgets('Remove: an INVALID_INPUT hint shows', (tester) async {
+      await pumpVendorApp(
+        tester,
+        location: Routes.vetting,
+        setUp: (api, _) {
+          registerTestLoginFixtures(api, saved: true);
+          api.failRpc('delete_vendor_test_login', 'INVALID_INPUT', hint: 'Nothing to remove.');
+        },
+      );
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nothing to remove.'), findsOneWidget);
+    });
+
     testWidgets('Save stays off until something is typed', (tester) async {
       final app = await pumpVendorApp(tester, location: Routes.vetting);
       await tester.tap(find.text('Add test login'));

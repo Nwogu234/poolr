@@ -69,7 +69,8 @@ class _SignUpBankScreenState extends ConsumerState<SignUpBankScreen> {
     if (!_valid || _busy) return;
     final vendor = ref.read(currentVendorProvider);
     if (vendor == null) {
-      context.go(Routes.vetting);
+      // Nothing was saved: say so and stay, never move on as if it was.
+      setState(() => _error = _otherError);
       return;
     }
     setState(() {
@@ -124,6 +125,8 @@ class _SignUpBankScreenState extends ConsumerState<SignUpBankScreen> {
     'INVALID_INPUT' => e.hint ?? "The account number doesn't match the bank details.",
     'RATE_LIMITED' => "You've changed your bank details too many times today. Try again tomorrow.",
     'NOT_ALLOWED' => 'Only the owner can add the bank account.',
+    // Stripe onboarding has started, so Stripe holds the bank account now.
+    'BANK_IN_STRIPE' => 'Change your bank account in your Stripe payouts page, then come back to confirm it.',
     _ => _otherError,
   };
 

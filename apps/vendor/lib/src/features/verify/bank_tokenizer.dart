@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:poolr_supabase/poolr_supabase.dart';
 
 import 'stripe_tokenizer_stub.dart' if (dart.library.js_interop) 'stripe_tokenizer_web.dart';
 
@@ -40,8 +41,9 @@ class FakeBankTokenizer implements BankTokenizer {
 }
 
 /// The Stripe publishable key, passed at build time:
-/// `--dart-define=STRIPE_PUBLISHABLE_KEY=pk_...`. Empty when not given, in
-/// which case the portal uses [FakeBankTokenizer].
+/// `--dart-define=STRIPE_PUBLISHABLE_KEY=pk_...`. Empty when not given: in
+/// sample mode the portal then uses [FakeBankTokenizer]; on a real backend
+/// it uses [UnavailableBankTokenizer], which refuses.
 class StripeConfig {
   const StripeConfig(this.publishableKey);
 
@@ -63,11 +65,35 @@ class StripeConfig {
   }
 }
 
-/// The tokenizer the bank step uses: Stripe.js on the web when a
-/// publishable key is defined, otherwise the fake.
+/// A real backend with no Stripe key: refuses every try, so a sample token
+/// is never sent along with a real account number.
+class UnavailableBankTokenizer implements BankTokenizer {
+  const UnavailableBankTokenizer();
+
+  static const message = "Bank details can't be saved right now. Please contact Poolr.";
+
+  @override
+  Future<String> tokenize({
+    required String accountHolderName,
+    required String sortCode,
+    required String accountNumber,
+  }) async => throw const BankTokenException(message);
+}
+
+/// Whether the portal runs on Supabase (true) or on sample data (false).
+/// Overridden in tests to exercise both.
+final supabaseConfiguredProvider = Provider<bool>((ref) => const PoolrSupabaseConfig.fromEnvironment().isConfigured);
+
+/// The Stripe key from the build. Overridden in tests.
+final stripeConfigProvider = Provider<StripeConfig>((ref) => const StripeConfig.fromEnvironment());
+
+/// The tokenizer the bank step uses: the fake only in sample mode (no
+/// Supabase config). On a real backend, Stripe.js when a publishable key is
+/// defined, otherwise [UnavailableBankTokenizer].
 final bankTokenizerProvider = Provider<BankTokenizer>((ref) {
-  const config = StripeConfig.fromEnvironment();
-  if (!config.isConfigured) return const FakeBankTokenizer();
+  if (!ref.watch(supabaseConfiguredProvider)) return const FakeBankTokenizer();
+  final config = ref.watch(stripeConfigProvider);
+  if (!config.isConfigured) return const UnavailableBankTokenizer();
   config.check();
   return createStripeTokenizer(config.publishableKey);
 });
