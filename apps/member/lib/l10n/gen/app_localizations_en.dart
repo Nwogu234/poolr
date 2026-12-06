@@ -1846,4 +1846,77 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vendorInviteRateLimited => 'You\'ve sent today\'s invites. Try again tomorrow.';
+
+  @override
+  String get privacyTitle => 'Privacy and security';
+
+  @override
+  String get privacySigningIn => 'Signing in';
+
+  @override
+  String get privacyFaceId => 'Open the app with Face ID';
+
+  @override
+  String privacyFaceIdDevice(String device, String date) {
+    return 'This $device · added $date';
+  }
+
+  @override
+  String get privacyOn => 'On';
+
+  @override
+  String get privacyOff => 'Off';
+
+  @override
+  String get privacyAddPasskey => 'Add a passkey on another device';
+
+  @override
+  String get privacyDevices => 'Signed-in devices';
+
+  @override
+  String get privacyThisDevice => 'This device';
+
+  @override
+  String privacyLastActive(String date) {
+    return 'Last active $date';
+  }
+
+  @override
+  String get privacyWhatOthersSee => 'What others see';
+
+  @override
+  String get privacyMembersWho => 'Other pool members';
+
+  @override
+  String get privacyMembersSee => ' see your business name and when you joined.';
+
+  @override
+  String get privacyVendorsWho => 'Vendors';
+
+  @override
+  String get privacyVendorsSee => ' see your business name, the pool, and what you need to get set up.';
+
+  @override
+  String get privacyNobodyWho => 'Nobody';
+
+  @override
+  String get privacyNobodySee => ' sees your card, your contact details, or your other pools.';
+
+  @override
+  String get privacyShowInitials => 'Show initials instead of my business name in pools';
+
+  @override
+  String get privacyYourData => 'Your data';
+
+  @override
+  String get privacyDownload => 'Download my data';
+
+  @override
+  String get privacyDownloadSub => 'Pools, payments, invoices and messages';
+
+  @override
+  String get privacyDownloadFailed => 'We couldn\'t prepare your data. Try again.';
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
 }

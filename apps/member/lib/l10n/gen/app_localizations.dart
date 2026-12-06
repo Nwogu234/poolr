@@ -2859,6 +2859,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'ve sent today\'s invites. Try again tomorrow.'**
   String get vendorInviteRateLimited;
+
+  /// No description provided for @privacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy and security'**
+  String get privacyTitle;
+
+  /// No description provided for @privacySigningIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in'**
+  String get privacySigningIn;
+
+  /// No description provided for @privacyFaceId.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app with Face ID'**
+  String get privacyFaceId;
+
+  /// No description provided for @privacyFaceIdDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This {device} · added {date}'**
+  String privacyFaceIdDevice(String device, String date);
+
+  /// No description provided for @privacyOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get privacyOn;
+
+  /// No description provided for @privacyOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get privacyOff;
+
+  /// No description provided for @privacyAddPasskey.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a passkey on another device'**
+  String get privacyAddPasskey;
+
+  /// No description provided for @privacyDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed-in devices'**
+  String get privacyDevices;
+
+  /// No description provided for @privacyThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get privacyThisDevice;
+
+  /// No description provided for @privacyLastActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Last active {date}'**
+  String privacyLastActive(String date);
+
+  /// No description provided for @privacyWhatOthersSee.
+  ///
+  /// In en, this message translates to:
+  /// **'What others see'**
+  String get privacyWhatOthersSee;
+
+  /// No description provided for @privacyMembersWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Other pool members'**
+  String get privacyMembersWho;
+
+  /// No description provided for @privacyMembersSee.
+  ///
+  /// In en, this message translates to:
+  /// **' see your business name and when you joined.'**
+  String get privacyMembersSee;
+
+  /// No description provided for @privacyVendorsWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendors'**
+  String get privacyVendorsWho;
+
+  /// No description provided for @privacyVendorsSee.
+  ///
+  /// In en, this message translates to:
+  /// **' see your business name, the pool, and what you need to get set up.'**
+  String get privacyVendorsSee;
+
+  /// No description provided for @privacyNobodyWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody'**
+  String get privacyNobodyWho;
+
+  /// No description provided for @privacyNobodySee.
+  ///
+  /// In en, this message translates to:
+  /// **' sees your card, your contact details, or your other pools.'**
+  String get privacyNobodySee;
+
+  /// No description provided for @privacyShowInitials.
+  ///
+  /// In en, this message translates to:
+  /// **'Show initials instead of my business name in pools'**
+  String get privacyShowInitials;
+
+  /// No description provided for @privacyYourData.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get privacyYourData;
+
+  /// No description provided for @privacyDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download my data'**
+  String get privacyDownload;
+
+  /// No description provided for @privacyDownloadSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Pools, payments, invoices and messages'**
+  String get privacyDownloadSub;
+
+  /// No description provided for @privacyDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t prepare your data. Try again.'**
+  String get privacyDownloadFailed;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyPolicy;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
