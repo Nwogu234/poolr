@@ -161,9 +161,17 @@ returns boolean language sql stable security definer set search_path = '' as $$
 $$;
 grant execute on function private.can_see_pool(uuid) to authenticated, service_role;
 
+-- Pool size for pricing: everyone still paying, including those on notice.
 create or replace function private.open_seats(p_pool uuid) returns int
 language sql stable security definer set search_path = '' as $$
   select count(*)::int from public.pool_seats where pool_id = p_pool and status in ('pledged', 'active', 'notice');
+$$;
+
+-- Seats nobody can take: a seat on notice can be taken by a new business,
+-- which lets the leaver go straight away, free (leaving rules).
+create or replace function private.taken_seats(p_pool uuid) returns int
+language sql stable security definer set search_path = '' as $$
+  select count(*)::int from public.pool_seats where pool_id = p_pool and status in ('pledged', 'active');
 $$;
 
 -- Price per seat for a pool of p_seats: the biggest tier at or below that size.
@@ -335,7 +343,7 @@ begin
   else
     -- A live pool with room (when nobody is waiting), else the forming pool closest to starting.
     select p.* into v_pool from public.pools p
-     where p.product_id = pr.id and p.status = 'live' and private.open_seats(p.id) < private.rule_int('pool.max_seats')
+     where p.product_id = pr.id and p.status = 'live' and private.taken_seats(p.id) < private.rule_int('pool.max_seats')
        and pr.deal_type = 'monthly'
        and not exists (select 1 from public.seat_waitlist w where w.product_id = pr.id and w.business_id <> p_business_id)
      order by private.open_seats(p.id) desc, p.number limit 1 for update;
@@ -350,7 +358,7 @@ begin
       returning * into v_pool;
     end if;
   end if;
-  if private.open_seats(v_pool.id) >= private.rule_int('pool.max_seats') then perform private.err('POOL_FULL', 'This pool is full.'); end if;
+  if private.taken_seats(v_pool.id) >= private.rule_int('pool.max_seats') then perform private.err('POOL_FULL', 'This pool is full.'); end if;
   if v_pool.status = 'live' and pr.deal_type <> 'monthly' then perform private.err('WRONG_STATE', 'This pool has already started.'); end if;
 
   begin
