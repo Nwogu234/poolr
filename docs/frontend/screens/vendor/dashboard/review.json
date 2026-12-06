@@ -11,16 +11,6 @@
         536,
         42
       ]
-    },
-    {
-      "text": "The dark menu on the left belongs to the shared frame, not to this page: its items sit a little further apart, and the 'Payflow Ltd \u00b7 United Kingdom \u00b7 GBP' line at the bottom wraps onto two lines.",
-      "image": "build.png",
-      "rect": [
-        14,
-        88,
-        216,
-        1072
-      ]
     }
   ]
 }
