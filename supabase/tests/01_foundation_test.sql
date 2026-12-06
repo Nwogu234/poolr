@@ -12,10 +12,11 @@ select ok(not has_table_privilege('authenticated', 'public.rules', 'update'), 'a
 -- A signed-in non-staff user sees no staff rows and no rule change requests.
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'a@test.local');
 insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000000a1', 'admin', 'Admin');
+insert into private.staff_signins (user_id, token_hash, password_at, linked_at, session_id) select user_id, extensions.digest(user_id::text, 'sha256'), now() - interval '1 minute', now(), 'test-session' from public.staff on conflict do nothing;  -- staff sign-in done (migration 0017)
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated","amr":[{"method":"otp","timestamp":4102444800}]}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated","session_id":"test-session","amr":[{"method":"otp","timestamp":4102444800}]}';
 select is((select count(*) from public.staff), 0::bigint, 'non-staff cannot list staff');
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated","amr":[{"method":"otp","timestamp":4102444800}]}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated","session_id":"test-session","amr":[{"method":"otp","timestamp":4102444800}]}';
 select is((select count(*) from public.staff), 1::bigint, 'staff can list staff');
 
 select * from finish();
