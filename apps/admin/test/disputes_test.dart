@@ -345,7 +345,7 @@ void main() {
   testWidgets("the vendor's own team never sees Approve", (tester) async {
     await pumpDisputes(
       tester,
-      staff: const StaffUser(id: 'staff_nimbus_ops', name: 'Ola Ade', role: 'Admin', email: 'ola@poolr.co.uk'),
+      staff: const StaffUser(id: 'staff_nimbus_ops', name: 'Ola Ade', role: 'Admin', email: 'ola@example.com'),
     );
     expect(find.text('Approve'), findsOneWidget); // only on Sam's Ledgerly release
     expect(find.bySemanticsLabel(RegExp('^Approve: Refund')), findsNothing);
@@ -359,7 +359,7 @@ void main() {
     );
     await tester.tap(find.text('Approve'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('sam@poolr.co.uk'), findsOneWidget);
+    expect(find.textContaining('sam@example.com'), findsOneWidget);
     await confirmCode(tester);
     expect(callsTo(api, 'decide_approval'), [
       {'p_request_id': 'apr_harlow', 'p_approve': true},
