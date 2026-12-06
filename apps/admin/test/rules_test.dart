@@ -22,7 +22,7 @@ Future<void> _type(WidgetTester tester, String label, String value) async {
 
 Future<void> _confirmCode(WidgetTester tester) async {
   expect(find.text("Confirm it's you"), findsOneWidget);
-  expect(find.textContaining('sam@poolr.co.uk'), findsOneWidget);
+  expect(find.textContaining('sam@example.com'), findsOneWidget);
   await tester.enterText(find.widgetWithText(TextField, '6-digit code'), '123456');
   await tester.pump();
   await tester.tap(find.text('Confirm'));

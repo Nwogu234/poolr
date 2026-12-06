@@ -16,7 +16,7 @@ final boardTime = DateTime(2026, 12, 6, 10);
 /// Sam from the boards, an Inspector, signed in an hour before board time.
 final sam = StaffSession(
   userId: 'staff_sam',
-  email: 'sam@poolr.co.uk',
+  email: 'sam@example.com',
   name: 'Sam Okafor',
   role: StaffRole.inspector,
   signedInAt: boardTime.subtract(const Duration(hours: 1)),

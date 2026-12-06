@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:material_ui/material_ui.dart';
 import 'package:poolr_supabase/poolr_supabase.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show EmptyLocalStorage;
 
 import 'src/app.dart';
 import 'src/auth/admin_auth_repository.dart';
@@ -20,7 +21,9 @@ Future<void> main() async {
   const config = PoolrSupabaseConfig.fromEnvironment();
   final List<Override> overrides;
   if (config.isConfigured) {
-    final (:api, :auth) = await initPoolrSupabase(config);
+    // Session in memory only: a reload signs staff out anyway (the staff
+    // token is memory-only), so the browser keeps no session or refresh token.
+    final (:api, :auth) = await initPoolrSupabase(config, authStorage: const EmptyLocalStorage());
     overrides = [
       backendModeProvider.overrideWithValue(BackendMode.supabase),
       adminApiProvider.overrideWithValue(SupabaseAdminApi(api)),

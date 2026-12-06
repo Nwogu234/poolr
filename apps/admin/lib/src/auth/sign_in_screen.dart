@@ -48,6 +48,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   Future<void> _signIn() => _run(() async {
     await ref.read(adminAuthRepositoryProvider).signInWithPassword(_email.text.trim(), _password.text);
+    // The password is not needed again; don't keep it on screen or in memory.
+    _password.clear();
     if (mounted) setState(() => _codeStep = true);
   });
 
