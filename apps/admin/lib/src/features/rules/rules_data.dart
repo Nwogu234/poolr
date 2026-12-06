@@ -1,5 +1,198 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:poolr_core/poolr_core.dart';
 import 'package:poolr_ui/poolr_ui.dart';
+
+import '../../data/admin_api.dart';
+import '../../providers.dart';
+
+/// How a rule's number is stored in `rules.value` and shown in its box.
+enum RuleUnit {
+  /// Basis points (`*_bps`): 1000 is shown as "10%".
+  percentBps,
+
+  /// Minor units (`*_minor`): 50000 is shown as "£500".
+  money,
+
+  /// A plain count (months, days, strikes, seats).
+  count;
+
+  static RuleUnit of(String key) => key.endsWith('_bps')
+      ? RuleUnit.percentBps
+      : key.endsWith('_minor')
+      ? RuleUnit.money
+      : RuleUnit.count;
+}
+
+/// Shows a stored rule value as the board writes it ("10%", "£2", "6").
+String formatRuleValue(String key, Object? value, {MoneyFormat money = const MoneyFormat(), String currency = 'GBP'}) {
+  if (value is! num) return value?.toString() ?? '';
+  switch (RuleUnit.of(key)) {
+    case RuleUnit.percentBps:
+      return '${_trim(value / 100)}%';
+    case RuleUnit.money:
+      return money.format(Money(value.round(), currency));
+    case RuleUnit.count:
+      return _trim(value);
+  }
+}
+
+String _trim(num n) => n == n.roundToDouble() ? n.round().toString() : n.toString();
+
+/// Reads what an admin typed in a rule box back into the stored number
+/// ("11%" -> 1100, "£400" -> 40000, "7" -> 7). null when it isn't a
+/// number or is negative (`request_rule_change` refuses both).
+num? parseRuleValue(String key, String text) {
+  final t = text.trim();
+  switch (RuleUnit.of(key)) {
+    case RuleUnit.percentBps:
+      final n = double.tryParse(t.replaceAll('%', '').trim());
+      return n == null || n < 0 ? null : (n * 100).round();
+    case RuleUnit.money:
+      if (t.contains('-')) return null;
+      final n = double.tryParse(t.replaceAll(RegExp(r'[^0-9.]'), ''));
+      return n == null ? null : (n * 100).round();
+    case RuleUnit.count:
+      final n = num.tryParse(t);
+      return n == null || n < 0 ? null : n;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Rows as the API returns them
+// ---------------------------------------------------------------------------
+
+/// A row of the `rules` table (country_code null = the global default).
+class RuleRow {
+  const RuleRow({required this.key, required this.countryCode, required this.value, this.description});
+
+  factory RuleRow.fromJson(Map<String, Object?> j) => RuleRow(
+    key: j['key']! as String,
+    countryCode: j['country_code'] as String?,
+    value: j['value'],
+    description: j['description'] as String?,
+  );
+
+  final String key;
+  final String? countryCode;
+  final Object? value;
+  final String? description;
+}
+
+/// A row of the `countries` table.
+class CountryRow {
+  const CountryRow({
+    required this.code,
+    required this.name,
+    required this.currency,
+    required this.taxLabel,
+    required this.businessCheck,
+    required this.status,
+  });
+
+  factory CountryRow.fromJson(Map<String, Object?> j) => CountryRow(
+    code: j['code']! as String,
+    name: j['name']! as String,
+    currency: j['currency']! as String,
+    taxLabel: j['tax_label']! as String,
+    businessCheck: j['business_check']! as String,
+    status: j['status']! as String,
+  );
+
+  final String code;
+  final String name;
+  final String currency;
+  final String taxLabel;
+
+  /// 'companies_house' | 'ein_state_registry'.
+  final String businessCheck;
+
+  /// 'live' | 'setting_up'.
+  final String status;
+}
+
+/// A line of `rule_change_log`: one applied setting.
+class RuleLogRow {
+  const RuleLogRow({
+    required this.at,
+    required this.setting,
+    required this.oldValue,
+    required this.newValue,
+    required this.requestedBy,
+    required this.approvedBy,
+    this.summary,
+  });
+
+  factory RuleLogRow.fromJson(Map<String, Object?> j) => RuleLogRow(
+    at: DateTime.parse(j['at']! as String),
+    setting: j['setting']! as String,
+    oldValue: j['old_value'],
+    newValue: j['new_value'],
+    requestedBy: j['requested_by'] as String?,
+    approvedBy: j['approved_by'] as String?,
+    summary: j['summary'] as String?,
+  );
+
+  final DateTime at;
+
+  /// Rule key, with ':CC' for a country override ('fee.standard_bps:US').
+  final String setting;
+  final Object? oldValue;
+  final Object? newValue;
+  final String? requestedBy;
+  final String? approvedBy;
+
+  /// FIXTURE-ONLY (contract gap): the board's log lines ("US sales tax
+  /// turned on") aren't `{setting, old, new}` of a rule on this page.
+  final String? summary;
+}
+
+/// A row of the `rule_change_requests` table.
+class RuleChangeRequestRow {
+  const RuleChangeRequestRow({
+    required this.id,
+    required this.requestedBy,
+    required this.changes,
+    required this.reason,
+    required this.status,
+    required this.decidedBy,
+    required this.createdAt,
+    this.requestedByName,
+  });
+
+  factory RuleChangeRequestRow.fromJson(Map<String, Object?> j) => RuleChangeRequestRow(
+    id: j['id']! as String,
+    requestedBy: j['requested_by']! as String,
+    changes: j['changes'] is Map ? j['changes'].asMap : const {},
+    reason: j['reason'] as String?,
+    status: j['status']! as String,
+    decidedBy: j['decided_by'] as String?,
+    createdAt: j['created_at'] == null ? null : DateTime.parse(j['created_at']! as String),
+    requestedByName: j['requested_by_name'] as String?,
+  );
+
+  /// Contract gap: `id` and `created_at` aren't listed in data-model.md
+  /// (the table has them).
+  final String id;
+
+  /// Staff user id.
+  final String requestedBy;
+
+  /// `{key: new value}`.
+  final Map<String, Object?> changes;
+  final String? reason;
+
+  /// 'pending' | 'approved' | 'rejected'.
+  final String status;
+  final String? decidedBy;
+  final DateTime? createdAt;
+
+  /// FIXTURE-ONLY (contract gap): the table holds the requester's id only.
+  final String? requestedByName;
+}
+
+// ---------------------------------------------------------------------------
+// What the screen shows
+// ---------------------------------------------------------------------------
 
 /// One editable number on the rules page (a row of the `rules` table).
 class RuleField {
@@ -51,9 +244,17 @@ class CountryRule {
   final bool live;
 }
 
-/// A line of the change log (`rule_change_requests`).
+/// A line of the change log: an applied change (`rule_change_log`) or a
+/// request still waiting for a second admin (`rule_change_requests`).
 class RuleChangeEntry {
-  const RuleChangeEntry({required this.date, required this.what, required this.by, this.approvedBy});
+  const RuleChangeEntry({
+    required this.date,
+    required this.what,
+    required this.by,
+    this.approvedBy,
+    this.requestId,
+    this.mine = false,
+  });
 
   /// "3 Dec".
   final String date;
@@ -64,6 +265,12 @@ class RuleChangeEntry {
 
   /// null while waiting for a second admin (decide_rule_change).
   final String? approvedBy;
+
+  /// The pending request's id, for `decide_rule_change`.
+  final String? requestId;
+
+  /// Requested by the signed-in admin: they can't decide it themselves.
+  final bool mine;
 
   bool get pending => approvedBy == null;
 
@@ -81,6 +288,7 @@ class RulesData {
     required this.grades,
     required this.strikes,
     required this.pools,
+    required this.secondApproverLimit,
     required this.leaverPrice,
     required this.leaving,
     required this.leavingFixed,
@@ -101,6 +309,9 @@ class RulesData {
   final List<RuleField> strikes;
   final List<RuleField> pools;
 
+  /// C4: refunds and releases over this need a second admin.
+  final RuleField secondApproverLimit;
+
   /// "Leaver's last month charged at" choice.
   final String leaverPrice;
   final List<RuleField> leaving;
@@ -112,7 +323,7 @@ class RulesData {
   final RuleField missedReserve;
   final List<CountryRule> countries;
 
-  /// Newest first.
+  /// Pending requests first, then applied changes; newest first.
   final List<RuleChangeEntry> changeLog;
 
   /// Every editable number on the page, for change tracking.
@@ -124,122 +335,304 @@ class RulesData {
     for (final g in grades) ...[if (g.scoreFrom != null) g.scoreFrom!, if (g.fee != null) g.fee!],
     ...strikes,
     ...pools,
+    secondApproverLimit,
     ...leaving,
     ...missedPayments,
     missedReserve,
   ];
 }
 
-/// Sample data from board A7 until the `rules` reads are wired.
-const sampleRules = RulesData(
-  fee: [
-    RuleField('fee_standard', 'Standard fee', '10%'),
-    RuleField('fee_min_seat', 'Minimum per seat, per month', '£2'),
-  ],
-  lowerRateAbove: RuleField('fee_lower_above', 'Lower rate above', '£500'),
-  lowerRate: RuleField('fee_lower_rate', 'Lower rate', '6%'),
-  standing: [
-    RuleField('trusted_after_months', 'Trusted after on-time months', '6'),
-    RuleField('long_standing_after_months', 'Long-standing after months', '12'),
-  ],
-  standingDrops: 'Missed payment, lost chargeback',
-  grades: [
-    GradeBracket(
-      grade: StampGrade.outstanding,
-      scoreFrom: RuleField('grade_outstanding_from', 'Outstanding score from', '85'),
-      fee: RuleField('grade_outstanding_fee', 'Outstanding fee', '7%'),
-      payouts: 'Every 2 days',
-    ),
-    GradeBracket(
-      grade: StampGrade.good,
-      scoreFrom: RuleField('grade_good_from', 'Good score from', '60'),
-      fee: RuleField('grade_good_fee', 'Good fee', '10%'),
-      payouts: 'Weekly',
-    ),
-    GradeBracket(
-      grade: StampGrade.requiresImprovement,
-      scoreFrom: RuleField('grade_ri_from', 'Requires improvement score from', '40'),
-      fee: RuleField('grade_ri_fee', 'Requires improvement fee', '10%'),
-      payouts: 'Weekly',
-    ),
-    GradeBracket(grade: StampGrade.inadequate, scoreFrom: null, fee: null, payouts: 'Held'),
-  ],
-  strikes: [
-    RuleField('strike_warnings', 'Warnings before penalties', '2'),
-    RuleField('strike_fee', 'From next strike: fee', '12%'),
-    RuleField('strike_reserve', 'Protection Reserve, share of payout', '10%'),
-    RuleField('strike_penalty_months', 'Penalty lasts (months)', '6'),
-    RuleField('strike_suspend_at', 'Suspend at strike', '5'),
-    RuleField('strike_expiry_months', 'Strike expires after clean months', '12'),
-  ],
-  pools: [
-    RuleField('pool_default_businesses', 'Default businesses to start', '3'),
-    RuleField('pool_max_businesses', 'Max businesses per pool', '5'),
-    RuleField('payout_first_hold_days', 'First payout hold, new vendor (days)', '30'),
-    RuleField('payout_setup_hold_days', 'Hold after setup (days)', '7'),
-    RuleField('pool_leave_notice_days', 'Notice to leave a pool (days)', '30'),
-  ],
-  leaverPrice: 'Normal price',
-  leaving: [
-    RuleField('leaver_months_covered', 'Months covered by the leaver', '1'),
-    RuleField('guarantee_extra_months', 'Poolr price guarantee, extra months', '2'),
-    RuleField('guarantee_cap_seat', 'Guarantee cap per seat', '£150'),
-  ],
-  leavingFixed: [
-    ('Then price follows pool size', 'One tier at a time'),
-    ('Auto-merge pools of the same product', 'On, only to a lower price'),
-    ('Fixed-term pools', 'Committed for the term'),
-  ],
-  missedPayments: [
-    RuleField('payment_retries', 'Payment retries', '3'),
-    RuleField('payment_retry_days', 'Over days', '7'),
-  ],
-  missedFixed: [('Then', 'Removed, account frozen until paid'), ('Lost chargeback', 'Banned')],
-  missedReserve: RuleField('poolr_reserve_share', 'Poolr reserve, share of fee', '5%'),
-  countries: [
-    CountryRule(
-      code: 'UK',
-      name: 'United Kingdom',
-      currency: 'GBP',
-      tax: 'VAT 20%',
-      businessCheck: 'Companies House',
-      live: true,
-    ),
-    CountryRule(
-      code: 'US',
-      name: 'United States',
-      currency: 'USD',
-      tax: 'Sales tax, Stripe Tax',
-      businessCheck: 'EIN + state registry',
-      live: false,
-    ),
-  ],
-  changeLog: [
-    RuleChangeEntry(date: '3 Dec', what: 'Payroll slots 2 → 3', by: 'Clemence', approvedBy: 'Sam'),
-    RuleChangeEntry(date: '28 Nov', what: 'US sales tax turned on', by: 'Sam', approvedBy: 'Clemence'),
-  ],
-);
+/// Rule keys (supabase/migrations: foundation and payouts seeds) and the
+/// labels the page gives them.
+abstract final class RuleKeys {
+  static const feeStandard = 'fee.standard_bps';
+  static const feeMinSeat = 'fee.min_per_seat_minor';
+  static const feeLowerAbove = 'fee.lower_rate_threshold_minor';
+  static const feeLowerRate = 'fee.lower_rate_bps';
+  static const trustedMonths = 'standing.trusted_months';
+  static const longStandingMonths = 'standing.long_standing_months';
+  static const outstandingFrom = 'grade.outstanding_from';
+  static const outstandingFee = 'grade.outstanding_fee_bps';
+  static const outstandingPayoutDays = 'grade.outstanding_payout_days';
+  static const goodFrom = 'grade.good_from';
+  static const goodFee = 'grade.good_fee_bps';
+  static const riFrom = 'grade.requires_improvement_from';
+  static const riFee = 'grade.requires_improvement_fee_bps';
+  static const strikeWarnings = 'strike.warnings';
+  static const strikeFee = 'strike.penalty_fee_bps';
+  static const strikeReserve = 'strike.reserve_bps';
+  static const strikePenaltyMonths = 'strike.penalty_months';
+  static const strikeSuspendAt = 'strike.suspend_at';
+  static const strikeExpireMonths = 'strike.expire_clean_months';
+  static const poolDefaultStart = 'pool.default_start_at';
+  static const poolMaxSeats = 'pool.max_seats';
+  static const firstHoldDays = 'payout.new_vendor_first_hold_days';
+  static const setupHoldDays = 'payout.setup_hold_days';
+  static const noticeDays = 'leave.notice_days';
 
-/// The rules. Replaced by the `rules` and `rule_change_requests` reads when
-/// wiring lands.
-final rulesProvider = Provider<RulesData>((ref) => sampleRules);
+  /// C4 threshold: the second-admin limit row.
+  static const secondApproval = 'refund.second_approval_minor';
+  static const leaverMonths = 'leave.leaver_months';
+  static const guaranteeMonths = 'leave.guarantee_months';
+  static const guaranteeCap = 'leave.guarantee_cap_minor';
+  static const retries = 'billing.retries';
+  static const retryDays = 'billing.retry_over_days';
+  static const poolrReserve = 'billing.poolr_reserve_bps';
 
-/// Key of the second-approver limit row (C4) in `p_changes`.
-const secondApproverLimitKey = 'second_approver_limit';
-
-/// A change sent with `request_rule_change` (p_changes = {key: value}).
-/// Another admin approves it with `decide_rule_change`; the server refuses
-/// the requester (SECOND_ADMIN_REQUIRED).
-class RuleChangeRequest {
-  const RuleChangeRequest({required this.changes, required this.summary});
-
-  final Map<String, String> changes;
-
-  /// "Standard fee 10% → 11%", for the change log.
-  final String summary;
+  static const labels = {
+    feeStandard: 'Standard fee',
+    feeMinSeat: 'Minimum per seat, per month',
+    feeLowerAbove: 'Lower rate above',
+    feeLowerRate: 'Lower rate',
+    trustedMonths: 'Trusted after on-time months',
+    longStandingMonths: 'Long-standing after months',
+    outstandingFrom: 'Outstanding score from',
+    outstandingFee: 'Outstanding fee',
+    goodFrom: 'Good score from',
+    goodFee: 'Good fee',
+    riFrom: 'Requires improvement score from',
+    riFee: 'Requires improvement fee',
+    strikeWarnings: 'Warnings before penalties',
+    strikeFee: 'From next strike: fee',
+    strikeReserve: 'Protection Reserve, share of payout',
+    strikePenaltyMonths: 'Penalty lasts (months)',
+    strikeSuspendAt: 'Suspend at strike',
+    strikeExpireMonths: 'Strike expires after clean months',
+    poolDefaultStart: 'Default businesses to start',
+    poolMaxSeats: 'Max businesses per pool',
+    firstHoldDays: 'First payout hold, new vendor (days)',
+    setupHoldDays: 'Hold after setup (days)',
+    noticeDays: 'Notice to leave a pool (days)',
+    secondApproval: 'Refunds and releases over this need a second admin',
+    leaverMonths: 'Months covered by the leaver',
+    guaranteeMonths: 'Poolr price guarantee, extra months',
+    guaranteeCap: 'Guarantee cap per seat',
+    retries: 'Payment retries',
+    retryDays: 'Over days',
+    poolrReserve: 'Poolr reserve, share of fee',
+  };
 }
 
-/// Change log lines added on this page (pending requests), newest first.
+const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/// "3 Dec".
+String shortDate(DateTime d) {
+  final l = d.isUtc ? d.toLocal() : d;
+  return '${l.day} ${_months[l.month - 1]}';
+}
+
+/// The `countries` table writes the UK as 'GB'; the portal says 'UK'.
+String displayCountryCode(String code) => code == 'GB' ? 'UK' : code;
+
+bool _sameCountry(String? rowCode, AdminCountry country) =>
+    rowCode != null && displayCountryCode(rowCode) == displayCountryCode(country.code);
+
+/// Builds the page from the reads. With a country picked, a country's own
+/// rule row wins over the global default (country_code null).
+RulesData buildRulesData({
+  required List<RuleRow> rules,
+  required List<CountryRow> countries,
+  required List<RuleLogRow> log,
+  required List<RuleChangeRequestRow> pending,
+  required String staffId,
+  String staffName = '',
+  AdminCountry? country,
+  MoneyFormat money = const MoneyFormat(),
+  int fallbackSecondApprover = 50000,
+}) {
+  final currency = country?.currency ?? 'GBP';
+  Object? raw(String key) {
+    RuleRow? global;
+    for (final r in rules.where((r) => r.key == key)) {
+      if (country != null && _sameCountry(r.countryCode, country)) return r.value;
+      if (r.countryCode == null) global = r;
+    }
+    return global?.value;
+  }
+
+  String show(String key, Object? value) => formatRuleValue(key, value, money: money, currency: currency);
+  RuleField f(String key) => RuleField(key, RuleKeys.labels[key]!, show(key, raw(key)));
+  final payoutDays = raw(RuleKeys.outstandingPayoutDays);
+
+  String label(String setting) {
+    final parts = setting.split(':');
+    final name = RuleKeys.labels[parts.first] ?? parts.first;
+    return parts.length > 1 ? '$name (${displayCountryCode(parts[1])})' : name;
+  }
+
+  final entries = <RuleChangeEntry>[
+    for (final p in [...pending]..sort((a, b) => (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0))))
+      if (p.status == 'pending')
+        RuleChangeEntry(
+          date: p.createdAt == null ? '' : shortDate(p.createdAt!),
+          what:
+              p.reason ??
+              [for (final e in p.changes.entries) '${label(e.key)} → ${show(e.key.split(':').first, e.value)}']
+                  .join(', '),
+          by: p.requestedByName ?? (p.requestedBy == staffId ? staffName : 'Another admin'),
+          requestId: p.id,
+          mine: p.requestedBy == staffId,
+        ),
+    for (final l in [...log]..sort((a, b) => b.at.compareTo(a.at)))
+      RuleChangeEntry(
+        date: shortDate(l.at),
+        what:
+            l.summary ??
+            '${label(l.setting)} ${show(l.setting.split(':').first, l.oldValue)} → '
+                '${show(l.setting.split(':').first, l.newValue)}',
+        by: l.requestedBy ?? 'Someone',
+        approvedBy: l.approvedBy ?? 'Someone',
+      ),
+  ];
+
+  return RulesData(
+    fee: [f(RuleKeys.feeStandard), f(RuleKeys.feeMinSeat)],
+    lowerRateAbove: f(RuleKeys.feeLowerAbove),
+    lowerRate: f(RuleKeys.feeLowerRate),
+    standing: [f(RuleKeys.trustedMonths), f(RuleKeys.longStandingMonths)],
+    standingDrops: 'Missed payment, lost chargeback',
+    grades: [
+      GradeBracket(
+        grade: StampGrade.outstanding,
+        scoreFrom: f(RuleKeys.outstandingFrom),
+        fee: f(RuleKeys.outstandingFee),
+        payouts: payoutDays is num ? 'Every ${_trim(payoutDays)} days' : 'Every 2 days',
+      ),
+      GradeBracket(
+        grade: StampGrade.good,
+        scoreFrom: f(RuleKeys.goodFrom),
+        fee: f(RuleKeys.goodFee),
+        payouts: 'Weekly',
+      ),
+      GradeBracket(
+        grade: StampGrade.requiresImprovement,
+        scoreFrom: f(RuleKeys.riFrom),
+        fee: f(RuleKeys.riFee),
+        payouts: 'Weekly',
+      ),
+      const GradeBracket(grade: StampGrade.inadequate, scoreFrom: null, fee: null, payouts: 'Held'),
+    ],
+    strikes: [
+      f(RuleKeys.strikeWarnings),
+      f(RuleKeys.strikeFee),
+      f(RuleKeys.strikeReserve),
+      f(RuleKeys.strikePenaltyMonths),
+      f(RuleKeys.strikeSuspendAt),
+      f(RuleKeys.strikeExpireMonths),
+    ],
+    pools: [
+      f(RuleKeys.poolDefaultStart),
+      f(RuleKeys.poolMaxSeats),
+      f(RuleKeys.firstHoldDays),
+      f(RuleKeys.setupHoldDays),
+      f(RuleKeys.noticeDays),
+    ],
+    secondApproverLimit: RuleField(
+      RuleKeys.secondApproval,
+      RuleKeys.labels[RuleKeys.secondApproval]!,
+      show(RuleKeys.secondApproval, raw(RuleKeys.secondApproval) ?? fallbackSecondApprover),
+    ),
+    leaverPrice: 'Normal price',
+    leaving: [f(RuleKeys.leaverMonths), f(RuleKeys.guaranteeMonths), f(RuleKeys.guaranteeCap)],
+    leavingFixed: const [
+      ('Then price follows pool size', 'One tier at a time'),
+      ('Auto-merge pools of the same product', 'On, only to a lower price'),
+      ('Fixed-term pools', 'Committed for the term'),
+    ],
+    missedPayments: [f(RuleKeys.retries), f(RuleKeys.retryDays)],
+    missedFixed: const [('Then', 'Removed, account frozen until paid'), ('Lost chargeback', 'Banned')],
+    missedReserve: f(RuleKeys.poolrReserve),
+    countries: [
+      for (final c in countries)
+        CountryRule(
+          code: displayCountryCode(c.code),
+          name: c.name,
+          currency: c.currency,
+          tax: c.taxLabel,
+          businessCheck: switch (c.businessCheck) {
+            'companies_house' => 'Companies House',
+            'ein_state_registry' => 'EIN + state registry',
+            final other => other,
+          },
+          live: c.status == 'live',
+        ),
+    ],
+    changeLog: entries,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Repository and providers
+// ---------------------------------------------------------------------------
+
+/// A7 reads and writes, through the admin API only.
+class RulesRepository {
+  const RulesRepository(this.api);
+
+  final AdminApi api;
+
+  /// Table read of `rules` (all keys, every country). Integrator: map to a
+  /// Supabase select on `rules`.
+  Future<List<RuleRow>> rules() async => (await api.rpc('table:rules')).asMapList.map(RuleRow.fromJson).toList();
+
+  /// Table read of `countries`.
+  Future<List<CountryRow>> countries() async =>
+      (await api.rpc('table:countries')).asMapList.map(CountryRow.fromJson).toList();
+
+  /// Applied changes, newest first.
+  Future<List<RuleLogRow>> changeLog({int limit = 50}) async =>
+      (await api.rpc('rule_change_log', {'p_limit': limit})).asMapList.map(RuleLogRow.fromJson).toList();
+
+  /// Table read of `rule_change_requests` still waiting for a decision.
+  Future<List<RuleChangeRequestRow>> pendingRequests() async => (await api.rpc('table:rule_change_requests', {
+    'status': 'pending',
+  })).asMapList.map(RuleChangeRequestRow.fromJson).toList();
+
+  /// Sends edits to a second admin. Returns the request id.
+  Future<String> requestChange(Map<String, num> changes, String reason) async {
+    final r = await api.rpc('request_rule_change', {'p_changes': changes, 'p_reason': reason});
+    return r.asMap['request_id']! as String;
+  }
+
+  /// Another admin's request: approve (applies it) or reject. Returns the
+  /// new status.
+  Future<String> decide(String requestId, {required bool approve}) async {
+    final r = await api.rpc('decide_rule_change', {'p_request_id': requestId, 'p_approve': approve});
+    return r.asMap['status']! as String;
+  }
+}
+
+final rulesRepositoryProvider = Provider<RulesRepository>((ref) => RulesRepository(ref.watch(adminApiProvider)));
+
+/// Board A7, from `rules`, `countries`, `rule_change_log` and pending
+/// `rule_change_requests`, for the country picked in the side navigation.
+final rulesProvider = FutureProvider<RulesData>((ref) async {
+  final repo = ref.watch(rulesRepositoryProvider);
+  final country = ref.watch(countryFilterProvider);
+  final staff = ref.watch(staffUserProvider);
+  final money = ref.watch(moneyFormatProvider);
+  final fallback = ref.watch(secondApproverLimitProvider);
+  final (rules, countries, log, pending) = await (
+    repo.rules(),
+    repo.countries(),
+    repo.changeLog(),
+    repo.pendingRequests(),
+  ).wait;
+  return buildRulesData(
+    rules: rules,
+    countries: countries,
+    log: log,
+    pending: pending,
+    staffId: staff.id,
+    staffName: staff.name,
+    country: country,
+    money: money,
+    fallbackSecondApprover: fallback,
+  );
+});
+
+/// Requests sent from this page that the `rule_change_requests` read
+/// doesn't show yet, newest first.
 final pendingRuleChangesProvider = NotifierProvider<PendingRuleChanges, List<RuleChangeEntry>>(PendingRuleChanges.new);
 
 class PendingRuleChanges extends Notifier<List<RuleChangeEntry>> {
