@@ -1846,4 +1846,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vendorInviteRateLimited => 'You\'ve sent today\'s invites. Try again tomorrow.';
+
+  @override
+  String get notificationSettingsTitle => 'Notifications';
+
+  @override
+  String get notificationSettingsIntro =>
+      'We only tell you what matters. Money messages are always on, so you\'re never charged without warning.';
+
+  @override
+  String get notificationSettingsMoney => 'Money · always on';
+
+  @override
+  String get notificationSettingsBeforeCharged => 'Before you\'re charged';
+
+  @override
+  String get notificationSettingsBeforeChargedSub => '3 days before every payment';
+
+  @override
+  String get notificationSettingsPaymentTaken => 'Payment taken or failed';
+
+  @override
+  String get notificationSettingsOn => 'On';
+
+  @override
+  String get notificationSettingsYourPools => 'Your pools';
+
+  @override
+  String get notificationSettingsPoolStarted => 'Pool started';
+
+  @override
+  String get notificationSettingsPoolStartedSub => 'When the pool you joined reaches 3';
+
+  @override
+  String get notificationSettingsSomeoneJoined => 'Someone joined';
+
+  @override
+  String get notificationSettingsSomeoneJoinedSub => 'And your price dropped';
+
+  @override
+  String get notificationSettingsGrade => 'Vendor grade changed';
+
+  @override
+  String get notificationSettingsGradeSub => 'After each inspection';
+
+  @override
+  String get notificationSettingsComments => 'New comments in your pools';
+
+  @override
+  String get notificationSettingsFeed => 'Resources feed';
+
+  @override
+  String get notificationSettingsFreebies => 'Freebies and new vendors';
+
+  @override
+  String get notificationSettingsFreebiesSub => 'Weekly round-up';
+
+  @override
+  String get notificationSettingsEvents => 'Events near you';
+
+  @override
+  String get notificationSettingsSponsored => 'Sponsored offers';
+
+  @override
+  String get notificationSettingsSponsoredSub => 'Labelled, never more than one a week';
+
+  @override
+  String get notificationSettingsSaveFailed => 'Couldn\'t save that change. Try again.';
 }

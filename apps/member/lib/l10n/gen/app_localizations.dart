@@ -2859,6 +2859,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'ve sent today\'s invites. Try again tomorrow.'**
   String get vendorInviteRateLimited;
+
+  /// No description provided for @notificationSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationSettingsTitle;
+
+  /// No description provided for @notificationSettingsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'We only tell you what matters. Money messages are always on, so you\'re never charged without warning.'**
+  String get notificationSettingsIntro;
+
+  /// No description provided for @notificationSettingsMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Money · always on'**
+  String get notificationSettingsMoney;
+
+  /// No description provided for @notificationSettingsBeforeCharged.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you\'re charged'**
+  String get notificationSettingsBeforeCharged;
+
+  /// No description provided for @notificationSettingsBeforeChargedSub.
+  ///
+  /// In en, this message translates to:
+  /// **'3 days before every payment'**
+  String get notificationSettingsBeforeChargedSub;
+
+  /// No description provided for @notificationSettingsPaymentTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment taken or failed'**
+  String get notificationSettingsPaymentTaken;
+
+  /// No description provided for @notificationSettingsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get notificationSettingsOn;
+
+  /// No description provided for @notificationSettingsYourPools.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pools'**
+  String get notificationSettingsYourPools;
+
+  /// No description provided for @notificationSettingsPoolStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Pool started'**
+  String get notificationSettingsPoolStarted;
+
+  /// No description provided for @notificationSettingsPoolStartedSub.
+  ///
+  /// In en, this message translates to:
+  /// **'When the pool you joined reaches 3'**
+  String get notificationSettingsPoolStartedSub;
+
+  /// No description provided for @notificationSettingsSomeoneJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone joined'**
+  String get notificationSettingsSomeoneJoined;
+
+  /// No description provided for @notificationSettingsSomeoneJoinedSub.
+  ///
+  /// In en, this message translates to:
+  /// **'And your price dropped'**
+  String get notificationSettingsSomeoneJoinedSub;
+
+  /// No description provided for @notificationSettingsGrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor grade changed'**
+  String get notificationSettingsGrade;
+
+  /// No description provided for @notificationSettingsGradeSub.
+  ///
+  /// In en, this message translates to:
+  /// **'After each inspection'**
+  String get notificationSettingsGradeSub;
+
+  /// No description provided for @notificationSettingsComments.
+  ///
+  /// In en, this message translates to:
+  /// **'New comments in your pools'**
+  String get notificationSettingsComments;
+
+  /// No description provided for @notificationSettingsFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Resources feed'**
+  String get notificationSettingsFeed;
+
+  /// No description provided for @notificationSettingsFreebies.
+  ///
+  /// In en, this message translates to:
+  /// **'Freebies and new vendors'**
+  String get notificationSettingsFreebies;
+
+  /// No description provided for @notificationSettingsFreebiesSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly round-up'**
+  String get notificationSettingsFreebiesSub;
+
+  /// No description provided for @notificationSettingsEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Events near you'**
+  String get notificationSettingsEvents;
+
+  /// No description provided for @notificationSettingsSponsored.
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsored offers'**
+  String get notificationSettingsSponsored;
+
+  /// No description provided for @notificationSettingsSponsoredSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Labelled, never more than one a week'**
+  String get notificationSettingsSponsoredSub;
+
+  /// No description provided for @notificationSettingsSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save that change. Try again.'**
+  String get notificationSettingsSaveFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
