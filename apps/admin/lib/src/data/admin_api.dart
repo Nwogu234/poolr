@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../backend_mode.dart';
 import 'fake_admin_api.dart';
 
 /// Error from an admin RPC, carrying the contract's error code
@@ -24,9 +25,12 @@ abstract interface class AdminApi {
   Future<Object?> rpc(String fn, [Map<String, Object?> params = const {}]);
 }
 
-/// Chosen in one place. The Supabase implementation replaces the fake when
-/// the shared client package lands; tests override this.
-final adminApiProvider = Provider<AdminApi>((ref) => FakeAdminApi());
+/// Chosen in one place: `main` overrides this with `SupabaseAdminApi` in a
+/// Supabase build. The sample-data fake refuses to exist in such a build.
+final adminApiProvider = Provider<AdminApi>((ref) {
+  if (ref.watch(backendModeProvider) == BackendMode.supabase) throw SampleDataInRealBuild('FakeAdminApi');
+  return FakeAdminApi();
+});
 
 /// JSON helpers for repositories.
 extension JsonX on Object? {

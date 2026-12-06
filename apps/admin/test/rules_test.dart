@@ -203,7 +203,7 @@ void main() {
       'table:rule_change_requests',
     });
     expect(_callsTo(api, 'rule_change_log').single.$2, {'p_limit': 50});
-    expect(_callsTo(api, 'table:rule_change_requests').single.$2, {'status': 'pending'});
+    expect(_callsTo(api, 'table:rule_change_requests').single.$2, {'status': 'pending', 'kind': 'rules'});
     expect(find.text('Approve'), findsNothing);
   });
 
@@ -283,7 +283,10 @@ void main() {
     expect(find.text("Confirm it's you"), findsNothing);
     const summary = 'Standard fee 10% → 11%, Refunds and releases over this need a second admin £500 → £400';
     expect(_callsTo(api, 'request_rule_change').single.$2, {
-      'p_changes': {'fee.standard_bps': 1100, 'refund.second_approval_minor': 40000},
+      'p_changes': [
+        {'key': 'fee.standard_bps', 'country_code': null, 'value': 1100},
+        {'key': 'refund.second_approval_minor', 'country_code': null, 'value': 40000},
+      ],
       'p_reason': summary,
     });
     expect(find.text('Sent to another admin for approval'), findsOneWidget);
@@ -313,7 +316,9 @@ void main() {
     await _confirmCode(tester);
     final calls = _callsTo(api, 'request_rule_change');
     expect(calls, hasLength(2));
-    expect(calls.last.$2['p_changes'], {'grade.outstanding_fee_bps': 600});
+    expect(calls.last.$2['p_changes'], [
+      {'key': 'grade.outstanding_fee_bps', 'country_code': null, 'value': 600},
+    ]);
     expect(calls.last.$2['p_reason'], 'Outstanding fee 7% → 6%');
     expect(find.text('Sent to another admin for approval'), findsOneWidget);
     expect(find.text('6 Dec · Outstanding fee 7% → 6% · Sam Okafor, waiting for a second admin'), findsOneWidget);

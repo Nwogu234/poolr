@@ -44,7 +44,15 @@ class _ConfirmItsYouDialogState extends ConsumerState<_ConfirmItsYouDialog> {
       _busy = true;
       _error = null;
     });
-    final ok = await ref.read(adminAuthRepositoryProvider).verifyReauthCode(_code.text);
+    final bool ok;
+    try {
+      ok = await ref.read(adminAuthRepositoryProvider).verifyReauthCode(_code.text);
+    } on Object {
+      // The staff session could not be renewed: they are signed out and the
+      // portal goes back to the sign-in page.
+      if (mounted) Navigator.of(context).pop(false);
+      return;
+    }
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop(true);

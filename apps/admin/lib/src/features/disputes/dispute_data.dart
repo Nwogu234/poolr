@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/admin_api.dart';
 import '../../providers.dart';
+import '../../router.dart';
 
 /// The three outcomes on the Decision card (`p_outcome` of `decide_dispute`,
 /// the `dispute_outcome` enum).
@@ -276,7 +277,7 @@ class DisputeDecision {
 
 /// Which case the page shows: a dispute id, or null for the escalated case
 /// due first.
-final disputeIdProvider = Provider<String?>((ref) => null);
+final disputeIdProvider = Provider<String?>((ref) => ref.watch(routeIdProvider));
 
 /// Reads and writes for A4 through [AdminApi].
 class DisputeRepository {

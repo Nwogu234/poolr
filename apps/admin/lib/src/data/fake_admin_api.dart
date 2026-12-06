@@ -28,8 +28,8 @@ class FakeAdminApi implements AdminApi {
       };
 
   /// Merges the pages' fixtures. A table read that several pages answer
-  /// (`table:vendors`) returns every page's rows, narrowed by `id` when the
-  /// read asks for one, so pages never overwrite each other's sample rows.
+  /// (`table:vendors`) returns every page's rows that match the read's
+  /// filters, so pages never overwrite each other's sample rows.
   /// Any other duplicate RPC is a mistake in the fixtures.
   static Map<String, FakeHandler> _combine(List<Map<String, FakeHandler>> pages) {
     final all = <String, List<FakeHandler>>{};
@@ -44,11 +44,15 @@ class FakeAdminApi implements AdminApi {
             ? (p) => [
                 for (final h in hs)
                   for (final row in (h(p) as List).cast<Map<String, Object?>>())
-                    if (p['id'] == null || row['id'] == p['id']) row,
-              ]
+                    if (_matches(row, p)) row,
+              ].take((p['limit'] as num?)?.toInt() ?? 1 << 30).toList()
             : throw StateError('Two pages fake $fn; give it one fixture.'),
     };
   }
+
+  /// Equality filters of a table read (everything but `order` and `limit`).
+  static bool _matches(Map<String, Object?> row, Map<String, Object?> p) =>
+      p.entries.every((f) => f.key == 'order' || f.key == 'limit' || row[f.key] == f.value);
 
   final Map<String, FakeHandler> _handlers;
 

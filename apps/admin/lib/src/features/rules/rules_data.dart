@@ -162,7 +162,15 @@ class RuleChangeRequestRow {
   factory RuleChangeRequestRow.fromJson(Map<String, Object?> j) => RuleChangeRequestRow(
     id: j['id']! as String,
     requestedBy: j['requested_by']! as String,
-    changes: j['changes'] is Map ? j['changes'].asMap : const {},
+    changes: switch (j['changes']) {
+      final Map<Object?, Object?> m => m.cast<String, Object?>(),
+      // The backend's shape: [{key, country_code, value}].
+      final List<Object?> l => {
+        for (final c in l.whereType<Map<Object?, Object?>>())
+          if (c['key'] case final String k) k: c['value'],
+      },
+      _ => const <String, Object?>{},
+    },
     reason: j['reason'] as String?,
     status: j['status']! as String,
     decidedBy: j['decided_by'] as String?,
@@ -583,11 +591,20 @@ class RulesRepository {
   /// Table read of `rule_change_requests` still waiting for a decision.
   Future<List<RuleChangeRequestRow>> pendingRequests() async => (await api.rpc('table:rule_change_requests', {
     'status': 'pending',
+    // Staff role requests share this table; they get their own card later.
+    'kind': 'rules',
   })).asMapList.map(RuleChangeRequestRow.fromJson).toList();
 
   /// Sends edits to a second admin. Returns the request id.
+  /// `p_changes` is `[{key, country_code, value}]` (country_code null = all
+  /// countries), the shape the backend checks.
   Future<String> requestChange(Map<String, num> changes, String reason) async {
-    final r = await api.rpc('request_rule_change', {'p_changes': changes, 'p_reason': reason});
+    final r = await api.rpc('request_rule_change', {
+      'p_changes': [
+        for (final MapEntry(:key, :value) in changes.entries) {'key': key, 'country_code': null, 'value': value},
+      ],
+      'p_reason': reason,
+    });
     return r.asMap['request_id']! as String;
   }
 
@@ -604,6 +621,7 @@ final rulesRepositoryProvider = Provider<RulesRepository>((ref) => RulesReposito
 /// Board A7, from `rules`, `countries`, `rule_change_log` and pending
 /// `rule_change_requests`, for the country picked in the side navigation.
 final rulesProvider = FutureProvider<RulesData>((ref) async {
+  ref.watch(signedInIdProvider);
   final repo = ref.watch(rulesRepositoryProvider);
   final country = ref.watch(countryFilterProvider);
   final staff = ref.watch(staffUserProvider);
@@ -634,7 +652,10 @@ final pendingRuleChangesProvider = NotifierProvider<PendingRuleChanges, List<Rul
 
 class PendingRuleChanges extends Notifier<List<RuleChangeEntry>> {
   @override
-  List<RuleChangeEntry> build() => const [];
+  List<RuleChangeEntry> build() {
+    ref.watch(signedInIdProvider);
+    return const [];
+  }
 
   void add(RuleChangeEntry e) => state = [e, ...state];
 }
