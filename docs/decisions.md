@@ -1,0 +1,28 @@
+# Decisions
+
+## Where the UI and the chat differ (UI followed; CLEMENCE can overrule)
+
+| Topic | Chat said | UI shows (built) |
+| --- | --- | --- |
+| Strike expiry | Expire after about 6 clean months | Expire after 12 clean months (`strike.expire_clean_months` = 12) |
+| Grade cut-offs | Outstanding bracket "high" (90/70/50 suggested) | Outstanding from 85, Good from 60, Requires improvement from 40 |
+| Inadequate grade | Not discussed | Pauses new pools and holds payouts until re-inspection |
+| Lifetime pools | Unlock at e.g. 5 | Unlock at the product's `start_at` (default 3) |
+| Poolr fee | 7% built in, later 10% working standard | 10% standard, £2 minimum per seat/month, 6% above £500, 7% at Outstanding, 12% under penalty |
+
+All of these are rows in `public.rules`, so changing one is an admin setting, not code.
+
+## Technical choices
+
+- Writes only through RPCs; tables carry no write grants for app roles. Keeps rules in one place and makes RLS reviews simpler.
+- Stripe "separate charges and transfers": Poolr charges members, holds funds, pays vendors weekly. Needed for payout holds, reserve and refunds from held funds.
+- Money rows first, Stripe second: runners are idempotent and retryable; webhooks confirm.
+- Tests run on plain Postgres 16 with a Supabase shim (no Docker in CI/agents).
+- Internal data in schema `private`, not exposed by the Data API.
+
+## Open questions (spec 7.5)
+
+- Who issues VAT invoices (Poolr as marketplace vs vendor).
+- Confirmation of Payee / bank-name check provider.
+- Pro price (UI example £9/month).
+- Keys needed before go-live: Stripe, Resend, Anthropic, Firebase, Companies House, Apple/Google sign-in.

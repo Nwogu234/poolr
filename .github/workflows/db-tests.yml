@@ -1,0 +1,28 @@
+name: Database tests
+
+on:
+  pull_request:
+    paths: ["supabase/**", "scripts/test-db.sh", ".github/workflows/db-tests.yml"]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  db-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Postgres 16 with pgTAP
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-16 postgresql-16-pgtap
+      - name: Start Postgres
+        run: |
+          sudo mkdir -p /tmp/pg && sudo chown postgres /tmp/pg
+          sudo -u postgres /usr/lib/postgresql/16/bin/initdb -D /tmp/pg/data -A trust >/dev/null
+          sudo -u postgres /usr/lib/postgresql/16/bin/pg_ctl -D /tmp/pg/data -o "-k /tmp/pg -p 54329" -l /tmp/pg/log start
+      - name: Build schema from migrations and run tests
+        env: { PGHOST: /tmp/pg, PGPORT: "54329", PGUSER: postgres }
+        run: ./scripts/test-db.sh

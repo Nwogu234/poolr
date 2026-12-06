@@ -1,0 +1,207 @@
+# API contract
+
+What the apps call and what comes back. Backend owns this file; changes go through a PR both UI and Backend review. Tables and views to read are in [data-model.md](data-model.md).
+
+## Calling conventions
+
+- **RPC:** `supabase.rpc('name', params: {...})`. Parameters are named `p_*`. Every RPC returns `jsonb` (shapes below) unless noted.
+- **Edge function:** `supabase.functions.invoke('name', body: {...})` with the user's session. Returns JSON.
+- **Errors:** RPCs raise with `message` = an error code from the table at the end (e.g. `POOL_FULL`) and `hint` = a short human sentence the app may show. Apps switch on the code, not the text.
+- **Money:** `*_minor` integers + `currency`. Format in the app.
+- **Times:** ISO 8601 UTC. Show in the device time zone.
+- **Ids:** uuid strings.
+
+## Member app
+
+### Account and business
+
+| RPC | Params | Returns |
+| --- | --- | --- |
+| `complete_profile` | `p_full_name`, `p_job_title?`, `p_phone?` | `{profile}` |
+| `create_business` | `p_name`, `p_country_code`, `p_company_number?`, `p_sector?`, `p_size_band?`, `p_postcode?` | `{business_id}` (caller becomes owner) |
+| `update_business` | `p_business_id`, fields as above | `{business}` |
+| `set_interests` | `p_category_ids uuid[]` | `{count}` |
+| `invite_teammate` | `p_business_id`, `p_email`, `p_role` (can_join/invoices_only), `p_monthly_limit_minor?` | `{invite_id}`; email sent |
+| `accept_invite` | `p_invite_id` | `{business_id}` |
+| `remove_teammate` | `p_business_id`, `p_user_id` | `{ok}` |
+| `export_my_data` | none | `{download_path}` (signed URL via storage) |
+| `delete_account` | none | `{ok}`; blocked with `HAS_ACTIVE_SEATS` while committed |
+
+### Deals and pools
+
+| RPC | Params | Returns |
+| --- | --- | --- |
+| `log_search` | `p_query`, `p_category_id?`, `p_results int` | `{ok}` |
+| `join_pool` | `p_product_id`, `p_business_id`, `p_payment_method_id`, `p_pool_id?` (join a specific pool, e.g. from an invite), `p_accept_terms bool` | `{seat_id, pool_id, pool_number, status: 'pledged'\|'active', seats_now, start_at, seats_to_start, price_now_minor, kicked_off bool}` |
+| `join_by_link` | `p_share_slug`, `p_business_id`, `p_payment_method_id`, `p_accept_terms` | same as `join_pool` |
+| `pool_preview` | `p_share_slug` | `{product, vendor, pool_number, seats_now, start_at, tiers[], price_now_minor, terms}` (works signed out for invite pages) |
+| `cancel_pledge` | `p_seat_id` | `{ok}` (only while pledged) |
+| `leave_quote` | `p_seat_id` | `{type: 'replacement'\|'notice'\|'committed', notice_days, leaves_at, last_month_minor, extra_minor, committed_until?, explanation}` (read-only, shown before the button) |
+| `give_notice` | `p_seat_id`, `p_reason?` | `{seat_id, status: 'notice', leaves_at, charged_minor}` |
+| `withdraw_notice` | `p_seat_id` | `{seat_id, status: 'active'}` (refunds the extra if not yet used) |
+| `join_waitlist` | `p_product_id`, `p_business_id` | `{position}` |
+| `confirm_received` | `p_seat_id` | `{ok}` (member says setup is done; starts payout clock) |
+
+Kickstart: when the seat that reaches `start_at` joins, `join_pool` marks the pool live, activates every pledged seat, creates the first `charges` rows and returns `kicked_off: true`. The charge runner bills cards within a minute; members get a notification either way.
+
+### Pool page
+
+| RPC | Params | Returns |
+| --- | --- | --- |
+| `post_comment` | `p_pool_id`, `p_body`, `p_parent_id?`, `p_is_question bool` | `{comment}` |
+| `edit_comment` | `p_comment_id`, `p_body` | `{comment}` |
+| `delete_comment` | `p_comment_id` | `{ok}` |
+| `like_comment` / `unlike_comment` | `p_comment_id` | `{likes}` |
+
+### Problems and feedback
+
+| RPC | Params | Returns |
+| --- | --- | --- |
+| `report_problem` | `p_seat_id`, `p_category`, `p_details`, `p_wanted_fix`, `p_evidence_paths text[]` | `{dispute_id, vendor_reply_due}`; freezes that seat's unreleased payout |
+| `add_dispute_message` | `p_dispute_id`, `p_body`, `p_evidence_paths?` | `{event}` |
+| `escalate_dispute` | `p_dispute_id` | `{status: 'escalated'}` (allowed after vendor reply or once `escalate_at` passes) |
+| `withdraw_dispute` | `p_dispute_id` | `{status: 'withdrawn'}` |
+| `accept_vendor_offer` | `p_dispute_id` | `{status: 'decided'}` |
+| `give_feedback` | `p_seat_id`, `p_ratings jsonb`, `p_comment?` | `{ok}` (private; double-blind) |
+
+### Connect pools (vendor not on Poolr)
+
+| RPC | Params | Returns |
+| --- | --- | --- |
+| `start_connect_pool` | `p_vendor_name`, `p_vendor_website?`, `p_product_name`, `p_business_id` | `{connect_pool_id, share_slug}`; `PRO_REQUIRED` if not Pro |
+| `join_connect_pool` | `p_connect_pool_id`, `p_business_id` | `{ok}` (free) |
+| `leave_connect_pool` | `p_connect_pool_id` | `{ok}` |
+| `post_connect_comment` | `p_connect_pool_id`, `p_body`, `p_parent_id?` | `{comment}` |
+| `invite_vendor_to_poolr` | `p_connect_pool_id`, `p_email` | `{ok}`; email sent |
+
+### Resources and notifications
+
+| RPC | Params | Returns |
+| --- | --- | --- |
+| `submit_resource_post` | `p_kind` (member_guide/event), `p_title`, `p_body`, `p_link?`, `p_image_path?`, `p_event_at?` | `{post_id, status: 'pending'}` (Claude check, then staff) |
+| `rsvp_event` / `cancel_rsvp` | `p_post_id` | `{ok}` |
+| `mark_notifications_read` | `p_ids uuid[]?` (null = all) | `{count}` |
+| `register_push_token` | `p_token`, `p_platform` | `{ok}` |
+| `set_notification_pref` | `p_kind`, `p_push bool`, `p_email bool` | `{ok}` |
+
+### Edge functions (member)
+
+| Function | Body | Returns |
+| --- | --- | --- |
+| `stripe-setup-intent` | `{business_id}` | `{client_secret, customer_id}`; card saved by webhook into `payment_methods` |
+| `payment-method-remove` | `{payment_method_id}` | `{ok}`; `CARD_IN_USE` if a seat depends on it |
+| `pro-checkout` | `{}` | `{client_secret}` for the Pro subscription |
+| `pro-cancel` | `{}` | `{current_period_end}` |
+| `start-pool-search` | `{query}` | `{vendors_on_poolr[], suggestion: 'connect_pool'\|null}` (Claude-assisted) |
+| `invoice-pdf` | `{charge_id}` | `{signed_url}` |
+
+## Vendor portal
+
+| RPC | Params | Returns |
+| --- | --- | --- |
+| `vendor_apply` | `p_business_name`, `p_country_code`, `p_company_number`, `p_website`, `p_category_id`, `p_answers jsonb` | `{vendor_id, stage}` (caller becomes owner) |
+| `update_application` | `p_vendor_id`, `p_answers jsonb`, `p_document_paths text[]` | `{stage}` |
+| `submit_application` | `p_vendor_id` | `{stage}`; triggers `vetting-precheck` |
+| `update_vendor_profile` | `p_vendor_id`, `p_trading_name?`, `p_about?`, `p_logo_path?`, `p_website?` | `{vendor}` |
+| `invite_vendor_teammate` | `p_vendor_id`, `p_email`, `p_role` | `{invite_id}` |
+| `save_product` | `p_vendor_id`, `p_product jsonb` (all product fields; include `id` to update a draft), `p_tiers jsonb` (`[{seats, price_minor}]`), `p_regions text[]` | `{product_id, status: 'draft'}`; checks tiers only go down, max 5 seats |
+| `submit_product` | `p_product_id` | `{status: 'in_review'}` |
+| `pause_product` / `resume_product` | `p_product_id` | `{status}` (pausing stops new pools; live pools continue) |
+| `price_calculator` | `p_vendor_id`, `p_normal_price_minor`, `p_tiers jsonb` | `{rows: [{seats, member_price_minor, you_get_minor, poolr_fee_minor, saving_pct}]}` (read-only) |
+| `confirm_setup` | `p_seat_id` | `{ok}` (vendor says this business is set up) |
+| `vendor_post_comment` | `p_pool_id`, `p_body`, `p_parent_id?` | `{comment}` (badged as vendor; answering a question sets `answered_at`) |
+| `pin_comment` | `p_comment_id`, `p_pinned bool` | `{ok}` |
+| `respond_dispute` | `p_dispute_id`, `p_body`, `p_offer_fix?` | `{status: 'vendor_replied'}` |
+| `request_member_removal` | `p_seat_id`, `p_reason` | `{dispute_id}` (only route to remove a member) |
+| `reply_inspection` | `p_inspection_id`, `p_reply` | `{ok}` |
+
+| Edge function | Body | Returns |
+| --- | --- | --- |
+| `stripe-connect-onboarding` | `{vendor_id}` | `{url}` (Stripe-hosted onboarding, ID + selfie before first payout) |
+| `companies-house-lookup` | `{company_number}` | `{name, status, incorporated_on, address}` |
+
+Vendor reads: `vendor_dashboard_v` (sales this month, active seats, renewals, payouts due, open disputes, grade, score, strikes, reserve balance), `vendor_sales_v`, `payouts`, `vetting_status_v`, own `products`, `pools`, `pool_comments`, `disputes`, `inspections`.
+
+## Admin portal
+
+All admin RPCs check `staff.role`. Every call is audited.
+
+| RPC | Role | Params | Returns |
+| --- | --- | --- | --- |
+| `vetting_advance` | admin | `p_vendor_id`, `p_to_stage`, `p_note?` | `{stage}` |
+| `vetting_decide` | admin | `p_vendor_id`, `p_approve bool`, `p_note` | `{status}` |
+| `review_product` | admin | `p_product_id`, `p_approve bool`, `p_note?` | `{status}` |
+| `set_category_slots` | admin | `p_category_id`, `p_country_code`, `p_max_vendors`, `p_waitlist_open` | `{ok}` |
+| `decide_dispute` | admin | `p_dispute_id`, `p_outcome`, `p_fix`, `p_refund_minor`, `p_give_strike bool`, `p_note` | `{dispute}`; moves refunds, strikes, seat changes |
+| `schedule_inspection` | inspector | `p_vendor_id`, `p_quarter` | `{inspection_id}`; triggers `inspection-draft` |
+| `save_inspection` | inspector | `p_inspection_id`, `p_area_scores jsonb`, `p_report_md` | `{score, grade}` |
+| `send_inspection_to_vendor` | inspector | `p_inspection_id` | `{vendor_reply_due}` |
+| `sign_off_inspection` | admin | `p_inspection_id` | `{published_at, grade}`; sets vendor grade and fee |
+| `moderate_post` | admin | `p_post_id`, `p_action` (publish/reject/ask), `p_note?` | `{status}` |
+| `publish_resource_post` | admin | `p_post jsonb` | `{post_id}` |
+| `request_rule_change` | admin | `p_changes jsonb`, `p_reason` | `{request_id}` |
+| `decide_rule_change` | admin (not the requester) | `p_request_id`, `p_approve bool` | `{status}` |
+| `set_staff` | admin | `p_user_id`, `p_role`, `p_active` | `{ok}` |
+| `freeze_member` / `unfreeze_member` | admin | `p_user_id`, `p_reason` | `{ok}` |
+| `hold_payout` / `release_payout` | finance | `p_payout_id`, `p_reason` | `{status}` |
+
+| Edge function | Body | Returns |
+| --- | --- | --- |
+| `vetting-precheck` | `{vendor_id}` | `{findings[], risk, summary}` (Claude; stored in `vetting_applications.ai_precheck`) |
+| `inspection-draft` | `{inspection_id}` | `{area_scores, report_md}` (Claude draft from delivery, renewals, disputes, feedback) |
+| `dispute-ai` | `{dispute_id}` | `{summary, recommendation, reasons}` (staff-only event) |
+
+Admin reads: `admin_overview_v`, `risk_queue_v`, `demand_v` (searches, waitlists, connect-pool demand per vendor), `disputes`, `inspections`, `vendors`, `audit_log_v`, `rules`, `rule_change_requests`.
+
+## Realtime channels
+
+| Channel | Source | Who |
+| --- | --- | --- |
+| `pool:{pool_id}` | `pools`, `pool_seats`, `pool_comments` changes for that pool | pool members, vendor |
+| `connect:{id}` | `connect_pool_comments` | connect pool members |
+| `inbox:{user_id}` | `notifications` inserts | self |
+| `dispute:{id}` | `dispute_events` | dispute parties, staff |
+
+Realtime respects RLS, so subscribe with `postgres_changes` filtered by the id.
+
+## Scheduled jobs (no app calls)
+
+| Job | When | Does |
+| --- | --- | --- |
+| `charge-runner` | every minute | bills due `charges`, retries failed ones (3 over 7 days), then removes + freezes |
+| `billing-cycle` | hourly | creates next-period charges for live pools, applies the price for the new pool size |
+| `leavers` | hourly | ends notice periods, applies leaver month, guarantee months, tier step-down |
+| `pool-merge` | hourly | merges pools of the same product when combined ≤ 5 and price goes down |
+| `one-off-close` | daily | closes one-off pools that did not start in time, releases pledges |
+| `payout-runner` | daily (pays on payout day / every 2 days at Outstanding) | releases held money after delivery + holds, transfers to vendors, takes reserve share |
+| `disputes-clock` | hourly | reminders, auto-escalation, overdue flags |
+| `strikes-expire` | daily | expires strikes after clean months, ends penalty windows |
+| `standing` | daily | updates member standing |
+| `notify-dispatch` | every minute | sends queued push and email |
+
+## Error codes
+
+| Code | Meaning |
+| --- | --- |
+| `NOT_SIGNED_IN` | No session |
+| `NOT_ALLOWED` | Caller lacks the role for this business, vendor or staff action |
+| `NOT_FOUND` | Row missing or not visible |
+| `INVALID_INPUT` | A parameter failed validation (hint says which) |
+| `TERMS_NOT_ACCEPTED` | `p_accept_terms` was false |
+| `NO_PAYMENT_METHOD` | Card missing or not this business's |
+| `POOL_FULL` | Pool reached max seats |
+| `ALREADY_IN_POOL` | Business already has a seat in a forming/live pool of this product |
+| `POOL_LIMIT_REACHED` | Free 5 / Pro 15 pools reached |
+| `PRODUCT_NOT_LIVE` | Product paused, retired or not approved |
+| `NOT_IN_REGION` | Product not offered in the business's country or radius |
+| `SPEND_LIMIT` | Teammate's monthly limit would be exceeded |
+| `ACCOUNT_FROZEN` | Missed payments or admin freeze |
+| `WRONG_STATE` | Action not possible in the current status (e.g. cancel an active seat) |
+| `COMMITTED` | Fixed-term seat cannot give notice before `committed_until` |
+| `PRO_REQUIRED` | Pro-only action |
+| `HAS_ACTIVE_SEATS` | Account deletion while seats are active |
+| `CARD_IN_USE` | Card linked to an active seat |
+| `VENDOR_NOT_APPROVED` | Vendor action before approval |
+| `TIERS_INVALID` | Tiers not decreasing, outside 2-5, or above normal price |
+| `SECOND_ADMIN_REQUIRED` | Rule change decided by the requester |
+| `RATE_LIMITED` | Too many calls |
