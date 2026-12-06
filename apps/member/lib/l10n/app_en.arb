@@ -2739,5 +2739,9 @@
   "inboxDisputeDecidedTitle": "Your case has been decided",
   "inboxDisputeDecidedDetail": "Open your case to see the decision",
   "inboxDisputeSettledTitle": "Your case is settled",
-  "inboxDisputeSettledDetail": "Open your case to see the details"
+  "inboxDisputeSettledDetail": "Open your case to see the details",
+  "proStartFailed": "Couldn't start Pro. Try again.",
+  "proStarted": "You're on Pro.",
+  "proStartPending": "Payment received. Pro will switch on in a moment.",
+  "reportProblemProofRefused": "Attach photos or PDFs up to 10 MB."
 }

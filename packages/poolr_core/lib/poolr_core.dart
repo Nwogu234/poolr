@@ -42,6 +42,7 @@ export 'src/models/pool.dart';
 export 'src/models/pool_outlook.dart';
 export 'src/models/pool_preview.dart';
 export 'src/models/privacy.dart';
+export 'src/models/pro.dart';
 export 'src/models/report_problem.dart';
 export 'src/models/resources.dart';
 export 'src/models/standing.dart';

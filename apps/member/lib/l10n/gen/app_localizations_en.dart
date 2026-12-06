@@ -2962,4 +2962,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inboxDisputeSettledDetail => 'Open your case to see the details';
+
+  @override
+  String get proStartFailed => 'Couldn\'t start Pro. Try again.';
+
+  @override
+  String get proStarted => 'You\'re on Pro.';
+
+  @override
+  String get proStartPending => 'Payment received. Pro will switch on in a moment.';
+
+  @override
+  String get reportProblemProofRefused => 'Attach photos or PDFs up to 10 MB.';
 }

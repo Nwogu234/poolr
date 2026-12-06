@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:poolr_core/poolr_core.dart';
 import 'package:poolr_supabase/poolr_supabase.dart';
 
-/// Poolr Pro on Supabase: `profiles.is_pro` for the signed-in person, and
-/// the `pro-checkout` / `pro-cancel` edge functions.
+import 'pro_mapper.dart';
+
+/// Poolr Pro on Supabase: `profiles.is_pro`, `pro_status` and
+/// `pro_renews_at` for the signed-in person, and the `pro-checkout` /
+/// `pro-cancel` edge functions (Backend PR 64).
 class SupabaseProRepository implements ProRepository {
   SupabaseProRepository(this._api, {required this._userId});
 
@@ -12,17 +15,16 @@ class SupabaseProRepository implements ProRepository {
   final String Function() _userId;
   final _changed = StreamController<void>.broadcast();
 
-  /// CONTRACT GAP: `profiles` has `is_pro` only (no `pro_status` or
-  /// `pro_renews_at` yet) and isn't on realtime, so this reads once and again
-  /// after [refresh], [checkout] and [cancel].
+  /// `profiles` isn't on realtime, so this reads once and again after
+  /// [refresh] and [cancel].
   @override
   Stream<bool> watchIsPro() {
     late final StreamController<bool> out;
     StreamSubscription<void>? changes;
     Future<void> load() async {
       try {
-        final isPro = await _read();
-        if (!out.isClosed) out.add(isPro);
+        final s = await status();
+        if (!out.isClosed) out.add(s.isPro);
       } on Object catch (e, s) {
         if (!out.isClosed) out.addError(e, s);
       }
@@ -41,30 +43,38 @@ class SupabaseProRepository implements ProRepository {
     return out.stream;
   }
 
-  Future<bool> _read() async {
-    final rows = await _api.select('profiles', columns: const ['is_pro'], eq: {'id': _userId()}, limit: 1);
-    return rows.isNotEmpty && rows.first['is_pro'] == true;
+  @override
+  Future<ProStatus> status() async {
+    final rows = await _api.select('profiles', columns: proProfileColumns, eq: {'id': _userId()}, limit: 1);
+    return proStatusFromRow(rows.isEmpty ? null : rows.first);
   }
 
   /// Re-reads Pro status for every watcher (e.g. after Stripe's webhook
   /// has had time to mark the subscription paid).
+  @override
   void refresh() => _changed.add(null);
 
-  /// `pro-checkout`: the client secret for Stripe's PaymentSheet. Pro turns
-  /// on when Stripe's webhook confirms payment, not when this returns, so
-  /// call [refresh] after the sheet completes.
-  Future<String> checkout() async {
-    final json = await _api.invoke<Map<String, Object?>>('pro-checkout');
-    return json['client_secret']! as String;
+  /// `pro-checkout` with `{}`: client secret, ephemeral key and customer for
+  /// Stripe's PaymentSheet. Pro turns on when Stripe's webhook confirms the
+  /// payment, not when this returns: poll [status] after the sheet.
+  @override
+  Future<ProCheckout> checkout() async {
+    try {
+      return proCheckoutFromJson(await _api.invoke<Object?>('pro-checkout'));
+    } on Object catch (e, st) {
+      Error.throwWithStackTrace(mapProError(e), st);
+    }
   }
 
-  /// `pro-cancel`: Pro stays on until the returned end of the paid period.
+  /// `pro-cancel` with `{}`: Pro stays on until the returned `pro_renews_at`.
+  @override
   Future<DateTime?> cancel() async {
-    final json = await _api.invoke<Map<String, Object?>>('pro-cancel');
-    refresh();
-    return switch (json['current_period_end']) {
-      final String at => DateTime.tryParse(at)?.toUtc(),
-      _ => null,
-    };
+    try {
+      final ends = proCancelFromJson(await _api.invoke<Object?>('pro-cancel'));
+      refresh();
+      return ends;
+    } on Object catch (e, st) {
+      Error.throwWithStackTrace(mapProError(e), st);
+    }
   }
 }

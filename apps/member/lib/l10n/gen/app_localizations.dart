@@ -4797,6 +4797,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open your case to see the details'**
   String get inboxDisputeSettledDetail;
+
+  /// No description provided for @proStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start Pro. Try again.'**
+  String get proStartFailed;
+
+  /// No description provided for @proStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on Pro.'**
+  String get proStarted;
+
+  /// No description provided for @proStartPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment received. Pro will switch on in a moment.'**
+  String get proStartPending;
+
+  /// No description provided for @reportProblemProofRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach photos or PDFs up to 10 MB.'**
+  String get reportProblemProofRefused;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
