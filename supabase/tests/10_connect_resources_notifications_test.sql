@@ -67,8 +67,8 @@ select is(public.connect_pool(pg_temp.id('cp')) -> 'comments' -> 0 ->> 'body', '
 select pg_temp.as_user(1);
 select public.invite_vendor_to_poolr(pg_temp.id('cp'), pg_temp.b(1), 'sales@acme.example');
 select pg_temp.as_user(3);
-select is(public.invite_vendor_to_poolr(pg_temp.id('cp'), pg_temp.b(3), 'other@acme.example') ->> 'email_sent', 'false',
-  'only the first ask with an email sends one');
+select is(public.invite_vendor_to_poolr(pg_temp.id('cp'), pg_temp.b(3), 'other@acme.example') -> 'email_sent', null,
+  'the result never says whether an email went out');
 select is((public.connect_pool(pg_temp.id('cp')) ->> 'invite_asks')::int, 2, 'each member''s ask is counted');
 select throws_ok($$ select public.invite_vendor_to_poolr(pg_temp.id('cp'), pg_temp.b(4)) $$, 'P0001', 'NOT_ALLOWED',
   'only members can ask');
@@ -86,9 +86,9 @@ insert into public.connect_pool_members values ('00000000-0000-0000-0000-0000000
   '00000000-0000-0000-0000-000000000104');
 set local role authenticated;
 select pg_temp.as_user(4);
-select is(public.invite_vendor_to_poolr('00000000-0000-0000-0000-00000000c002', pg_temp.b(4), 'SALES@acme.example') ->> 'email_sent', 'false',
-  'one invite per address per 30 days across pools');
+select public.invite_vendor_to_poolr('00000000-0000-0000-0000-00000000c002', pg_temp.b(4), 'SALES@acme.example');
 reset role;
+select is((select count(*) from private.outbox where kind = 'connect.vendor_invite'), 1::bigint, 'one invite per address per 30 days across pools');
 insert into ids select 'unsub', null, unsubscribe_token from private.invite_recipients where email = 'sales@acme.example';
 grant select on ids to anon;
 set local role anon;
@@ -97,9 +97,9 @@ reset role;
 update private.invite_recipients set last_sent_at = now() - interval '40 days';
 set local role authenticated;
 select pg_temp.as_user(4);
-select is(public.invite_vendor_to_poolr('00000000-0000-0000-0000-00000000c002', pg_temp.b(4), 'sales@acme.example') ->> 'email_sent', 'false',
-  'an unsubscribed address gets nothing');
+select public.invite_vendor_to_poolr('00000000-0000-0000-0000-00000000c002', pg_temp.b(4), 'sales@acme.example');
 reset role;
+select is((select count(*) from private.outbox where kind = 'connect.vendor_invite'), 1::bigint, 'an unsubscribed address gets nothing');
 
 -- The vendor is approved: the Connect pool links to it and members are told.
 update public.vendors set status = 'approved', approved_at = now() where id = '00000000-0000-0000-0000-00000000a001';

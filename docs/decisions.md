@@ -63,3 +63,8 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 - Sponsored posts: always labelled, at most 1 in 6 cards (`resources.sponsored_every`) and only in "For you". Charging vendors for sponsored posts is not built: to add / to go over.
 - "Your community" card counts businesses in the same town and sector, and savings against the normal price this calendar year. Group totals stay hidden until 5 businesses in the group pool, so no one's spending can be worked out.
 - Notifications: money and security messages can't be turned off. Push is on for everything by default; email is on except for pool chatter (comments and similar).
+
+## Emails (backend choices to check)
+
+- Business names can't contain a web or email address (mail apps turn them into links). A Connect pool's vendor name may be a bare domain such as "monday.com", since many software vendors are named that way; emails show it as "monday[.]com" so it is never a live link.
+- An address gets at most 3 pool invite emails a week, plus one vendor invite per 30 days; every invite email has "Don't email me again".
