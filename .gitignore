@@ -28,3 +28,7 @@ node_modules/
 **/pubspec_overrides.yaml
 **/test/**/failures/
 **/coverage/
+
+# Python
+__pycache__/
+*.pyc
