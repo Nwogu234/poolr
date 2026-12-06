@@ -146,56 +146,123 @@ class RuleLogRow {
   final String? summary;
 }
 
-/// A row of the `rule_change_requests` table.
-class RuleChangeRequestRow {
-  const RuleChangeRequestRow({
-    required this.id,
-    required this.requestedBy,
-    required this.changes,
-    required this.reason,
-    required this.status,
-    required this.decidedBy,
-    required this.createdAt,
-    this.requestedByName,
+/// What a pending request asks for (`rule_change_requests_pending.kind`).
+enum RuleChangeKind {
+  rules,
+  staffRole,
+
+  /// A kind this version of the portal doesn't know: shown, never decided.
+  unknown;
+
+  static RuleChangeKind fromApi(String? s) => switch (s) {
+    'rules' => rules,
+    'staff_role' => staffRole,
+    _ => unknown,
+  };
+}
+
+/// One setting in a pending `rules` request.
+class PendingRuleSetting {
+  const PendingRuleSetting({
+    required this.key,
+    required this.countryCode,
+    required this.value,
+    required this.label,
+    required this.oldValue,
   });
 
-  factory RuleChangeRequestRow.fromJson(Map<String, Object?> j) => RuleChangeRequestRow(
-    id: j['id']! as String,
-    requestedBy: j['requested_by']! as String,
-    changes: switch (j['changes']) {
-      final Map<Object?, Object?> m => m.cast<String, Object?>(),
-      // The backend's shape: [{key, country_code, value}].
-      final List<Object?> l => {
-        for (final c in l.whereType<Map<Object?, Object?>>())
-          if (c['key'] case final String k) k: c['value'],
-      },
-      _ => const <String, Object?>{},
-    },
-    reason: j['reason'] as String?,
-    status: j['status']! as String,
-    decidedBy: j['decided_by'] as String?,
-    createdAt: j['created_at'] == null ? null : DateTime.parse(j['created_at']! as String),
-    requestedByName: j['requested_by_name'] as String?,
+  factory PendingRuleSetting.fromJson(Map<String, Object?> j) => PendingRuleSetting(
+    key: j['key'] as String? ?? '',
+    countryCode: j['country_code'] as String?,
+    value: j['value'],
+    label: j['label'] as String?,
+    oldValue: j['old_value'],
   );
 
-  /// Contract gap: `id` and `created_at` aren't listed in data-model.md
-  /// (the table has them).
-  final String id;
+  final String key;
 
-  /// Staff user id.
+  /// null = all countries.
+  final String? countryCode;
+  final Object? value;
+
+  /// The server's name for the setting.
+  final String? label;
+  final Object? oldValue;
+}
+
+/// A row of `rule_change_requests_pending()`: a rules change or a staff role
+/// grant waiting for a second admin.
+class PendingRuleChange {
+  const PendingRuleChange({
+    required this.requestId,
+    required this.kind,
+    required this.isMine,
+    required this.requestedBy,
+    this.reason,
+    this.createdAt,
+    this.settings = const [],
+    this.role,
+    this.requestedDisplayName,
+    this.targetEmail,
+    this.targetCurrentRole,
+    this.targetCurrentlyActive,
+  });
+
+  factory PendingRuleChange.fromJson(Map<String, Object?> j) {
+    final kind = RuleChangeKind.fromApi(j['kind'] as String?);
+    final changes = j['changes'];
+    final staff = kind == RuleChangeKind.staffRole && changes is Map
+        ? changes.cast<String, Object?>()
+        : const <String, Object?>{};
+    final target = switch (j['target']) {
+      final Map<Object?, Object?> m => m.cast<String, Object?>(),
+      _ => const <String, Object?>{},
+    };
+    return PendingRuleChange(
+      requestId: j['request_id']! as String,
+      kind: kind,
+      isMine: j['is_mine'] == true,
+      requestedBy: j['requested_by'] as String? ?? 'Another admin',
+      reason: j['reason'] as String?,
+      createdAt: DateTime.tryParse(j['created_at'] as String? ?? ''),
+      settings: kind == RuleChangeKind.rules && changes is List
+          ? [for (final c in changes.whereType<Map<Object?, Object?>>()) PendingRuleSetting.fromJson(c.cast())]
+          : const [],
+      role: staff['role'] as String?,
+      requestedDisplayName: staff['requested_display_name'] as String?,
+      targetEmail: target['email'] as String?,
+      targetCurrentRole: target['current_role'] as String?,
+      targetCurrentlyActive: target['currently_active'] as bool?,
+    );
+  }
+
+  final String requestId;
+  final RuleChangeKind kind;
+
+  /// The signed-in admin asked for it (server-side check): they can't
+  /// decide it.
+  final bool isMine;
+
+  /// Who asked, as the server names them.
   final String requestedBy;
-
-  /// `{key: new value}`.
-  final Map<String, Object?> changes;
   final String? reason;
-
-  /// 'pending' | 'approved' | 'rejected'.
-  final String status;
-  final String? decidedBy;
   final DateTime? createdAt;
 
-  /// FIXTURE-ONLY (contract gap): the table holds the requester's id only.
-  final String? requestedByName;
+  /// `rules` requests: each setting with its old and new value.
+  final List<PendingRuleSetting> settings;
+
+  /// `staff_role` requests: the role asked for.
+  final String? role;
+
+  /// `staff_role` requests: the name the requester typed. Not checked by
+  /// anyone; never shown as verified.
+  final String? requestedDisplayName;
+
+  /// `staff_role` requests: the account's email, from the server. This is
+  /// who the role goes to.
+  final String? targetEmail;
+  final String? targetCurrentRole;
+  final bool? targetCurrentlyActive;
 }
 
 // ---------------------------------------------------------------------------
@@ -253,7 +320,7 @@ class CountryRule {
 }
 
 /// A line of the change log: an applied change (`rule_change_log`) or a
-/// request still waiting for a second admin (`rule_change_requests`).
+/// request still waiting for a second admin (`rule_change_requests_pending`).
 class RuleChangeEntry {
   const RuleChangeEntry({
     required this.date,
@@ -262,6 +329,7 @@ class RuleChangeEntry {
     this.approvedBy,
     this.requestId,
     this.mine = false,
+    this.kind = RuleChangeKind.rules,
   });
 
   /// "3 Dec".
@@ -280,9 +348,20 @@ class RuleChangeEntry {
   /// Requested by the signed-in admin: they can't decide it themselves.
   final bool mine;
 
+  /// What the pending request asks for. Unknown kinds are shown but never
+  /// decided here.
+  final RuleChangeKind kind;
+
   bool get pending => approvedBy == null;
 
-  String get line => '$date · $what · $by, ${pending ? 'waiting for a second admin' : 'approved by $approvedBy'}';
+  /// Approve / Reject are offered: another admin's request of a kind this
+  /// portal knows. The server checks again.
+  bool get decidable => pending && requestId != null && !mine && kind != RuleChangeKind.unknown;
+
+  String get line => switch (kind) {
+    RuleChangeKind.staffRole when pending => '$date · $what, asked by $by · waiting for a second admin',
+    _ => '$date · $what · $by, ${pending ? 'waiting for a second admin' : 'approved by $approvedBy'}',
+  };
 }
 
 /// Everything on board A7.
@@ -429,6 +508,12 @@ String shortDate(DateTime d) {
   return '${l.day} ${_months[l.month - 1]}';
 }
 
+/// "Finance" for 'finance'.
+String _roleLabel(String? role) => switch (role) {
+  null || '' => 'unknown',
+  final r => '${r[0].toUpperCase()}${r.substring(1).replaceAll('_', ' ')}',
+};
+
 bool _sameCountry(String? rowCode, AdminCountry country) =>
     rowCode != null && displayCountryCode(rowCode) == displayCountryCode(country.code);
 
@@ -438,9 +523,7 @@ RulesData buildRulesData({
   required List<RuleRow> rules,
   required List<CountryRow> countries,
   required List<RuleLogRow> log,
-  required List<RuleChangeRequestRow> pending,
-  required String staffId,
-  String staffName = '',
+  required List<PendingRuleChange> pending,
   AdminCountry? country,
   MoneyFormat money = const MoneyFormat(),
   int fallbackSecondApprover = 50000,
@@ -465,19 +548,41 @@ RulesData buildRulesData({
     return parts.length > 1 ? '$name (${displayCountryCode(parts[1])})' : name;
   }
 
+  String showFor(PendingRuleSetting c, Object? value) => formatRuleValue(
+    c.key,
+    value,
+    money: money,
+    currency: c.countryCode == null
+        ? currency
+        : AdminCountry.values.where((a) => _sameCountry(c.countryCode, a)).firstOrNull?.currency ?? currency,
+  );
+
+  String pendingWhat(PendingRuleChange p) => switch (p.kind) {
+    RuleChangeKind.rules when p.settings.isNotEmpty => [
+      for (final c in p.settings)
+        '${c.label ?? RuleKeys.labels[c.key] ?? c.key}'
+            '${c.countryCode == null ? '' : ' (${displayCountryCode(c.countryCode!)})'} '
+            '${showFor(c, c.oldValue)} → ${showFor(c, c.value)}',
+    ].join(', '),
+    RuleChangeKind.rules => p.reason ?? 'Rule change',
+    // The typed name is the requester's words, not a checked fact: the
+    // account's email from the server is the identity.
+    RuleChangeKind.staffRole =>
+      'Give ${p.targetEmail ?? 'an unknown account'} the ${_roleLabel(p.role)} role'
+          '${p.requestedDisplayName == null || p.requestedDisplayName!.isEmpty ? '' : ' (name given: ${p.requestedDisplayName})'}',
+    RuleChangeKind.unknown => 'Needs review in a newer version of the portal',
+  };
+
   final entries = <RuleChangeEntry>[
     for (final p in [...pending]..sort((a, b) => (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0))))
-      if (p.status == 'pending')
-        RuleChangeEntry(
-          date: p.createdAt == null ? '' : shortDate(p.createdAt!),
-          what:
-              p.reason ??
-              [for (final e in p.changes.entries) '${label(e.key)} → ${show(e.key.split(':').first, e.value)}']
-                  .join(', '),
-          by: p.requestedByName ?? (p.requestedBy == staffId ? staffName : 'Another admin'),
-          requestId: p.id,
-          mine: p.requestedBy == staffId,
-        ),
+      RuleChangeEntry(
+        date: p.createdAt == null ? '' : shortDate(p.createdAt!),
+        what: pendingWhat(p),
+        by: p.requestedBy,
+        requestId: p.requestId,
+        mine: p.isMine,
+        kind: p.kind,
+      ),
     for (final l in [...log]..sort((a, b) => b.at.compareTo(a.at)))
       RuleChangeEntry(
         date: shortDate(l.at),
@@ -588,12 +693,10 @@ class RulesRepository {
   Future<List<RuleLogRow>> changeLog({int limit = 50}) async =>
       (await api.rpc('rule_change_log', {'p_limit': limit})).asMapList.map(RuleLogRow.fromJson).toList();
 
-  /// Table read of `rule_change_requests` still waiting for a decision.
-  Future<List<RuleChangeRequestRow>> pendingRequests() async => (await api.rpc('table:rule_change_requests', {
-    'status': 'pending',
-    // Staff role requests share this table; they get their own card later.
-    'kind': 'rules',
-  })).asMapList.map(RuleChangeRequestRow.fromJson).toList();
+  /// `rule_change_requests_pending()`: rules changes and staff role grants
+  /// waiting for a second admin.
+  Future<List<PendingRuleChange>> pendingRequests() async =>
+      (await api.rpc('rule_change_requests_pending')).asMapList.map(PendingRuleChange.fromJson).toList();
 
   /// Sends edits to a second admin. Returns the request id.
   /// `p_changes` is `[{key, country_code, value}]` (country_code null = all
@@ -618,13 +721,12 @@ class RulesRepository {
 
 final rulesRepositoryProvider = Provider<RulesRepository>((ref) => RulesRepository(ref.watch(adminApiProvider)));
 
-/// Board A7, from `rules`, `countries`, `rule_change_log` and pending
-/// `rule_change_requests`, for the country picked in the side navigation.
+/// Board A7, from `rules`, `countries`, `rule_change_log` and
+/// `rule_change_requests_pending`, for the country picked in the side navigation.
 final rulesProvider = FutureProvider<RulesData>((ref) async {
   ref.watch(signedInIdProvider);
   final repo = ref.watch(rulesRepositoryProvider);
   final country = ref.watch(countryFilterProvider);
-  final staff = ref.watch(staffUserProvider);
   final money = ref.watch(moneyFormatProvider);
   final fallback = ref.watch(secondApproverLimitProvider);
   final (rules, countries, log, pending) = await (
@@ -638,15 +740,13 @@ final rulesProvider = FutureProvider<RulesData>((ref) async {
     countries: countries,
     log: log,
     pending: pending,
-    staffId: staff.id,
-    staffName: staff.name,
     country: country,
     money: money,
     fallbackSecondApprover: fallback,
   );
 });
 
-/// Requests sent from this page that the `rule_change_requests` read
+/// Requests sent from this page that the `rule_change_requests_pending` read
 /// doesn't show yet, newest first.
 final pendingRuleChangesProvider = NotifierProvider<PendingRuleChanges, List<RuleChangeEntry>>(PendingRuleChanges.new);
 
