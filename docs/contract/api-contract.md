@@ -217,8 +217,13 @@ All admin RPCs check `staff.role`. Every call is audited.
 | `resource_review_queue` | staff | `p_status?` (pending), `p_limit?` | posts with `ai_check {notes, suggestion}` and author name |
 | `review_resource_post` | staff | `p_post_id`, `p_action` (publish/question/reject), `p_note` (needed for question/reject) | `{status}`; the post's `ai_check` holds Claude's `{notes, suggestion}` |
 | `connect_demand` | staff | `p_country_code?` | `[{vendor_name, vendor_key, pools, businesses, invite_asks, website}]` (recruiting signal) |
-| `request_rule_change` | admin | `p_changes jsonb`, `p_reason` | `{request_id}` |
-| `decide_rule_change` | admin (not the requester) | `p_request_id`, `p_approve bool` | `{status}` |
+| `request_rule_change` | admin, fresh sign-in | `p_changes` = `[{key, country_code (null = all countries), value}]` (1-50), `p_reason` | `{request_id, status: 'pending'}` |
+| `decide_rule_change` | admin (not the requester: `SECOND_ADMIN_REQUIRED`), fresh sign-in | `p_request_id`, `p_approve bool` | `{status}` |
+| `rule_change_requests_pending` | admin | none | `[{request_id, kind: rules\|staff_role, reason, created_at, is_mine, requested_by, changes[{key, country_code, value, label, old_value}]}]` |
+| `approval_queue` (second approvals) | finance, admin | none | `[{request_id, kind: refund\|payout_release, amount_minor, currency, reason, created_at, is_mine, requested_by, vendor_name, payee, context{charge_id, source, case_number}\|{payout_id, scheduled_for, hold_reason}, vendor_team_ids[]}]` (approve with `decide_approval`) |
+| `vetting_review` (A2) | staff, not on that vendor's team | `p_vendor_id` | `{vendor{…}, stage, submitted_at, updated_at, decided_at, answers, documents, ai_precheck, staff_notes, requests[], waiting_on_vendor, test_login_saved, bank{name_matches, id_verified}}`; ask the vendor for more with `request_vetting_info` |
+| `risk_queue_counts` | staff | `p_country_code?` | `{all, disputes, vetting, inspections, mine}` |
+| `job_health` | admin | none | see Scheduled jobs |
 | `set_staff` | admin, fresh sign-in | `p_user_id`, `p_role`, `p_active`, `p_display_name?` | `{ok, status: 'applied'}` for lowering, switching off, inspector and names; `{ok, status: 'pending', request_id}` when granting or raising admin/finance (a different admin approves it with `decide_rule_change`); `WRONG_STATE` if no active admin would be left |
 | `freeze_member` / `unfreeze_member` | admin | `p_user_id`, `p_reason` | `{ok}` |
 | `hold_payout` / `release_payout` | finance | `p_payout_id`, `p_reason` | `{status, held, approval_needed}` (releases over £500 need a second person, C4) |
@@ -240,12 +245,12 @@ Staff sign in with password and email code, enforced on the server: (1) `signInW
 | `admin_categories` (A2/A5) | staff | `p_country_code?` | `[{id, name, country_code, max_vendors, waitlist_open, slots_used, waitlist, searches_30d, pledges_waiting}]` |
 | `unmet_demand` (A5) | staff | `p_country_code?`, `p_days?` (30) | `{searches: [{query, searches, people, last_at}] (no results), connect_leads}` |
 | `resources_stats` (A6) | staff | `p_country_code?` | `{posts_published, waiting, sponsored_revenue_minor: null}` |
-| `rule_change_log` (A7) | admin | `p_limit?` | `[{at, setting, old_value, new_value, requested_by, approved_by}]` |
+| `rule_change_log` (A7) | admin | `p_limit?` | `[{at, setting, country_code, label, old_value, new_value, requested_by, approved_by}]` |
 | `audit_log` | admin | `p_before?`, `p_entity?`, `p_limit?` | `[{id, at, action, entity, entity_id, detail, actor}]` |
 
 Members: `record_search(p_query, p_results, p_category_id?, p_country_code?)` after each search (feeds demand; quietly stops counting past 200 a day).
 
-`request_rule_change` validates every key exists, the value is the same kind as now and not negative; `decide_rule_change` applies it per country (`country_code` null = all) and logs old and new values. Also readable: `disputes`, `inspections`, `vendors`, `rules`, `rule_change_requests`.
+`request_rule_change` validates every key exists, the value is the same kind as now and not negative; `decide_rule_change` applies it per country (`country_code` null = all) and logs old and new values. Countries use ISO codes (`GB`, `US`). Dates are ISO 8601. Also readable: `disputes` (incl. `escalated_at`), `inspections`, `vendors`, `rules`, `rule_change_requests`.
 
 ## Realtime channels
 
