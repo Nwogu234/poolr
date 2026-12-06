@@ -2962,4 +2962,77 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inboxDisputeSettledDetail => 'Open your case to see the details';
+
+  @override
+  String feedbackTitle(String vendor) {
+    return 'How is $vendor going?';
+  }
+
+  @override
+  String feedbackIntro(String vendor) {
+    return 'Poolr uses your ratings in $vendor\'s quarterly inspection.';
+  }
+
+  @override
+  String get feedbackDelivery => 'Did what they promised';
+
+  @override
+  String get feedbackValue => 'Value for money';
+
+  @override
+  String get feedbackSupport => 'Help when you needed it';
+
+  @override
+  String feedbackRatingLabel(int n) {
+    return '$n out of 5';
+  }
+
+  @override
+  String get feedbackCommentLabel => 'Anything to add? (optional)';
+
+  @override
+  String feedbackShowToVendor(String vendor) {
+    return 'Show my comment to $vendor, with my business type and town';
+  }
+
+  @override
+  String get feedbackShowToVendorNote => 'Never your name. You can turn this off any time.';
+
+  @override
+  String get feedbackSend => 'Send feedback';
+
+  @override
+  String get feedbackSaveChanges => 'Save changes';
+
+  @override
+  String get feedbackSaved => 'Thanks, your feedback is saved.';
+
+  @override
+  String get feedbackNotSaved => 'Couldn\'t save your feedback. Try again.';
+
+  @override
+  String feedbackGiveOn(String vendor) {
+    return 'Give feedback on $vendor';
+  }
+
+  @override
+  String get proStartFailed => 'Couldn\'t start Pro. Try again.';
+
+  @override
+  String get proStarted => 'You\'re on Pro.';
+
+  @override
+  String get proStartPending => 'Payment received. Pro will switch on in a moment.';
+
+  @override
+  String get reportProblemProofRefused => 'Attach photos or PDFs up to 10 MB.';
+
+  @override
+  String get loadFailedMessage => 'We couldn\'t load your account. Check your connection.';
+
+  @override
+  String get loadFailedTryAgain => 'Try again';
+
+  @override
+  String get notSetUpMessage => 'This build isn\'t set up. Please update the app.';
 }

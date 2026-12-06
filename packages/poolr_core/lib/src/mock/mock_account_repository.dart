@@ -61,14 +61,14 @@ class MockAccountRepository implements AccountRepository {
 
   @override
   Future<AppUser> signInWithApple() async {
-    const u = AppUser(id: 'u_apple', email: 'sam@harlowphysio.co.uk');
+    const u = AppUser(id: 'u_apple', email: 'sam@example.com');
     _set(u);
     return u;
   }
 
   @override
   Future<AppUser> signInWithGoogle() async {
-    const u = AppUser(id: 'u_google', email: 'sam@harlowphysio.co.uk');
+    const u = AppUser(id: 'u_google', email: 'sam@example.com');
     _set(u);
     return u;
   }

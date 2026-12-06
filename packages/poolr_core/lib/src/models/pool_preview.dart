@@ -27,8 +27,8 @@ class PoolPreview {
   /// Full name, only when the visitor is signed in.
   final String? inviterName;
 
-  /// First name, shown on the invite page even when signed out (CLEMENCE,
-  /// 6 Dec: "Aisha from Bright Dental Ltd", on this page only).
+  /// First name, shown on the invite page even when signed out (owner
+  /// decision, 6 Dec: "Aisha from Bright Dental Ltd", on this page only).
   final String? inviterFirstName;
   final String inviterInitials;
   final String inviterBusiness;

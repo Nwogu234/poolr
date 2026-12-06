@@ -324,11 +324,11 @@ void main() {
   group('askToInvite', () {
     test('invite_vendor_to_poolr with every param; {ok, asks} is not surfaced', () async {
       api.onRpc('invite_vendor_to_poolr', (_) => {'ok': true, 'asks': 2});
-      await repo.askToInvite(_poolId, email: ' hello@tallyroll.com ');
+      await repo.askToInvite(_poolId, email: ' hello@example.com ');
       expect(callsTo('invite_vendor_to_poolr').single.$3, {
         'p_connect_pool_id': _poolId,
         'p_business_id': 'b_bright',
-        'p_email': 'hello@tallyroll.com',
+        'p_email': 'hello@example.com',
       });
     });
 
@@ -342,40 +342,46 @@ void main() {
       test('$code maps to VendorInviteException', () async {
         api.failRpc('invite_vendor_to_poolr', code);
         await expectLater(
-          repo.askToInvite(_poolId, email: 'x@y.com'),
+          repo.askToInvite(_poolId, email: 'x@example.com'),
           throwsA(isA<VendorInviteException>().having((e) => e.code, 'code', code)),
         );
       });
     }
   });
 
-  group('SupabaseProRepository', () {
+  group('SupabaseProRepository (Backend PR 64)', () {
     late SupabaseProRepository pro;
 
     setUp(() {
       pro = SupabaseProRepository(api, userId: () => 'u_aisha');
     });
 
-    test('watchIsPro reads profiles.is_pro for the signed-in person by named column', () async {
+    test('watchIsPro reads profiles for the signed-in person by named columns', () async {
       api.table('profiles', [
-        {'id': 'u_aisha', 'is_pro': true, 'full_name': 'Aisha Okafor'},
-        {'id': 'u_other', 'is_pro': false},
+        {
+          'id': 'u_aisha',
+          'is_pro': true,
+          'pro_status': 'active',
+          'pro_renews_at': '2027-01-06T09:00:00Z',
+          'full_name': 'Aisha Okafor',
+        },
+        {'id': 'u_other', 'is_pro': false, 'pro_status': 'none'},
       ]);
       expect(await pro.watchIsPro().first, isTrue);
       final read = callsTo('profiles').single.$3;
-      expect(read['columns'], ['is_pro']);
+      expect(read['columns'], ['is_pro', 'pro_status', 'pro_renews_at']);
       expect(read['id'], 'u_aisha');
     });
 
-    test('no profile row or is_pro false is not Pro; refresh re-reads', () async {
+    test('no profile row or pro_status none is not Pro; refresh re-reads', () async {
       api.table('profiles', [
-        {'id': 'u_aisha', 'is_pro': false},
+        {'id': 'u_aisha', 'is_pro': false, 'pro_status': 'none', 'pro_renews_at': null},
       ]);
       final seen = <bool>[];
       final sub = pro.watchIsPro().listen(seen.add);
       await pumpEventQueue();
       api.table('profiles', [
-        {'id': 'u_aisha', 'is_pro': true},
+        {'id': 'u_aisha', 'is_pro': true, 'pro_status': 'active', 'pro_renews_at': '2027-01-06T09:00:00Z'},
       ]);
       pro.refresh();
       await pumpEventQueue();
@@ -383,16 +389,84 @@ void main() {
       expect(seen, [false, true]);
     });
 
-    test('checkout calls pro-checkout with {} and returns client_secret', () async {
-      api.onInvoke('pro-checkout', (_) => {'client_secret': 'seti_secret_123'});
-      expect(await pro.checkout(), 'seti_secret_123');
+    test('status maps every pro_status and pro_renews_at', () async {
+      final cases = {
+        'none': ProState.none,
+        'active': ProState.active,
+        'cancelling': ProState.cancelling,
+        'past_due': ProState.pastDue,
+      };
+      for (final MapEntry(key: raw, value: state) in cases.entries) {
+        api.table('profiles', [
+          {
+            'id': 'u_aisha',
+            'is_pro': state != ProState.none,
+            'pro_status': raw,
+            'pro_renews_at': raw == 'none' ? null : '2027-01-06T09:00:00Z',
+          },
+        ]);
+        final s = await pro.status();
+        expect(s.state, state, reason: raw);
+        expect(s.isPro, state != ProState.none, reason: raw);
+        expect(s.renewsAt, raw == 'none' ? isNull : DateTime.utc(2027, 1, 6, 9), reason: raw);
+      }
+      api.table('profiles', const []);
+      expect(await pro.status(), ProStatus.none);
+    });
+
+    test('checkout calls pro-checkout with {} and maps client_secret, ephemeral_key, customer_id', () async {
+      api.onInvoke(
+        'pro-checkout',
+        (_) => {'client_secret': 'pi_fake_secret_fake', 'ephemeral_key': 'ek_fake', 'customer_id': 'cus_fake'},
+      );
+      final c = await pro.checkout();
+      expect(c.clientSecret, 'pi_fake_secret_fake');
+      expect(c.ephemeralKey, 'ek_fake');
+      expect(c.customerId, 'cus_fake');
+      expect(c.toString(), isNot(contains('secret')));
+      expect(callsTo('pro-checkout').single.$1, 'invoke');
       expect(callsTo('pro-checkout').single.$3, isEmpty);
     });
 
-    test('cancel calls pro-cancel with {} and returns current_period_end', () async {
-      api.onInvoke('pro-cancel', (_) => {'current_period_end': '2027-01-06T00:00:00Z'});
+    test('checkout with a missing field fails plainly', () async {
+      api.onInvoke('pro-checkout', (_) => {'client_secret': 'pi_fake_secret_fake'});
+      await expectLater(pro.checkout(), throwsFormatException);
+    });
+
+    test('checkout REAUTH_REQUIRED becomes ReauthRequiredException', () async {
+      api.onInvoke('pro-checkout', (_) => throw const PoolrRpcException(ReauthRequiredException.code));
+      await expectLater(pro.checkout(), throwsA(isA<ReauthRequiredException>()));
+    });
+
+    for (final code in [ProException.wrongState, ProException.rateLimited, ProException.accountFrozen]) {
+      test('checkout $code maps to ProException', () async {
+        api.onInvoke('pro-checkout', (_) => throw PoolrRpcException(code, hint: 'server text'));
+        await expectLater(pro.checkout(), throwsA(isA<ProException>().having((e) => e.code, 'code', code)));
+      });
+    }
+
+    test('cancel calls pro-cancel with {}, returns pro_renews_at and re-reads', () async {
+      api
+        ..table('profiles', [
+          {'id': 'u_aisha', 'is_pro': true, 'pro_status': 'cancelling', 'pro_renews_at': '2027-01-06T00:00:00Z'},
+        ])
+        ..onInvoke('pro-cancel', (_) => {'pro_renews_at': '2027-01-06T00:00:00Z'});
+      final seen = <bool>[];
+      final sub = pro.watchIsPro().listen(seen.add);
+      await pumpEventQueue();
       expect(await pro.cancel(), DateTime.utc(2027, 1, 6));
+      await pumpEventQueue();
+      await sub.cancel();
       expect(callsTo('pro-cancel').single.$3, isEmpty);
+      expect(seen, [true, true]);
+    });
+
+    test('cancel WRONG_STATE maps to ProException', () async {
+      api.onInvoke('pro-cancel', (_) => throw const PoolrRpcException(ProException.wrongState));
+      await expectLater(
+        pro.cancel(),
+        throwsA(isA<ProException>().having((e) => e.code, 'code', ProException.wrongState)),
+      );
     });
   });
 
@@ -408,7 +482,7 @@ void main() {
         connectRepositoryProvider.overrideWithValue(SupabaseConnectRepository(api, businessId: () => 'b_bright')),
       ],
     );
-    await tester.enterText(find.byType(TextField).last, 'www.tallyroll.com');
+    await tester.enterText(find.byType(TextField).last, 'www.tallyroll.example.com');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start a Connect pool').last);

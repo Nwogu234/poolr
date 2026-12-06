@@ -51,7 +51,7 @@ void main() {
     expect(find.text('12 October · price dropped to £24'), findsOneWidget);
     expect(find.text('£24.00'), findsNWidgets(3));
     await scrollTo(tester, find.text('GB 123 4567 89'));
-    expect(find.text('accounts@brightdental.co.uk'), findsOneWidget);
+    expect(find.text('accounts@example.com'), findsOneWidget);
     expect(find.text('Change'), findsNWidgets(2));
   });
 
@@ -81,13 +81,13 @@ void main() {
     await scrollTo(tester, find.text('GB 123 4567 89'));
     await tester.tap(find.text('Change').first);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField), 'finance@brightdental.co.uk');
+    await tester.enterText(find.byType(TextFormField), 'finance@example.com');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     await enterReauthCode(tester);
     // First call raised REAUTH_REQUIRED, withReauth confirmed and retried.
-    expect(repo.emailCalls, ['finance@brightdental.co.uk', 'finance@brightdental.co.uk']);
-    expect(find.text('finance@brightdental.co.uk'), findsOneWidget);
+    expect(repo.emailCalls, ['finance@example.com', 'finance@example.com']);
+    expect(find.text('finance@example.com'), findsOneWidget);
   });
 
   testWidgets('an invalid invoice email is not saved', (tester) async {
@@ -102,7 +102,7 @@ void main() {
     expect(repo.emailCalls, isEmpty);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    expect(find.text('accounts@brightdental.co.uk'), findsOneWidget);
+    expect(find.text('accounts@example.com'), findsOneWidget);
   });
 
   testWidgets('changing the VAT number', (tester) async {
