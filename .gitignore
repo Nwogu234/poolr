@@ -21,3 +21,14 @@ node_modules/
 .DS_Store
 # Local test database
 .pgdata/
+# Flutter / Dart (apps)
+**/.idea/
+*.iml
+**/.metadata
+**/pubspec_overrides.yaml
+**/test/**/failures/
+**/coverage/
+
+# Python
+__pycache__/
+*.pyc

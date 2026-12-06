@@ -1,0 +1,170 @@
+import sys
+import tempfile
+import textwrap
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import lint_security as L  # noqa: E402
+
+
+class Repo:
+    def __init__(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+
+    def write(self, rel: str, text: str) -> None:
+        p = self.root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(textwrap.dedent(text), encoding="utf-8")
+
+    def rules(self):
+        return sorted(f.rule for f in L.run(self.root))
+
+    def close(self):
+        self._tmp.cleanup()
+
+
+class SqlRules(unittest.TestCase):
+    def setUp(self):
+        self.repo = Repo()
+
+    def tearDown(self):
+        self.repo.close()
+
+    def mig(self, sql, name="20261206000000_x.sql"):
+        self.repo.write(f"supabase/migrations/{name}", sql)
+
+    def test_table_without_rls_is_flagged(self):
+        self.mig("create table public.pools (id uuid primary key);")
+        self.assertEqual(self.repo.rules(), ["RLS001"])
+
+    def test_table_with_rls_passes(self):
+        self.mig("""
+            create table if not exists pools (id uuid primary key);
+            alter table public.pools enable row level security;
+        """)
+        self.assertEqual(self.repo.rules(), [])
+
+    def test_rls_in_a_later_migration_counts(self):
+        self.mig("create table public.seats (id int);", "1_a.sql")
+        self.mig("alter table only public.seats enable row level security;", "2_b.sql")
+        self.assertEqual(self.repo.rules(), [])
+
+    def test_private_schema_tables_are_ignored(self):
+        self.mig("create table private.secrets (id int);")
+        self.assertEqual(self.repo.rules(), [])
+
+    def test_commented_out_rls_does_not_count(self):
+        self.mig("""
+            create table public.payouts (id int);
+            -- alter table public.payouts enable row level security;
+        """)
+        self.assertEqual(self.repo.rules(), ["RLS001"])
+
+    def test_security_definer_needs_search_path(self):
+        self.mig("""
+            create function public.f() returns int language sql security definer as $$ select 1 $$;
+        """)
+        self.assertEqual(self.repo.rules(), ["SEC001"])
+
+    def test_security_definer_with_search_path_passes(self):
+        self.mig("""
+            create or replace function public.f() returns int
+            language sql security definer set search_path = '' as $fn$ select 1 $fn$;
+        """)
+        self.assertEqual(self.repo.rules(), [])
+
+    def test_search_path_after_body_passes(self):
+        self.mig("""
+            create function public.f() returns int language sql as $$ select 1 $$
+            security definer set search_path = '';
+        """)
+        self.assertEqual(self.repo.rules(), [])
+
+    def test_policy_trusting_user_metadata_is_flagged(self):
+        self.mig("""
+            create table public.rules (id int);
+            alter table public.rules enable row level security;
+            create policy admins on public.rules for update to authenticated
+              using ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
+        """)
+        self.assertEqual(self.repo.rules(), ["META001"])
+
+    def test_open_policy_is_flagged(self):
+        self.mig("""
+            create table public.pools (id int);
+            alter table public.pools enable row level security;
+            create policy p on public.pools for select to authenticated using (true);
+        """)
+        self.assertEqual(self.repo.rules(), ["POL001"])
+
+    def test_grant_to_anon_is_flagged(self):
+        self.mig("grant select on public.deals to anon;")
+        self.assertEqual(self.repo.rules(), ["GRANT001"])
+
+    def test_reviewed_marker_accepts_a_finding(self):
+        self.mig("""
+            -- security-reviewed: waitlist is insert-only for the public site
+            grant insert on public.waitlist to anon;
+            create policy "Public can join" on public.waitlist
+              for insert to anon with check (true); -- security-reviewed: insert only, no read
+        """)
+        self.assertEqual(self.repo.rules(), [])
+
+    def test_existing_waitlist_sql_needs_only_reviewed_markers(self):
+        # The landing page's waitlist SQL is safe by design (insert-only, no read);
+        # the lint asks for it to be marked as reviewed rather than silently passing.
+        self.mig("""
+            create table if not exists public.waitlist (id uuid primary key);
+            alter table public.waitlist enable row level security;
+            revoke all on public.waitlist from anon, authenticated;
+            grant insert on public.waitlist to anon;
+            create policy "Public can join the waitlist" on public.waitlist
+              for insert to anon with check (true);
+            create or replace function public.waitlist_count() returns bigint
+            language sql security definer set search_path = '' stable
+            as $$ select count(*) from public.waitlist $$;
+        """)
+        self.assertEqual(self.repo.rules(), ["GRANT001", "POL001"])
+
+
+class ClientRules(unittest.TestCase):
+    def setUp(self):
+        self.repo = Repo()
+
+    def tearDown(self):
+        self.repo.close()
+
+    def test_service_role_in_app_is_flagged(self):
+        self.repo.write("apps/member/lib/env.dart", "const k = String.fromEnvironment('SUPABASE_SERVICE_ROLE');\n")
+        self.assertEqual(self.repo.rules(), ["KEY001"])
+
+    def test_stripe_secret_in_app_is_flagged(self):
+        self.repo.write("packages/poolr_core/lib/stripe.dart", "const s = 'sk_live_abcdefgh12345678';\n")
+        self.assertEqual(self.repo.rules(), ["KEY001"])
+
+    def test_publishable_keys_are_fine(self):
+        self.repo.write("apps/member/lib/env.dart", "const pk = 'pk_live_abcdefgh12345678';\nconst a = 'sb_publishable_xyz';\n")
+        self.assertEqual(self.repo.rules(), [])
+
+    def test_build_output_is_ignored(self):
+        self.repo.write("apps/member/build/web/main.dart.js", "var x='sk_test_abcdefgh12345678';\n")
+        self.assertEqual(self.repo.rules(), [])
+
+    def test_server_code_is_not_client_code(self):
+        self.repo.write("supabase/functions/stripe-webhook/index.ts", "Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')\n")
+        self.assertEqual(self.repo.rules(), [])
+
+
+class EmptyRepo(unittest.TestCase):
+    def test_empty_repo_passes(self):
+        repo = Repo()
+        try:
+            self.assertEqual(L.main([str(repo.root)]), 0)
+        finally:
+            repo.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
