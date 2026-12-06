@@ -3243,6 +3243,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That didn\'t save. Try again.'**
   String get billingChangeFailed;
+
+  /// No description provided for @resourcesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Freebies, new products and ideas for your business'**
+  String get resourcesSubtitle;
+
+  /// No description provided for @resourcesFilterForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'For you'**
+  String get resourcesFilterForYou;
+
+  /// No description provided for @resourcesFilterFreebies.
+  ///
+  /// In en, this message translates to:
+  /// **'Freebies'**
+  String get resourcesFilterFreebies;
+
+  /// No description provided for @resourcesFilterNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New on Poolr'**
+  String get resourcesFilterNew;
+
+  /// No description provided for @resourcesFilterGuides.
+  ///
+  /// In en, this message translates to:
+  /// **'Guides'**
+  String get resourcesFilterGuides;
+
+  /// No description provided for @resourcesFilterEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get resourcesFilterEvents;
+
+  /// No description provided for @resourcesCommunityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your community · {place}'**
+  String resourcesCommunityTitle(String place);
+
+  /// No description provided for @resourcesCommunitySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} saved this year'**
+  String resourcesCommunitySaved(String amount);
+
+  /// No description provided for @resourcesCommunityByPractices.
+  ///
+  /// In en, this message translates to:
+  /// **'by {count} practices pooling on Poolr · you saved {amount}'**
+  String resourcesCommunityByPractices(int count, String amount);
+
+  /// No description provided for @resourcesCommunityByBusinesses.
+  ///
+  /// In en, this message translates to:
+  /// **'by {count} businesses pooling on Poolr · you saved {amount}'**
+  String resourcesCommunityByBusinesses(int count, String amount);
+
+  /// No description provided for @resourcesCommunityYouSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'You saved {amount} this year'**
+  String resourcesCommunityYouSaved(String amount);
+
+  /// No description provided for @resourcesTopPool.
+  ///
+  /// In en, this message translates to:
+  /// **'Top pool: {name}'**
+  String resourcesTopPool(String name);
+
+  /// No description provided for @resourcesFormingNearYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 pool forming near you} other{{count} pools forming near you}}'**
+  String resourcesFormingNearYou(int count);
+
+  /// No description provided for @resourcesVettedVendor.
+  ///
+  /// In en, this message translates to:
+  /// **'vetted vendor'**
+  String get resourcesVettedVendor;
+
+  /// No description provided for @resourcesJustJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'just joined Poolr'**
+  String get resourcesJustJoined;
+
+  /// No description provided for @resourcesKindFreebie.
+  ///
+  /// In en, this message translates to:
+  /// **'Freebie'**
+  String get resourcesKindFreebie;
+
+  /// No description provided for @resourcesKindSponsored.
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsored'**
+  String get resourcesKindSponsored;
+
+  /// No description provided for @resourcesKindGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Guide'**
+  String get resourcesKindGuide;
+
+  /// No description provided for @resourcesKindGuideRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Guide · {n} min read'**
+  String resourcesKindGuideRead(int n);
+
+  /// No description provided for @resourcesKindEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Event · {when}'**
+  String resourcesKindEvent(String when);
+
+  /// No description provided for @resourcesGetItFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Get it free'**
+  String get resourcesGetItFree;
+
+  /// No description provided for @resourcesSeeVendor.
+  ///
+  /// In en, this message translates to:
+  /// **'See the vendor'**
+  String get resourcesSeeVendor;
+
+  /// No description provided for @resourcesReadGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the guide'**
+  String get resourcesReadGuide;
+
+  /// No description provided for @resourcesGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m going'**
+  String get resourcesGoing;
+
+  /// No description provided for @resourcesYouAreGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re going'**
+  String get resourcesYouAreGoing;
+
+  /// No description provided for @resourcesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet. Check back soon.'**
+  String get resourcesEmpty;
+
+  /// No description provided for @resourcesAdvertImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Advert image'**
+  String get resourcesAdvertImage;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
