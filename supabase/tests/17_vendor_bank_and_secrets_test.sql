@@ -1,7 +1,7 @@
 -- Vendor bank details, bank-change pause, and the reviewer test login in Vault.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000900', 'owner@vendor.test'),
@@ -24,17 +24,19 @@ insert into public.vetting_applications (vendor_id, stage, submitted_at)
 insert into private.vetting_requests (vendor_id, kind, title, created_by)
   values ('00000000-0000-0000-0000-00000000a000', 'test_login', 'Add a test login', '00000000-0000-0000-0000-0000000000a1');
 
--- Bank details from Stripe (service role)
+-- Bank details from Stripe (service role): only a different bank counts as a change
 select private.set_vendor_stripe_account('00000000-0000-0000-0000-00000000a000', 'acct_test');
-select is(private.vendor_bank_details('acct_test', 'Monzo', '1234', 'BRIGHTLY LIMITED') ->> 'name_matches', 'true',
+select is(private.vendor_bank_seen('acct_test', 'fp1', 'Monzo', '1234', 'BRIGHTLY LIMITED') ->> 'name_matches', 'true',
   'holder name matching the company (Ltd = Limited) passes');
-select is(private.vendor_bank_details('acct_test', 'Monzo', '1234', 'J Smith') ->> 'name_matches', 'false',
+select ok(private.payouts_paused_until('00000000-0000-0000-0000-00000000a000') > now() + interval '2 days', 'a new bank pauses payouts');
+select private.vendor_bank_seen('acct_test', 'fp1', 'Monzo', '1234', 'BRIGHTLY LIMITED');
+select is((select count(*)::int from private.outbox where kind = 'vendor.bank_changed'), 1, 'the same bank seen twice tells the owner once');
+select is(private.vendor_bank_seen('acct_test', 'fp2', 'Barclays', '9876', 'J Smith') ->> 'name_matches', 'false',
   'a personal name does not match the company');
-select private.vendor_bank_changed('acct_test');
-select ok(private.payouts_paused_until('00000000-0000-0000-0000-00000000a000') > now() + interval '2 days', 'a bank change pauses payouts');
-select is((select count(*)::int from private.outbox where kind = 'vendor.bank_changed'), 1, 'the owner is told once');
-select private.vendor_bank_changed('acct_test');
-select is((select count(*)::int from private.outbox where kind = 'vendor.bank_changed'), 1, 'the webhook repeat does not tell them twice');
+select is((select count(*)::int from private.outbox where kind = 'vendor.bank_changed'), 2, 'a different bank a minute later is a new change');
+select is((select bank_last4 from private.vendor_payment_accounts where stripe_account_id = 'acct_test'), '9876',
+  'settings show the bank payouts go to');
+select is(private.vendor_bank_seen('acct_other', 'fp3', 'X', '0000', 'Y'), null, 'events for unknown accounts change nothing');
 
 create function pg_temp.as_(p_id text, p_fresh boolean default true) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_id, 'role', 'authenticated', 'session_id', 'test-session',

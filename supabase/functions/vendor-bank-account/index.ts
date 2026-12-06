@@ -6,7 +6,7 @@ import { db } from "../_shared/db.ts";
 import { requireRecentAuth, requireUser } from "../_shared/auth.ts";
 import { handler, HttpError, json, requireUuid } from "../_shared/http.ts";
 import { stripe } from "../_shared/stripe.ts";
-import { connectAccountParams, requireVendorOwner } from "../_shared/vendor.ts";
+import { connectAccountParams, currentDefaultBank, requireVendorOwner } from "../_shared/vendor.ts";
 
 const TOKEN = /^btok_[A-Za-z0-9]{8,64}$/;
 
@@ -34,7 +34,7 @@ Deno.serve(handler(async (req) => {
       idempotencyKey: `connect-account:${vendorId}`,
     });
     await sql`select private.set_vendor_stripe_account(${vendorId}, ${created.id})`;
-    account = created.id;
+    [{ account }] = await sql`select private.vendor_stripe_account(${vendorId}) as account`;
   }
 
   let bank;
@@ -52,15 +52,17 @@ Deno.serve(handler(async (req) => {
   }
   if (bank.object !== "bank_account") throw new HttpError(400, "INVALID_INPUT", "Please add a bank account.");
 
-  const [{ result }] = await sql`
-    select private.vendor_bank_details(${account}, ${bank.bank_name ?? null}, ${bank.last4},
-                                       ${bank.account_holder_name ?? null}) as result`;
-  await sql`select private.vendor_bank_changed(${account})`; // C3 pause, owner/finance/staff told
+  // Record whatever Stripe now holds as the default bank (C3 pause if it changed).
+  const current = await currentDefaultBank(stripe().accounts, account);
+  const [{ result }] = current
+    ? await sql`select private.vendor_bank_seen(${account}, ${current.fingerprint}, ${current.bank_name},
+                                                ${current.last4}, ${current.account_holder_name}) as result`
+    : [{ result: null }];
   const [{ until }] = await sql`select private.payouts_paused_until(${vendorId}) as until`;
 
   return json({
-    bank_name: bank.bank_name ?? null,
-    last4: bank.last4,
+    bank_name: current?.bank_name ?? bank.bank_name ?? null,
+    last4: current?.last4 ?? bank.last4,
     name_matches: result?.name_matches ?? false,
     payouts_paused_until: until,
   });

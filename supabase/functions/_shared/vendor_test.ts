@@ -18,3 +18,18 @@ Deno.test("Connect accounts: Poolr pays fees and carries losses, Stripe collects
   assertEquals(p.business_profile, undefined);
   assertEquals(p.metadata, { vendor_id: "v1" });
 });
+
+Deno.test("pickDefaultBank ignores non-default and non-bank accounts", async () => {
+  const { pickDefaultBank } = await import("./vendor.ts");
+  const old = { object: "bank_account", default_for_currency: false, fingerprint: "old", last4: "1111" };
+  const card = { object: "card", default_for_currency: true, fingerprint: "c", last4: "4242" };
+  const now = {
+    object: "bank_account",
+    default_for_currency: true,
+    fingerprint: "new",
+    last4: "2222",
+    bank_name: "Monzo",
+  };
+  assertEquals(pickDefaultBank([old, card, now])?.fingerprint, "new");
+  assertEquals(pickDefaultBank([old, card]), null);
+});
