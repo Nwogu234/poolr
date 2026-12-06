@@ -61,11 +61,37 @@ Future<void> _openInvite(WidgetTester tester, {String email = 'sam@payflow.co.uk
 
 void main() {
   group('mapping', () {
-    test('vendor_settings and notification_prefs map to the board', () {
+    test('notification rows use the backend kinds; old placeholder kinds are ignored', () {
+      expect(
+        [for (final (kind, label, _) in settingsNotificationKinds) (kind, label)],
+        [
+          ('pool.question', 'New question in a pool'),
+          ('dispute.opened', 'Dispute opened'),
+          ('pool.kicked_off', 'Pool reaches its start number'),
+          ('payout.paid', 'Payout sent'),
+        ],
+      );
       final s = mapVendorSettings(
         sampleVendorSettingsJson(),
         prefs: [
           {'kind': 'payout.sent', 'push': false, 'email': false},
+          {'kind': 'pool.start_reached', 'push': false, 'email': false},
+          {'kind': 'pool.kicked_off', 'push': null, 'email': null},
+        ],
+        vendor: _owner,
+        email: 'tom@payflow.co.uk',
+      );
+      expect(
+        [for (final n in s.notifications) (n.key, n.on)],
+        [('pool.question', true), ('dispute.opened', true), ('pool.kicked_off', false), ('payout.paid', true)],
+      );
+    });
+
+    test('vendor_settings and notification_prefs map to the board', () {
+      final s = mapVendorSettings(
+        sampleVendorSettingsJson(),
+        prefs: [
+          {'kind': 'payout.paid', 'push': false, 'email': false},
         ],
         vendor: _owner,
         email: 'tom@payflow.co.uk',
@@ -99,8 +125,8 @@ void main() {
         [
           ('pool.question', true, false),
           ('dispute.opened', true, true),
-          ('pool.start_reached', true, false),
-          ('payout.sent', false, false),
+          ('pool.kicked_off', true, false),
+          ('payout.paid', false, false),
         ],
       );
       expect(s.bankName, 'Barclays');
@@ -268,7 +294,7 @@ void main() {
     expect(_checked(tester, 'Dispute opened'), isTrue);
 
     expect(prefCalls(), [
-      {'p_kind': 'payout.sent', 'p_push': true, 'p_email': true},
+      {'p_kind': 'payout.paid', 'p_push': true, 'p_email': true},
       {'p_kind': 'pool.question', 'p_push': false, 'p_email': false},
     ]);
   });

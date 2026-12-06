@@ -5,16 +5,13 @@ import 'settings_data.dart';
 
 /// The notification rows on board V8, in board order: (kind, label, locked).
 ///
-/// TODO(contract): the backend does not send `pool.question`,
-/// `pool.start_reached` or `payout.sent` yet (it sends `payout.scheduled`),
-/// so these kinds are the portal's names until it does.
 /// `dispute.opened` is locked here only; `set_notification_pref` refuses
 /// (WRONG_STATE) for money and security kinds, not for disputes.
 const settingsNotificationKinds = [
   ('pool.question', 'New question in a pool', false),
   ('dispute.opened', 'Dispute opened', true),
-  ('pool.start_reached', 'Pool reaches its start number', false),
-  ('payout.sent', 'Payout sent', false),
+  ('pool.kicked_off', 'Pool reaches its start number', false),
+  ('payout.paid', 'Payout sent', false),
 ];
 
 /// Reads and writes for board V8 (Settings and countries).

@@ -15,6 +15,18 @@ enum DisputeAction {
   final String wire;
 }
 
+/// What a member asks for when they report a problem (`wanted_fix`).
+enum DisputeFix {
+  giveWhatPromised('give_what_promised'),
+  refundThisMonth('refund_this_month'),
+  leaveFree('leave_free');
+
+  const DisputeFix(this.wire);
+
+  /// Value in `vendor_disputes.wanted_fix`.
+  final String wire;
+}
+
 /// One message on a dispute's timeline (`dispute_events`).
 class DisputeEvent {
   const DisputeEvent({
@@ -53,6 +65,7 @@ class VendorDispute {
     required this.refundMinor,
     required this.currency,
     required this.events,
+    this.wantedFix,
     this.status = 'open',
     this.kind = 'member_problem',
   });
@@ -70,9 +83,15 @@ class VendorDispute {
   /// Payment paused while the case is open (£38). May be null.
   final int? heldMinor;
 
-  /// Refund offered by "Refund … and close it" (£4). Null when unknown.
+  /// Refund offered by "Refund … and close it" (£4): the most that can be
+  /// refunded (`refundable_minor`). Null when unknown.
   final int? refundMinor;
+
+  /// The case's currency (`currency`), else the vendor's.
   final String currency;
+
+  /// What the member asked for (`wanted_fix`). Null when not sent.
+  final DisputeFix? wantedFix;
   final List<DisputeEvent> events;
 
   /// open, vendor_replied or escalated.
