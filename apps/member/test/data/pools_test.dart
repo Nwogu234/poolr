@@ -415,8 +415,8 @@ void main() {
 
     test('inviteByEmail calls invite_to_pool', () async {
       api.onRpc('invite_to_pool', (_) => {'ok': true});
-      await repo.inviteByEmail('p1', 'hello@kettle.co');
-      expect(callsTo(api, 'invite_to_pool').single.$3, {'p_pool_id': 'p1', 'p_email': 'hello@kettle.co'});
+      await repo.inviteByEmail('p1', 'hello@example.com');
+      expect(callsTo(api, 'invite_to_pool').single.$3, {'p_pool_id': 'p1', 'p_email': 'hello@example.com'});
     });
 
     test('pool_outlook maps the leaver and the price steps', () async {

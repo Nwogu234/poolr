@@ -65,6 +65,12 @@ abstract final class Routes {
   /// Report a problem with a pool.
   static String reportProblem(String poolId) => '/pools/$poolId/problem';
 
+  /// Feedback on a pool's vendor (no board yet).
+  static String feedback(String poolId) => '/pools/$poolId/feedback';
+
   /// Join the next pool when a deal's pool is full.
   static String nextPool(String dealId) => '/deal/$dealId/next';
+
+  /// Signed in, but the account couldn't be read (off-canvas: "Try again").
+  static const loadFailed = '/load-failed';
 }

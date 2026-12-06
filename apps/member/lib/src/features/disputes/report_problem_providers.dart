@@ -5,6 +5,7 @@ import 'package:poolr_core/poolr_core.dart';
 
 import '../../data/problems/supabase_report_problem_repository.dart';
 import '../../providers.dart';
+import 'device_evidence_picker.dart';
 
 /// Where "Report a problem" reads and writes. Mock until Supabase lands.
 final reportProblemRepositoryProvider = Provider<ReportProblemRepository>(
@@ -28,8 +29,8 @@ abstract interface class EvidencePicker {
   Future<List<EvidenceFile>> pick();
 }
 
-/// Stands in for the phone's photo and file picker until one is added
-/// (image_picker / file_picker). It never reads the phone's files.
+/// Stands in for the phone's photo and file picker on mock data, in tests
+/// and goldens. It never reads the phone's files.
 class SampleEvidencePicker implements EvidencePicker {
   const SampleEvidencePicker();
 
@@ -37,5 +38,7 @@ class SampleEvidencePicker implements EvidencePicker {
   Future<List<EvidenceFile>> pick() async => [EvidenceFile(name: 'Shieldbox email.png', bytes: Uint8List(0))];
 }
 
-// TODO(member): swap for the device picker once a picker package is added.
-final evidencePickerProvider = Provider<EvidencePicker>((ref) => const SampleEvidencePicker());
+/// The phone's picker on the backend; the sample on mock data.
+final evidencePickerProvider = Provider<EvidencePicker>(
+  (ref) => ref.watch(useBackendProvider) ? const DeviceEvidencePicker() : const SampleEvidencePicker(),
+);
