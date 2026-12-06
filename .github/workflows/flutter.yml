@@ -39,6 +39,9 @@ jobs:
       - name: Test member app (screen, flow and golden tests)
         working-directory: apps/member
         run: flutter test
+      - name: Test admin portal (screen and golden tests)
+        working-directory: apps/admin
+        run: flutter test
       - name: Test vendor portal (screen and golden tests)
         working-directory: apps/vendor
         run: flutter test
