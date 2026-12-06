@@ -98,6 +98,13 @@ async function handle(event: Stripe.Event): Promise<void> {
       }`;
       return;
     }
+    case "account.external_account.created":
+    case "account.external_account.updated": {
+      // C3: a vendor's payout bank changed; payouts pause and the vendor is told.
+      if (!event.account) return;
+      await sql`select private.vendor_bank_changed(${event.account})`;
+      return;
+    }
     default:
       return; // not an event we act on
   }
