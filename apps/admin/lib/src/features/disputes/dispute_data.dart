@@ -1,13 +1,36 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The three outcomes on the Decision card (`p_outcome` of `decide_dispute`).
-enum DisputeOutcome { upheld, partlyUpheld, notUpheld }
+import '../../data/admin_api.dart';
+import '../../providers.dart';
 
-/// A file one side attached to a message. Once wired, tapping it asks the
-/// backend for a short-lived signed link to [path]; there is never a
-/// stored URL in the app.
+/// The three outcomes on the Decision card (`p_outcome` of `decide_dispute`,
+/// the `dispute_outcome` enum).
+enum DisputeOutcome {
+  upheld('upheld'),
+  partlyUpheld('partly_upheld'),
+  notUpheld('not_upheld');
+
+  const DisputeOutcome(this.api);
+
+  /// The contract's value.
+  final String api;
+
+  static DisputeOutcome? fromApi(String? s) => switch (s) {
+    'upheld' => upheld,
+    'partly_upheld' => partlyUpheld,
+    'not_upheld' => notUpheld,
+    _ => null,
+  };
+}
+
+/// A file one side attached to a message. Tapping it asks the backend for a
+/// short-lived signed link to [path]; there is never a stored URL in the app.
 class DisputeAttachment {
   const DisputeAttachment(this.name, {this.path});
+
+  /// From an object path in the private `evidence` bucket
+  /// (`dispute/{dispute_id}/…`): shown by its file name.
+  factory DisputeAttachment.fromPath(String path) => DisputeAttachment(path.split('/').last, path: path);
 
   /// File name as shown ("emails.pdf").
   final String name;
@@ -16,9 +39,30 @@ class DisputeAttachment {
   final String? path;
 }
 
-/// One line of "What happened" (from `dispute_events`).
+/// One line of "What happened" (a `dispute_events` row that is not Claude's).
 class DisputeEvent {
   const DisputeEvent({required this.date, required this.who, required this.body, this.quoted = false, this.attachment});
+
+  /// From a `dispute_events` row. Member and vendor lines are their own
+  /// words (quoted, untrusted); Poolr's and the system's are not.
+  factory DisputeEvent.fromJson(Map<String, Object?> j, {required String memberName, required String vendorName}) {
+    final role = j['actor_role'] as String? ?? 'system';
+    final evidence = (j['evidence'] as List?)?.cast<String>() ?? const [];
+    return DisputeEvent(
+      date: shortDate(DateTime.parse(j['created_at']! as String)),
+      who: switch (role) {
+        'member' => memberName,
+        'vendor' => vendorName,
+        'staff' => 'Poolr',
+        // Contract gap: system lines carry no label ("Pool started",
+        // "Escalated"); fixture-only until Backend adds one.
+        _ => j['fixture_label'] as String? ?? 'Update',
+      },
+      body: j['body'] as String? ?? '',
+      quoted: role == 'member' || role == 'vendor',
+      attachment: evidence.isEmpty ? null : DisputeAttachment.fromPath(evidence.first),
+    );
+  }
 
   /// "10 Nov".
   final String date;
@@ -34,16 +78,61 @@ class DisputeEvent {
   final DisputeAttachment? attachment;
 }
 
-/// The vendor's dispute record before this decision (`vendor_dispute_record`).
-class VendorDisputeRecord {
-  const VendorDisputeRecord({required this.upheld, required this.pools, required this.strikes});
+const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-  final int upheld;
-  final int pools;
-  final int strikes;
+/// "10 Nov" (UTC date).
+String shortDate(DateTime t) {
+  final d = t.toUtc();
+  return '${d.day} ${_months[d.month - 1]}';
 }
 
-/// A4 dispute case as staff see it.
+/// Claude's note on an escalated case: the latest `dispute_events` row with
+/// actor_role 'ai' (staff only). The server writes it as
+/// "summary\n\nClaude recommends: partly upheld, refund 24000 (minor units).\nreasons\n(fixed line)".
+/// Untrusted text, shown as plain text; a person approves every outcome.
+class ClaudeNote {
+  const ClaudeNote({
+    required this.summary,
+    required this.recommendationLine,
+    required this.reasons,
+    this.recommendedOutcome,
+    this.recommendedRefundMinor,
+  });
+
+  factory ClaudeNote.parse(String body) {
+    const marker = '\n\nClaude recommends: ';
+    final at = body.indexOf(marker);
+    if (at < 0) return ClaudeNote(summary: body.trim(), recommendationLine: null, reasons: '');
+    final summary = body.substring(0, at).trim();
+    final rest = body.substring(at + 2).split('\n');
+    final line = rest.first.trim();
+    final reasons = rest.skip(1).map((l) => l.trim()).where((l) => l.isNotEmpty && l != serverFootnote).join(' ');
+    final m = RegExp(r'^Claude recommends: (upheld|partly upheld|not upheld)(?:, refund (\d+) \(minor units\))?\.$')
+        .firstMatch(line);
+    return ClaudeNote(
+      summary: summary,
+      recommendationLine: line,
+      reasons: reasons,
+      recommendedOutcome: m == null ? null : DisputeOutcome.fromApi(m.group(1)!.replaceAll(' ', '_')),
+      recommendedRefundMinor: m?.group(2) == null ? null : int.parse(m!.group(2)!),
+    );
+  }
+
+  /// The fixed last line the server adds; the screen says it to the
+  /// reviewer in its own words instead.
+  static const serverFootnote = 'A Poolr reviewer approves or changes this; Claude never decides.';
+
+  final String summary;
+
+  /// "Claude recommends: …" as written, or null when the note has none.
+  final String? recommendationLine;
+  final String reasons;
+  final DisputeOutcome? recommendedOutcome;
+  final int? recommendedRefundMinor;
+}
+
+/// A4 dispute case as staff see it: a `disputes` row, the member's business,
+/// the vendor, its `dispute_events`, and the money on hold now.
 class DisputeCase {
   const DisputeCase({
     required this.id,
@@ -52,14 +141,10 @@ class DisputeCase {
     required this.vendorName,
     required this.summary,
     required this.events,
-    required this.aiSummary,
-    required this.aiRecommendation,
-    required this.aiReasons,
-    required this.recommendedOutcome,
+    required this.claude,
     required this.heldMinor,
-    required this.partRefundMinor,
     required this.currency,
-    required this.record,
+    this.wantedFix,
   });
 
   final String id;
@@ -73,20 +158,27 @@ class DisputeCase {
   final String summary;
   final List<DisputeEvent> events;
 
-  /// Claude's summary, recommendation and reasons (`dispute-ai`). Untrusted,
-  /// shown as plain text; a person approves every outcome.
-  final String aiSummary;
-  final String aiRecommendation;
-  final String aiReasons;
-  final DisputeOutcome recommendedOutcome;
+  /// Claude's summary and recommendation, when it has written one.
+  final ClaudeNote? claude;
 
-  /// Money held from the vendor's payout, in minor units.
+  /// Money still held for this case, in minor units
+  /// (`dispute_decision_preview.held_minor`).
   final int heldMinor;
-
-  /// Refund for a partly upheld outcome, in minor units.
-  final int partRefundMinor;
   final String currency;
-  final VendorDisputeRecord record;
+
+  /// What the member asked for (`disputes.wanted_fix`).
+  final String? wantedFix;
+
+  /// The outcome picked when the page opens: Claude's recommendation.
+  DisputeOutcome? get recommendedOutcome => claude?.recommendedOutcome;
+
+  /// Refund for a partly upheld outcome: Claude's recommended refund, or
+  /// half the hold. (Contract gap: the board has no refund field.)
+  int get partRefundMinor {
+    final ai = claude?.recommendedRefundMinor;
+    if (claude?.recommendedOutcome == DisputeOutcome.partlyUpheld && ai != null && ai <= heldMinor) return ai;
+    return heldMinor ~/ 2;
+  }
 
   /// Refund to the member for [o], in minor units.
   int refundFor(DisputeOutcome o) => switch (o) {
@@ -97,93 +189,219 @@ class DisputeCase {
 
   /// Money released to the vendor for [o], in minor units.
   int releaseFor(DisputeOutcome o) => heldMinor - refundFor(o);
+
+  /// A strike goes with every upheld or partly upheld outcome.
+  bool strikeFor(DisputeOutcome o) => o != DisputeOutcome.notUpheld;
+
+  /// `p_fix` for [o]: none when not upheld, what the member asked for when
+  /// upheld, a refund for this month when partly upheld. (Contract gap: the
+  /// board has no fix choice.)
+  String? fixFor(DisputeOutcome o) => switch (o) {
+    DisputeOutcome.notUpheld => null,
+    DisputeOutcome.upheld => wantedFix ?? 'refund_this_month',
+    DisputeOutcome.partlyUpheld => 'refund_this_month',
+  };
 }
 
-/// What a decision would do: the Money and Vendor record lines. Mirrors
-/// `dispute_decision_preview`, worked out here until the call is wired.
+/// What a decision would do: the Money and Vendor record lines, from
+/// `dispute_decision_preview`.
 class DecisionPreview {
   const DecisionPreview({
+    required this.heldMinor,
     required this.refundMinor,
     required this.releasedMinor,
     required this.upheld,
     required this.pools,
     required this.strikeNumber,
+    required this.isWarning,
+    this.penaltyFeeBps,
+    this.suspends = false,
   });
 
-  factory DecisionPreview.of(DisputeCase d, DisputeOutcome o) {
-    final strike = o != DisputeOutcome.notUpheld;
-    return DecisionPreview(
-      refundMinor: d.refundFor(o),
-      releasedMinor: d.releaseFor(o),
-      upheld: d.record.upheld,
-      pools: d.record.pools,
-      strikeNumber: strike ? d.record.strikes + 1 : null,
-    );
-  }
+  factory DecisionPreview.fromJson(Map<String, Object?> j) => DecisionPreview(
+    heldMinor: (j['held_minor']! as num).toInt(),
+    refundMinor: (j['refund_minor']! as num).toInt(),
+    releasedMinor: (j['released_minor']! as num).toInt(),
+    upheld: (j['upheld']! as num).toInt(),
+    pools: (j['pools']! as num).toInt(),
+    strikeNumber: (j['strike_number'] as num?)?.toInt(),
+    isWarning: j['is_warning'] as bool? ?? false,
+    penaltyFeeBps: (j['penalty_fee_bps'] as num?)?.toInt(),
+    suspends: j['suspends'] as bool? ?? false,
+  );
 
+  final int heldMinor;
   final int refundMinor;
   final int releasedMinor;
+
+  /// The vendor's upheld cases and pools once this decision is made.
   final int upheld;
   final int pools;
 
   /// null when the decision gives no strike.
   final int? strikeNumber;
 
-  /// The first strike is a warning with no fee change.
-  bool get isWarning => strikeNumber == 1;
+  /// The strike is still a warning (no fee change).
+  final bool isWarning;
+
+  /// The penalty fee this strike brings in, or null for no fee change.
+  final int? penaltyFeeBps;
+
+  /// This strike suspends the vendor.
+  final bool suspends;
 
   int get upheldRatePct => pools == 0 ? 0 : (upheld * 100 / pools).round();
 }
 
-/// Sample case from board A4 until the admin views are wired.
-const sampleDispute = DisputeCase(
-  id: 'dsp_kettle_clearbooks',
-  country: 'UK',
-  memberName: 'Kettle & Co',
-  vendorName: 'Clearbooks',
-  summary:
-      "Escalated after 5 days without agreement. Both sides' evidence is below. "
-      "Your decision moves the held money and updates the vendor's record.",
-  events: [
-    DisputeEvent(date: '10 Nov', who: 'Pool started', body: 'Clearbooks promised setup within 5 working days.'),
-    DisputeEvent(
-      date: '29 Nov',
-      who: 'Kettle & Co',
-      body: "Still not set up. We've paid for a month we couldn't use.",
-      quoted: true,
-      attachment: DisputeAttachment('emails.pdf'),
-    ),
-    DisputeEvent(
-      date: '30 Nov',
-      who: 'Clearbooks',
-      body: 'Their accountant sent the wrong file twice.',
-      quoted: true,
-      attachment: DisputeAttachment('support-log.csv'),
-    ),
-    DisputeEvent(date: '4 Dec', who: 'Escalated', body: "£480 held from Clearbooks' payout."),
-  ],
-  aiSummary:
-      'The support log shows one wrong file from Kettle & Co on 14 Nov, fixed the same day. '
-      "After that, Clearbooks didn't reply for 9 days. The promise in the listing was 5 working days. "
-      'Similar past cases were partly upheld.',
-  aiRecommendation: 'Claude recommends: partly upheld, refund £240.',
-  aiReasons:
-      "Both sides caused some delay, but most of it was Clearbooks'. You approve or change this; Claude never decides.",
-  recommendedOutcome: DisputeOutcome.partlyUpheld,
-  heldMinor: 48000,
-  partRefundMinor: 24000,
-  currency: 'GBP',
-  record: VendorDisputeRecord(upheld: 2, pools: 64, strikes: 0),
+/// What `decide_dispute` returned.
+class DisputeDecision {
+  const DisputeDecision({required this.status, required this.refundMinor, required this.requestedRefundMinor});
+
+  factory DisputeDecision.fromJson(Map<String, Object?> j, {required int requestedRefundMinor}) => DisputeDecision(
+    status: j['status'] as String? ?? '',
+    refundMinor: (j['refund_minor'] as num?)?.toInt() ?? 0,
+    requestedRefundMinor: requestedRefundMinor,
+  );
+
+  final String status;
+
+  /// Refund cleared to go now. Any part over the second-approver limit is
+  /// not counted until a second admin approves it (C4).
+  final int refundMinor;
+  final int requestedRefundMinor;
+
+  /// Part of the refund waits in `approval_requests` for a second admin.
+  bool get waitingForSecondApprover => refundMinor < requestedRefundMinor;
+}
+
+/// Which case the page shows: a dispute id, or null for the escalated case
+/// due first.
+final disputeIdProvider = Provider<String?>((ref) => null);
+
+/// Reads and writes for A4 through [AdminApi].
+class DisputeRepository {
+  const DisputeRepository(this._api);
+
+  final AdminApi _api;
+
+  /// Table read `disputes`: the case by [id], or the escalated case due
+  /// first. Then `businesses`, `vendors` and `dispute_events` for it, and a
+  /// `dispute_decision_preview` for the money on hold now. null when no
+  /// case is waiting.
+  Future<DisputeCase?> loadCase({String? id}) async {
+    final rows = (await _api.rpc('table:disputes', {
+      if (id != null) 'id': id else 'status': 'escalated',
+      'order': 'decide_by',
+      'limit': 1,
+    })).asMapList;
+    if (rows.isEmpty) return null;
+    final d = rows.first;
+    final disputeId = d['id']! as String;
+    final results = await Future.wait([
+      _api.rpc('table:businesses', {'id': d['business_id']}),
+      _api.rpc('table:vendors', {'id': d['vendor_id']}),
+      _api.rpc('table:dispute_events', {'dispute_id': disputeId, 'order': 'id'}),
+      _api.rpc('dispute_decision_preview', {
+        'p_dispute_id': disputeId,
+        'p_outcome': DisputeOutcome.notUpheld.api,
+        'p_refund_minor': 0,
+        'p_give_strike': false,
+      }),
+    ]);
+    final business = results[0].asMapList.firstOrNull ?? const {};
+    final vendor = results[1].asMapList.firstOrNull ?? const {};
+    final eventRows = results[2].asMapList;
+    final held = DecisionPreview.fromJson(results[3].asMap).heldMinor;
+
+    final memberName = business['name'] as String? ?? 'The member';
+    final vendorName = vendor['trading_name'] as String? ?? vendor['business_name'] as String? ?? 'The vendor';
+    final country = vendor['country_code'] as String? ?? business['country_code'] as String? ?? '';
+    final ai = eventRows.where((e) => e['actor_role'] == 'ai').lastOrNull;
+    return DisputeCase(
+      id: disputeId,
+      country: country,
+      memberName: memberName,
+      vendorName: vendorName,
+      summary: _summary(d),
+      events: [
+        for (final e in eventRows)
+          if (e['actor_role'] != 'ai') DisputeEvent.fromJson(e, memberName: memberName, vendorName: vendorName),
+      ],
+      claude: ai == null ? null : ClaudeNote.parse(ai['body'] as String? ?? ''),
+      heldMinor: held,
+      currency: AdminCountry.values.where((c) => c.code == country).firstOrNull?.currency ?? 'GBP',
+      wantedFix: d['wanted_fix'] as String?,
+    );
+  }
+
+  static String _summary(Map<String, Object?> d) {
+    const rest = "Both sides' evidence is below. Your decision moves the held money and updates the vendor's record.";
+    final opened = DateTime.tryParse(d['created_at'] as String? ?? '');
+    final escalated = DateTime.tryParse(d['escalate_at'] as String? ?? '');
+    if (opened == null || escalated == null) return 'Escalated without agreement. $rest';
+    final days = escalated.difference(opened).inDays;
+    return 'Escalated after $days ${days == 1 ? 'day' : 'days'} without agreement. $rest';
+  }
+
+  /// `dispute_decision_preview`.
+  Future<DecisionPreview> preview(String disputeId, DisputeOutcome outcome, int refundMinor, bool giveStrike) async =>
+      DecisionPreview.fromJson(
+        (await _api.rpc('dispute_decision_preview', {
+          'p_dispute_id': disputeId,
+          'p_outcome': outcome.api,
+          'p_refund_minor': refundMinor,
+          'p_give_strike': giveStrike,
+        })).asMap,
+      );
+
+  /// `decide_dispute`.
+  Future<DisputeDecision> decide(DisputeCase d, DisputeOutcome outcome, String note) async {
+    final refund = d.refundFor(outcome);
+    final result = await _api.rpc('decide_dispute', {
+      'p_dispute_id': d.id,
+      'p_outcome': outcome.api,
+      'p_fix': d.fixFor(outcome),
+      'p_refund_minor': refund,
+      'p_give_strike': d.strikeFor(outcome),
+      'p_note': note,
+    });
+    return DisputeDecision.fromJson(result.asMap, requestedRefundMinor: refund);
+  }
+
+  /// Table read `approval_requests`: refunds and payout releases waiting for
+  /// a second approver (C4).
+  Future<List<ApprovalRequest>> pendingApprovals() async => (await _api.rpc('table:approval_requests', {
+    'status': 'pending',
+    'order': 'created_at',
+  })).asMapList.map(ApprovalRequest.fromJson).toList();
+
+  /// `decide_approval`. Returns the new status.
+  Future<ApprovalStatus> decideApproval(String requestId, {required bool approve}) async {
+    final result = await _api.rpc('decide_approval', {'p_request_id': requestId, 'p_approve': approve});
+    return ApprovalStatus.fromApi(result.asMap['status'] as String?) ??
+        (approve ? ApprovalStatus.approved : ApprovalStatus.rejected);
+  }
+}
+
+final disputeRepositoryProvider = Provider<DisputeRepository>((ref) => DisputeRepository(ref.watch(adminApiProvider)));
+
+/// The open case (null when nothing is waiting).
+final disputeCaseProvider = FutureProvider.autoDispose<DisputeCase?>(
+  (ref) => ref.watch(disputeRepositoryProvider).loadCase(id: ref.watch(disputeIdProvider)),
 );
 
-/// The open case. Replaced by the admin dispute view when wiring lands.
-final disputeProvider = Provider<DisputeCase>((ref) => sampleDispute);
+/// The Money and Vendor record lines for one choice on the Decision card.
+typedef PreviewArgs = ({String disputeId, DisputeOutcome outcome, int refundMinor, bool giveStrike});
+
+final decisionPreviewProvider = FutureProvider.autoDispose.family<DecisionPreview, PreviewArgs>(
+  (ref, a) => ref.watch(disputeRepositoryProvider).preview(a.disputeId, a.outcome, a.refundMinor, a.giveStrike),
+);
 
 // ---------------------------------------------------------------------------
 // Second approver (C4). Refunds and payout releases over
 // secondApproverLimitProvider need a second admin. The server refuses an
-// approval by the requester or by anyone on that vendor's team with
-// SECOND_ADMIN_REQUIRED; the screen hides Approve for them too.
+// approval by the requester with SECOND_ADMIN_REQUIRED and anyone on that
+// vendor's team with NOT_ALLOWED; the screen hides Approve for them too.
 
 enum ApprovalKind {
   refund('Refund'),
@@ -194,9 +412,20 @@ enum ApprovalKind {
   final String label;
 }
 
-enum ApprovalStatus { waiting, approved, rejected }
+enum ApprovalStatus {
+  waiting,
+  approved,
+  rejected;
 
-/// One request waiting for a second approver (`decide_approval`).
+  static ApprovalStatus? fromApi(String? s) => switch (s) {
+    'pending' => waiting,
+    'approved' => approved,
+    'rejected' => rejected,
+    _ => null,
+  };
+}
+
+/// One `approval_requests` row.
 class ApprovalRequest {
   const ApprovalRequest({
     required this.id,
@@ -209,7 +438,24 @@ class ApprovalRequest {
     required this.requestedByName,
     this.vendorTeamStaffIds = const [],
     this.status = ApprovalStatus.waiting,
+    this.createdAt,
   });
+
+  /// Contract gap: the table has no payee, context, requester name or the
+  /// vendor team's staff ids; those come from fixture-only fields.
+  factory ApprovalRequest.fromJson(Map<String, Object?> j) => ApprovalRequest(
+    id: j['id']! as String,
+    kind: j['kind'] == 'payout_release' ? ApprovalKind.release : ApprovalKind.refund,
+    amountMinor: (j['amount_minor']! as num).toInt(),
+    currency: j['currency']! as String,
+    payee: j['fixture_payee'] as String? ?? '',
+    context: j['fixture_context'] as String? ?? (j['kind'] == 'payout_release' ? 'payout' : 'dispute'),
+    requestedById: j['requested_by']! as String,
+    requestedByName: j['fixture_requested_by_name'] as String? ?? 'another admin',
+    vendorTeamStaffIds: (j['fixture_vendor_team_staff_ids'] as List?)?.cast<String>() ?? const [],
+    status: ApprovalStatus.fromApi(j['status'] as String?) ?? ApprovalStatus.waiting,
+    createdAt: DateTime.tryParse(j['created_at'] as String? ?? ''),
+  );
 
   final String id;
   final ApprovalKind kind;
@@ -227,9 +473,10 @@ class ApprovalRequest {
   /// Staff ids on the vendor's own team: they may never approve.
   final List<String> vendorTeamStaffIds;
   final ApprovalStatus status;
+  final DateTime? createdAt;
 
   /// Whether staff member [staffId] may approve (not the requester, not on
-  /// the vendor's team). Otherwise SECOND_ADMIN_REQUIRED.
+  /// the vendor's team).
   bool canBeApprovedBy(String staffId) => staffId != requestedById && !vendorTeamStaffIds.contains(staffId);
 
   ApprovalRequest withStatus(ApprovalStatus s) => ApprovalRequest(
@@ -243,51 +490,50 @@ class ApprovalRequest {
     requestedByName: requestedByName,
     vendorTeamStaffIds: vendorTeamStaffIds,
     status: s,
+    createdAt: createdAt,
   );
 }
 
-/// Sample requests over the limit (approved extra C4, not on the board).
-const sampleApprovals = [
-  ApprovalRequest(
-    id: 'apr_harlow',
-    kind: ApprovalKind.refund,
-    amountMinor: 62000,
-    currency: 'GBP',
-    payee: 'Harlow Physio',
-    context: 'Nimbus HR dispute',
-    requestedById: 'staff_clemence',
-    requestedByName: 'Clemence Nwogu',
-    vendorTeamStaffIds: ['staff_nimbus_ops'],
-  ),
-  ApprovalRequest(
-    id: 'apr_ledgerly',
-    kind: ApprovalKind.release,
-    amountMinor: 124000,
-    currency: 'GBP',
-    payee: 'Ledgerly',
-    context: 'payout',
-    requestedById: 'staff_sam',
-    requestedByName: 'Sam Okafor',
-  ),
-];
+/// Requests waiting for a second approver, as the server has them.
+final approvalRequestsProvider = FutureProvider.autoDispose<List<ApprovalRequest>>(
+  (ref) => ref.watch(disputeRepositoryProvider).pendingApprovals(),
+);
 
-/// Requests waiting for a second approver. Replaced by the approvals view
-/// when wiring lands.
-final approvalRequestsProvider = Provider<List<ApprovalRequest>>((ref) => sampleApprovals);
+/// The approval queue as staff see it during this visit: the waiting
+/// requests, plus those decided here (shown with their outcome).
+final approvalQueueProvider = AsyncNotifierProvider.autoDispose<ApprovalQueue, List<ApprovalRequest>>(
+  ApprovalQueue.new,
+);
 
-/// The approval queue as staff act on it during this visit.
-final approvalQueueProvider = NotifierProvider.autoDispose<ApprovalQueue, List<ApprovalRequest>>(ApprovalQueue.new);
+class ApprovalQueue extends AsyncNotifier<List<ApprovalRequest>> {
+  final _decided = <String, ApprovalRequest>{};
 
-class ApprovalQueue extends Notifier<List<ApprovalRequest>> {
   @override
-  List<ApprovalRequest> build() => ref.watch(approvalRequestsProvider);
+  Future<List<ApprovalRequest>> build() async {
+    final waiting = await ref.watch(approvalRequestsProvider.future);
+    final merged = [
+      for (final r in waiting)
+        if (!_decided.containsKey(r.id)) r,
+      ..._decided.values,
+    ];
+    final order = {
+      for (final (i, r) in [...waiting, ..._decided.values].indexed) r.id: i,
+    };
+    merged.sort((a, b) {
+      final (ta, tb) = (a.createdAt, b.createdAt);
+      if (ta != null && tb != null && ta != tb) return ta.compareTo(tb);
+      return order[a.id]!.compareTo(order[b.id]!);
+    });
+    return merged;
+  }
 
-  /// `decide_approval(p_request_id, p_approve)`.
-  void decide(String id, {required bool approve}) => state = [
-    for (final r in state)
-      if (r.id == id) r.withStatus(approve ? ApprovalStatus.approved : ApprovalStatus.rejected) else r,
-  ];
-
-  /// A decision over the limit joins the queue.
-  void add(ApprovalRequest r) => state = [...state, r];
+  /// `decide_approval(p_request_id, p_approve)`, then a fresh read. Throws
+  /// AdminApiException (SECOND_ADMIN_REQUIRED, RATE_LIMITED,
+  /// REAUTH_REQUIRED…) for the screen to show.
+  Future<void> decide(String id, {required bool approve}) async {
+    final status = await ref.read(disputeRepositoryProvider).decideApproval(id, approve: approve);
+    final r = state.value?.where((r) => r.id == id).firstOrNull;
+    if (r != null) _decided[id] = r.withStatus(status);
+    ref.invalidate(approvalRequestsProvider);
+  }
 }
