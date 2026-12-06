@@ -10,6 +10,7 @@ import '../../common/portal_widgets.dart';
 import '../../data/backend.dart';
 import '../../routes.dart';
 import '../payouts/bank_check.dart';
+import 'settings_bank_change.dart';
 import 'settings_data.dart';
 import 'settings_flags.dart';
 import 'settings_invite.dart';
@@ -593,13 +594,17 @@ class _CheckRow extends StatelessWidget {
   }
 }
 
-class _BankCard extends StatelessWidget {
+class _BankCard extends ConsumerWidget {
   const _BankCard(this.s);
 
   final VendorSettings s;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // The card only shows with a bank, which support never gets; the role is
+    // checked again so the change link is owner and finance only.
+    final role = ref.watch(currentVendorProvider)?.role;
+    final canChange = role == 'owner' || role == 'finance';
     return _Card(
       title: 'Payouts and bank',
       gap: 10,
@@ -610,6 +615,10 @@ class _BankCard extends StatelessWidget {
               // Bank name and last 4 only, never the full number.
               TextSpan(text: '${s.bankName} ••${s.bankLast4} · '),
               _linkSpan('See payouts', () => context.go(Routes.payouts)),
+              if (canChange) ...[
+                const TextSpan(text: ' · '),
+                _linkSpan('Change bank account', () => showBankChangeDialog(context)),
+              ],
             ],
           ),
           style: _body,
