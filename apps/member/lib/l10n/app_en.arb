@@ -1458,5 +1458,404 @@
         "type": "int"
       }
     }
-  }
+  },
+  "liveRollingPill": "Live · rolling",
+  "liveFixedPill": "Live · {months} months",
+  "@liveFixedPill": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "seatOpenBannerLead": "{name} is leaving on {date}.",
+  "@seatOpenBannerLead": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "seatOpenBannerBody": " Your price stays {price} for up to {months} months. {name} pays for the first, and Poolr's price guarantee covers up to {more} more.",
+  "@seatOpenBannerBody": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "months": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "more": {
+        "type": "int"
+      }
+    }
+  },
+  "seatOpenBannerBodyNoGuarantee": " Your price stays {price} for a month. {name} pays for it.",
+  "@seatOpenBannerBodyNoGuarantee": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whatHappensToPrice": "What happens to your price",
+  "stepNowTo": "Now to {date}",
+  "@stepNowTo": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "stepNowToNote": "{name} works their notice and keeps paying",
+  "@stepNowToNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stepDateRange": "{from} to {to}",
+  "@stepDateRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "stepProtected": "{price}, protected",
+  "@stepProtected": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "stepProtectedNote": "{name}'s last month at the full price covers the empty seat",
+  "@stepProtectedNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stepGuarantee": "{price}, Poolr price guarantee",
+  "@stepGuarantee": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "stepGuaranteeNote": "If the seat is still empty, Poolr pays the difference from its own fee",
+  "stepFromIfEmpty": "From {date}, if still empty",
+  "@stepFromIfEmpty": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "stepFromIfEmptyNote": "The {count}-business price. Back to {price} the moment someone joins",
+  "@stepFromIfEmptyNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "fillSeatTitle": "Fill the seat and nothing changes",
+  "fillSeatBody": "{count, plural, =0{You can share the open seat with businesses you know.} =1{Poolr is offering it to 1 business waiting for {vendor}. You can share it too.} other{Poolr is offering it to {count} businesses waiting for {vendor}. You can share it too.}}",
+  "@fillSeatBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "shareOpenSeat": "Share the open seat",
+  "mergingLead": "Merging:",
+  "mergingBody": " if another {vendor} pool can join yours and everyone's price goes down, Poolr merges them automatically. It never merges to a higher price.",
+  "@mergingBody": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "memberYou": "{name} · you",
+  "@memberYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberLeaving": "{name} · leaving {date}",
+  "@memberLeaving": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveThisPool": "Leave this pool",
+  "leavePoolTitle": "Leave the {vendor} pool",
+  "@leavePoolTitle": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "whyLeaving": "Why are you leaving?",
+  "whyLeavingRolling": "This is a rolling pool. Whoever leaves covers the cost of the empty seat, so the others' price doesn't jump.",
+  "leaveShareTitle": "Bring someone to take my seat",
+  "leaveShareBody": "Share a link. When they join, you leave straight away.",
+  "leaveFree": "Free",
+  "leaveShareCta": "Share my seat",
+  "leaveShareNote": "You keep your seat until someone joins.",
+  "leaveNoticeTitle": "Give {days} days' notice",
+  "@leaveNoticeTitle": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "leaveNoticeBody": "You pay {price} until {date}. Your last month is at {vendor}'s normal price, {normal}, charged today. If your seat stays empty, that keeps everyone else at {price} for a month, then Poolr's price guarantee takes over.",
+  "@leaveNoticeBody": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "vendor": {
+        "type": "String"
+      },
+      "normal": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveNoticeCta": "Give notice and pay {amount}",
+  "@leaveNoticeCta": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveNoticeNote": "If someone takes your seat during your notice, you get the extra back.",
+  "leaveProblemTitle": "Something is wrong with {vendor}",
+  "@leaveProblemTitle": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveProblemBody": "Tell Poolr what's happened. If we agree, you leave with no extra charge and {vendor} covers the cost.",
+  "@leaveProblemBody": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveProblemPrice": "£0 if upheld",
+  "leaveProblemCta": "Report the problem",
+  "leaveProblemNote": "{vendor} has 2 working days to reply. Their payment is held meanwhile.",
+  "@leaveProblemNote": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveFixedNote": "Fixed-term pools (3, 6 or 12 months) work differently: you're in for the term unless someone takes your seat.",
+  "noticeGiven": "Notice given. You leave on {date}.",
+  "@noticeGiven": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "whatDoYouNeed": "What do you need?",
+  "needHint": "For example: payroll for 8 staff, under £40 a month",
+  "speakTooltip": "Say what you need",
+  "typeOrSpeak": "Type, or tap the mic and speak",
+  "poolsYouCouldJoin": "Pools you could join now",
+  "suggestionLine": "{grade} · {joined} of {start} joined · {more} more to start",
+  "@suggestionLine": {
+    "placeholders": {
+      "grade": {
+        "type": "String"
+      },
+      "joined": {
+        "type": "int"
+      },
+      "start": {
+        "type": "int"
+      },
+      "more": {
+        "type": "int"
+      }
+    }
+  },
+  "joiningQuickest": "Joining a pool that's already filling is the quickest way in.",
+  "orStartYourOwn": "Or start your own",
+  "whichVendor": "Which vendor?",
+  "vendorHint": "Vendor name",
+  "notOnPoolrYet": "{vendor} isn't a Poolr vendor yet. You have two options:",
+  "@notOnPoolrYet": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "startConnectPool": "Start a Connect pool",
+  "connectOptionBody": "Find other businesses who want {vendor} and arrange it together, directly with {vendor}. Payments happen outside Poolr and aren't protected.",
+  "@connectOptionBody": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "proBadge": "PRO",
+  "inviteVendorToPoolr": "Invite {vendor} to Poolr",
+  "@inviteVendorToPoolr": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteOptionBody": "We ask them to apply. If they pass vetting, you can start a full pool with payments and protection.",
+  "forPoolrVendorLead": "For a Poolr vendor, starting a pool is free, with payments and protection. ",
+  "startVendorPool": "Start a {vendor} pool",
+  "@startVendorPool": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "connectFreeToJoin": "Joining a Connect pool is free. Only starting one needs Pro.",
+  "connectPoolTitle": "Connect pool",
+  "connectWarningLead": "Arranged outside Poolr. Not protected.",
+  "connectWarningBody": " {vendor} isn't a Poolr vendor, so no money goes through Poolr. There's no Stamp of Trust, no held payments and no disputes.",
+  "@connectWarningBody": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "connectStartedBy": "{count, plural, =1{Started by {name} · 1 business interested} other{Started by {name} · {count} businesses interested}}",
+  "@connectStartedBy": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bringOntoPoolr": "Bring {vendor} onto Poolr",
+  "@bringOntoPoolr": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "bringOntoPoolrBody": "If {vendor} passes vetting, this can become a full Poolr pool with one price, payments and protection.",
+  "@bringOntoPoolrBody": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteAsks": "{asked} of {count} members have asked",
+  "@inviteAsks": {
+    "placeholders": {
+      "asked": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "youAsked": "You've asked. Poolr will email {vendor}.",
+  "@youAsked": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "whosInterested": "Who's interested",
+  "startedIt": "{name} · started it",
+  "@startedIt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "joinSharesName": "Joining shares your business name with this group only.",
+  "connectJoined": "You're in this Connect pool.",
+  "proTitle": "Poolr Pro",
+  "proHeading": "Do more with Poolr",
+  "proSub": "Pools for Poolr vendors are always free. Pro is for businesses who want more.",
+  "proPerk1": "Start Connect pools",
+  "proPerk1Body": "Find businesses for any tool, even if the vendor isn't on Poolr",
+  "proPerk2": "Early access to new deals",
+  "proPerk2Body": "See new vendors 48 hours before everyone else",
+  "proPerk3": "First in line for freed seats",
+  "proPerk3Body": "When someone leaves a full pool, you're offered the seat first",
+  "proPerk4": "Priority disputes",
+  "proPerk4Body": "A Poolr reviewer picks up your case first",
+  "proPerk5": "More pools at once",
+  "proPerk5Body": "Up to 15 pools, instead of 5",
+  "proJoiningFree": "Joining any pool, including Connect pools, stays free.",
+  "startPro": "Start Pro · {price} a month",
+  "@startPro": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "proCancelNote": "Cancel any time. Price shown is an example."
 }

@@ -18,6 +18,12 @@ final poolsRepositoryProvider = Provider<PoolsRepository>(
 
 final commentsRepositoryProvider = Provider<CommentsRepository>((ref) => MockCommentsRepository());
 
+final proRepositoryProvider = Provider<ProRepository>((ref) => MockProRepository());
+
+final connectRepositoryProvider = Provider<ConnectRepository>(
+  (ref) => MockConnectRepository(pro: ref.watch(proRepositoryProvider)),
+);
+
 final walletRepositoryProvider = Provider<WalletRepository>((ref) => MockWalletRepository());
 
 /// Where share links point (board 1 address bar).

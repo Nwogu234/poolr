@@ -1430,4 +1430,361 @@ class AppLocalizationsEn extends AppLocalizations {
   String knowSomeoneSubSingle(String price, int n) {
     return 'The $price price unlocks when $n businesses are in.';
   }
+
+  @override
+  String get liveRollingPill => 'Live · rolling';
+
+  @override
+  String liveFixedPill(int months) {
+    return 'Live · $months months';
+  }
+
+  @override
+  String seatOpenBannerLead(String name, String date) {
+    return '$name is leaving on $date.';
+  }
+
+  @override
+  String seatOpenBannerBody(String price, int months, String name, int more) {
+    return ' Your price stays $price for up to $months months. $name pays for the first, and Poolr\'s price guarantee covers up to $more more.';
+  }
+
+  @override
+  String seatOpenBannerBodyNoGuarantee(String price, String name) {
+    return ' Your price stays $price for a month. $name pays for it.';
+  }
+
+  @override
+  String get whatHappensToPrice => 'What happens to your price';
+
+  @override
+  String stepNowTo(String date) {
+    return 'Now to $date';
+  }
+
+  @override
+  String stepNowToNote(String name) {
+    return '$name works their notice and keeps paying';
+  }
+
+  @override
+  String stepDateRange(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String stepProtected(String price) {
+    return '$price, protected';
+  }
+
+  @override
+  String stepProtectedNote(String name) {
+    return '$name\'s last month at the full price covers the empty seat';
+  }
+
+  @override
+  String stepGuarantee(String price) {
+    return '$price, Poolr price guarantee';
+  }
+
+  @override
+  String get stepGuaranteeNote => 'If the seat is still empty, Poolr pays the difference from its own fee';
+
+  @override
+  String stepFromIfEmpty(String date) {
+    return 'From $date, if still empty';
+  }
+
+  @override
+  String stepFromIfEmptyNote(int count, String price) {
+    return 'The $count-business price. Back to $price the moment someone joins';
+  }
+
+  @override
+  String get fillSeatTitle => 'Fill the seat and nothing changes';
+
+  @override
+  String fillSeatBody(int count, String vendor) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Poolr is offering it to $count businesses waiting for $vendor. You can share it too.',
+      one: 'Poolr is offering it to 1 business waiting for $vendor. You can share it too.',
+      zero: 'You can share the open seat with businesses you know.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareOpenSeat => 'Share the open seat';
+
+  @override
+  String get mergingLead => 'Merging:';
+
+  @override
+  String mergingBody(String vendor) {
+    return ' if another $vendor pool can join yours and everyone\'s price goes down, Poolr merges them automatically. It never merges to a higher price.';
+  }
+
+  @override
+  String memberYou(String name) {
+    return '$name · you';
+  }
+
+  @override
+  String memberLeaving(String name, String date) {
+    return '$name · leaving $date';
+  }
+
+  @override
+  String get leaveThisPool => 'Leave this pool';
+
+  @override
+  String leavePoolTitle(String vendor) {
+    return 'Leave the $vendor pool';
+  }
+
+  @override
+  String get whyLeaving => 'Why are you leaving?';
+
+  @override
+  String get whyLeavingRolling =>
+      'This is a rolling pool. Whoever leaves covers the cost of the empty seat, so the others\' price doesn\'t jump.';
+
+  @override
+  String get leaveShareTitle => 'Bring someone to take my seat';
+
+  @override
+  String get leaveShareBody => 'Share a link. When they join, you leave straight away.';
+
+  @override
+  String get leaveFree => 'Free';
+
+  @override
+  String get leaveShareCta => 'Share my seat';
+
+  @override
+  String get leaveShareNote => 'You keep your seat until someone joins.';
+
+  @override
+  String leaveNoticeTitle(int days) {
+    return 'Give $days days\' notice';
+  }
+
+  @override
+  String leaveNoticeBody(String price, String date, String vendor, String normal) {
+    return 'You pay $price until $date. Your last month is at $vendor\'s normal price, $normal, charged today. If your seat stays empty, that keeps everyone else at $price for a month, then Poolr\'s price guarantee takes over.';
+  }
+
+  @override
+  String leaveNoticeCta(String amount) {
+    return 'Give notice and pay $amount';
+  }
+
+  @override
+  String get leaveNoticeNote => 'If someone takes your seat during your notice, you get the extra back.';
+
+  @override
+  String leaveProblemTitle(String vendor) {
+    return 'Something is wrong with $vendor';
+  }
+
+  @override
+  String leaveProblemBody(String vendor) {
+    return 'Tell Poolr what\'s happened. If we agree, you leave with no extra charge and $vendor covers the cost.';
+  }
+
+  @override
+  String get leaveProblemPrice => '£0 if upheld';
+
+  @override
+  String get leaveProblemCta => 'Report the problem';
+
+  @override
+  String leaveProblemNote(String vendor) {
+    return '$vendor has 2 working days to reply. Their payment is held meanwhile.';
+  }
+
+  @override
+  String get leaveFixedNote =>
+      'Fixed-term pools (3, 6 or 12 months) work differently: you\'re in for the term unless someone takes your seat.';
+
+  @override
+  String noticeGiven(String date) {
+    return 'Notice given. You leave on $date.';
+  }
+
+  @override
+  String get whatDoYouNeed => 'What do you need?';
+
+  @override
+  String get needHint => 'For example: payroll for 8 staff, under £40 a month';
+
+  @override
+  String get speakTooltip => 'Say what you need';
+
+  @override
+  String get typeOrSpeak => 'Type, or tap the mic and speak';
+
+  @override
+  String get poolsYouCouldJoin => 'Pools you could join now';
+
+  @override
+  String suggestionLine(String grade, int joined, int start, int more) {
+    return '$grade · $joined of $start joined · $more more to start';
+  }
+
+  @override
+  String get joiningQuickest => 'Joining a pool that\'s already filling is the quickest way in.';
+
+  @override
+  String get orStartYourOwn => 'Or start your own';
+
+  @override
+  String get whichVendor => 'Which vendor?';
+
+  @override
+  String get vendorHint => 'Vendor name';
+
+  @override
+  String notOnPoolrYet(String vendor) {
+    return '$vendor isn\'t a Poolr vendor yet. You have two options:';
+  }
+
+  @override
+  String get startConnectPool => 'Start a Connect pool';
+
+  @override
+  String connectOptionBody(String vendor) {
+    return 'Find other businesses who want $vendor and arrange it together, directly with $vendor. Payments happen outside Poolr and aren\'t protected.';
+  }
+
+  @override
+  String get proBadge => 'PRO';
+
+  @override
+  String inviteVendorToPoolr(String vendor) {
+    return 'Invite $vendor to Poolr';
+  }
+
+  @override
+  String get inviteOptionBody =>
+      'We ask them to apply. If they pass vetting, you can start a full pool with payments and protection.';
+
+  @override
+  String get forPoolrVendorLead => 'For a Poolr vendor, starting a pool is free, with payments and protection. ';
+
+  @override
+  String startVendorPool(String vendor) {
+    return 'Start a $vendor pool';
+  }
+
+  @override
+  String get connectFreeToJoin => 'Joining a Connect pool is free. Only starting one needs Pro.';
+
+  @override
+  String get connectPoolTitle => 'Connect pool';
+
+  @override
+  String get connectWarningLead => 'Arranged outside Poolr. Not protected.';
+
+  @override
+  String connectWarningBody(String vendor) {
+    return ' $vendor isn\'t a Poolr vendor, so no money goes through Poolr. There\'s no Stamp of Trust, no held payments and no disputes.';
+  }
+
+  @override
+  String connectStartedBy(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Started by $name · $count businesses interested',
+      one: 'Started by $name · 1 business interested',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bringOntoPoolr(String vendor) {
+    return 'Bring $vendor onto Poolr';
+  }
+
+  @override
+  String bringOntoPoolrBody(String vendor) {
+    return 'If $vendor passes vetting, this can become a full Poolr pool with one price, payments and protection.';
+  }
+
+  @override
+  String inviteAsks(int asked, int count) {
+    return '$asked of $count members have asked';
+  }
+
+  @override
+  String youAsked(String vendor) {
+    return 'You\'ve asked. Poolr will email $vendor.';
+  }
+
+  @override
+  String get whosInterested => 'Who\'s interested';
+
+  @override
+  String startedIt(String name) {
+    return '$name · started it';
+  }
+
+  @override
+  String get joinSharesName => 'Joining shares your business name with this group only.';
+
+  @override
+  String get connectJoined => 'You\'re in this Connect pool.';
+
+  @override
+  String get proTitle => 'Poolr Pro';
+
+  @override
+  String get proHeading => 'Do more with Poolr';
+
+  @override
+  String get proSub => 'Pools for Poolr vendors are always free. Pro is for businesses who want more.';
+
+  @override
+  String get proPerk1 => 'Start Connect pools';
+
+  @override
+  String get proPerk1Body => 'Find businesses for any tool, even if the vendor isn\'t on Poolr';
+
+  @override
+  String get proPerk2 => 'Early access to new deals';
+
+  @override
+  String get proPerk2Body => 'See new vendors 48 hours before everyone else';
+
+  @override
+  String get proPerk3 => 'First in line for freed seats';
+
+  @override
+  String get proPerk3Body => 'When someone leaves a full pool, you\'re offered the seat first';
+
+  @override
+  String get proPerk4 => 'Priority disputes';
+
+  @override
+  String get proPerk4Body => 'A Poolr reviewer picks up your case first';
+
+  @override
+  String get proPerk5 => 'More pools at once';
+
+  @override
+  String get proPerk5Body => 'Up to 15 pools, instead of 5';
+
+  @override
+  String get proJoiningFree => 'Joining any pool, including Connect pools, stays free.';
+
+  @override
+  String startPro(String price) {
+    return 'Start Pro · $price a month';
+  }
+
+  @override
+  String get proCancelNote => 'Cancel any time. Price shown is an example.';
 }

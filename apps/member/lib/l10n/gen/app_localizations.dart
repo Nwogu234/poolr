@@ -2235,6 +2235,540 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The {price} price unlocks when {n} businesses are in.'**
   String knowSomeoneSubSingle(String price, int n);
+
+  /// No description provided for @liveRollingPill.
+  ///
+  /// In en, this message translates to:
+  /// **'Live · rolling'**
+  String get liveRollingPill;
+
+  /// No description provided for @liveFixedPill.
+  ///
+  /// In en, this message translates to:
+  /// **'Live · {months} months'**
+  String liveFixedPill(int months);
+
+  /// No description provided for @seatOpenBannerLead.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is leaving on {date}.'**
+  String seatOpenBannerLead(String name, String date);
+
+  /// No description provided for @seatOpenBannerBody.
+  ///
+  /// In en, this message translates to:
+  /// **' Your price stays {price} for up to {months} months. {name} pays for the first, and Poolr\'s price guarantee covers up to {more} more.'**
+  String seatOpenBannerBody(String price, int months, String name, int more);
+
+  /// No description provided for @seatOpenBannerBodyNoGuarantee.
+  ///
+  /// In en, this message translates to:
+  /// **' Your price stays {price} for a month. {name} pays for it.'**
+  String seatOpenBannerBodyNoGuarantee(String price, String name);
+
+  /// No description provided for @whatHappensToPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'What happens to your price'**
+  String get whatHappensToPrice;
+
+  /// No description provided for @stepNowTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Now to {date}'**
+  String stepNowTo(String date);
+
+  /// No description provided for @stepNowToNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} works their notice and keeps paying'**
+  String stepNowToNote(String name);
+
+  /// No description provided for @stepDateRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String stepDateRange(String from, String to);
+
+  /// No description provided for @stepProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'{price}, protected'**
+  String stepProtected(String price);
+
+  /// No description provided for @stepProtectedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s last month at the full price covers the empty seat'**
+  String stepProtectedNote(String name);
+
+  /// No description provided for @stepGuarantee.
+  ///
+  /// In en, this message translates to:
+  /// **'{price}, Poolr price guarantee'**
+  String stepGuarantee(String price);
+
+  /// No description provided for @stepGuaranteeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'If the seat is still empty, Poolr pays the difference from its own fee'**
+  String get stepGuaranteeNote;
+
+  /// No description provided for @stepFromIfEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'From {date}, if still empty'**
+  String stepFromIfEmpty(String date);
+
+  /// No description provided for @stepFromIfEmptyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The {count}-business price. Back to {price} the moment someone joins'**
+  String stepFromIfEmptyNote(int count, String price);
+
+  /// No description provided for @fillSeatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the seat and nothing changes'**
+  String get fillSeatTitle;
+
+  /// No description provided for @fillSeatBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{You can share the open seat with businesses you know.} =1{Poolr is offering it to 1 business waiting for {vendor}. You can share it too.} other{Poolr is offering it to {count} businesses waiting for {vendor}. You can share it too.}}'**
+  String fillSeatBody(int count, String vendor);
+
+  /// No description provided for @shareOpenSeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Share the open seat'**
+  String get shareOpenSeat;
+
+  /// No description provided for @mergingLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Merging:'**
+  String get mergingLead;
+
+  /// No description provided for @mergingBody.
+  ///
+  /// In en, this message translates to:
+  /// **' if another {vendor} pool can join yours and everyone\'s price goes down, Poolr merges them automatically. It never merges to a higher price.'**
+  String mergingBody(String vendor);
+
+  /// No description provided for @memberYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · you'**
+  String memberYou(String name);
+
+  /// No description provided for @memberLeaving.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · leaving {date}'**
+  String memberLeaving(String name, String date);
+
+  /// No description provided for @leaveThisPool.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this pool'**
+  String get leaveThisPool;
+
+  /// No description provided for @leavePoolTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the {vendor} pool'**
+  String leavePoolTitle(String vendor);
+
+  /// No description provided for @whyLeaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Why are you leaving?'**
+  String get whyLeaving;
+
+  /// No description provided for @whyLeavingRolling.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a rolling pool. Whoever leaves covers the cost of the empty seat, so the others\' price doesn\'t jump.'**
+  String get whyLeavingRolling;
+
+  /// No description provided for @leaveShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring someone to take my seat'**
+  String get leaveShareTitle;
+
+  /// No description provided for @leaveShareBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Share a link. When they join, you leave straight away.'**
+  String get leaveShareBody;
+
+  /// No description provided for @leaveFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get leaveFree;
+
+  /// No description provided for @leaveShareCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Share my seat'**
+  String get leaveShareCta;
+
+  /// No description provided for @leaveShareNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You keep your seat until someone joins.'**
+  String get leaveShareNote;
+
+  /// No description provided for @leaveNoticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Give {days} days\' notice'**
+  String leaveNoticeTitle(int days);
+
+  /// No description provided for @leaveNoticeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You pay {price} until {date}. Your last month is at {vendor}\'s normal price, {normal}, charged today. If your seat stays empty, that keeps everyone else at {price} for a month, then Poolr\'s price guarantee takes over.'**
+  String leaveNoticeBody(String price, String date, String vendor, String normal);
+
+  /// No description provided for @leaveNoticeCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Give notice and pay {amount}'**
+  String leaveNoticeCta(String amount);
+
+  /// No description provided for @leaveNoticeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'If someone takes your seat during your notice, you get the extra back.'**
+  String get leaveNoticeNote;
+
+  /// No description provided for @leaveProblemTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Something is wrong with {vendor}'**
+  String leaveProblemTitle(String vendor);
+
+  /// No description provided for @leaveProblemBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell Poolr what\'s happened. If we agree, you leave with no extra charge and {vendor} covers the cost.'**
+  String leaveProblemBody(String vendor);
+
+  /// No description provided for @leaveProblemPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'£0 if upheld'**
+  String get leaveProblemPrice;
+
+  /// No description provided for @leaveProblemCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Report the problem'**
+  String get leaveProblemCta;
+
+  /// No description provided for @leaveProblemNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{vendor} has 2 working days to reply. Their payment is held meanwhile.'**
+  String leaveProblemNote(String vendor);
+
+  /// No description provided for @leaveFixedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed-term pools (3, 6 or 12 months) work differently: you\'re in for the term unless someone takes your seat.'**
+  String get leaveFixedNote;
+
+  /// No description provided for @noticeGiven.
+  ///
+  /// In en, this message translates to:
+  /// **'Notice given. You leave on {date}.'**
+  String noticeGiven(String date);
+
+  /// No description provided for @whatDoYouNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you need?'**
+  String get whatDoYouNeed;
+
+  /// No description provided for @needHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: payroll for 8 staff, under £40 a month'**
+  String get needHint;
+
+  /// No description provided for @speakTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Say what you need'**
+  String get speakTooltip;
+
+  /// No description provided for @typeOrSpeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Type, or tap the mic and speak'**
+  String get typeOrSpeak;
+
+  /// No description provided for @poolsYouCouldJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pools you could join now'**
+  String get poolsYouCouldJoin;
+
+  /// No description provided for @suggestionLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{grade} · {joined} of {start} joined · {more} more to start'**
+  String suggestionLine(String grade, int joined, int start, int more);
+
+  /// No description provided for @joiningQuickest.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining a pool that\'s already filling is the quickest way in.'**
+  String get joiningQuickest;
+
+  /// No description provided for @orStartYourOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Or start your own'**
+  String get orStartYourOwn;
+
+  /// No description provided for @whichVendor.
+  ///
+  /// In en, this message translates to:
+  /// **'Which vendor?'**
+  String get whichVendor;
+
+  /// No description provided for @vendorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor name'**
+  String get vendorHint;
+
+  /// No description provided for @notOnPoolrYet.
+  ///
+  /// In en, this message translates to:
+  /// **'{vendor} isn\'t a Poolr vendor yet. You have two options:'**
+  String notOnPoolrYet(String vendor);
+
+  /// No description provided for @startConnectPool.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a Connect pool'**
+  String get startConnectPool;
+
+  /// No description provided for @connectOptionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Find other businesses who want {vendor} and arrange it together, directly with {vendor}. Payments happen outside Poolr and aren\'t protected.'**
+  String connectOptionBody(String vendor);
+
+  /// No description provided for @proBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'PRO'**
+  String get proBadge;
+
+  /// No description provided for @inviteVendorToPoolr.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite {vendor} to Poolr'**
+  String inviteVendorToPoolr(String vendor);
+
+  /// No description provided for @inviteOptionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We ask them to apply. If they pass vetting, you can start a full pool with payments and protection.'**
+  String get inviteOptionBody;
+
+  /// No description provided for @forPoolrVendorLead.
+  ///
+  /// In en, this message translates to:
+  /// **'For a Poolr vendor, starting a pool is free, with payments and protection. '**
+  String get forPoolrVendorLead;
+
+  /// No description provided for @startVendorPool.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a {vendor} pool'**
+  String startVendorPool(String vendor);
+
+  /// No description provided for @connectFreeToJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining a Connect pool is free. Only starting one needs Pro.'**
+  String get connectFreeToJoin;
+
+  /// No description provided for @connectPoolTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect pool'**
+  String get connectPoolTitle;
+
+  /// No description provided for @connectWarningLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Arranged outside Poolr. Not protected.'**
+  String get connectWarningLead;
+
+  /// No description provided for @connectWarningBody.
+  ///
+  /// In en, this message translates to:
+  /// **' {vendor} isn\'t a Poolr vendor, so no money goes through Poolr. There\'s no Stamp of Trust, no held payments and no disputes.'**
+  String connectWarningBody(String vendor);
+
+  /// No description provided for @connectStartedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Started by {name} · 1 business interested} other{Started by {name} · {count} businesses interested}}'**
+  String connectStartedBy(int count, String name);
+
+  /// No description provided for @bringOntoPoolr.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring {vendor} onto Poolr'**
+  String bringOntoPoolr(String vendor);
+
+  /// No description provided for @bringOntoPoolrBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If {vendor} passes vetting, this can become a full Poolr pool with one price, payments and protection.'**
+  String bringOntoPoolrBody(String vendor);
+
+  /// No description provided for @inviteAsks.
+  ///
+  /// In en, this message translates to:
+  /// **'{asked} of {count} members have asked'**
+  String inviteAsks(int asked, int count);
+
+  /// No description provided for @youAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve asked. Poolr will email {vendor}.'**
+  String youAsked(String vendor);
+
+  /// No description provided for @whosInterested.
+  ///
+  /// In en, this message translates to:
+  /// **'Who\'s interested'**
+  String get whosInterested;
+
+  /// No description provided for @startedIt.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · started it'**
+  String startedIt(String name);
+
+  /// No description provided for @joinSharesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining shares your business name with this group only.'**
+  String get joinSharesName;
+
+  /// No description provided for @connectJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re in this Connect pool.'**
+  String get connectJoined;
+
+  /// No description provided for @proTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Poolr Pro'**
+  String get proTitle;
+
+  /// No description provided for @proHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Do more with Poolr'**
+  String get proHeading;
+
+  /// No description provided for @proSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Pools for Poolr vendors are always free. Pro is for businesses who want more.'**
+  String get proSub;
+
+  /// No description provided for @proPerk1.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Connect pools'**
+  String get proPerk1;
+
+  /// No description provided for @proPerk1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Find businesses for any tool, even if the vendor isn\'t on Poolr'**
+  String get proPerk1Body;
+
+  /// No description provided for @proPerk2.
+  ///
+  /// In en, this message translates to:
+  /// **'Early access to new deals'**
+  String get proPerk2;
+
+  /// No description provided for @proPerk2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'See new vendors 48 hours before everyone else'**
+  String get proPerk2Body;
+
+  /// No description provided for @proPerk3.
+  ///
+  /// In en, this message translates to:
+  /// **'First in line for freed seats'**
+  String get proPerk3;
+
+  /// No description provided for @proPerk3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'When someone leaves a full pool, you\'re offered the seat first'**
+  String get proPerk3Body;
+
+  /// No description provided for @proPerk4.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority disputes'**
+  String get proPerk4;
+
+  /// No description provided for @proPerk4Body.
+  ///
+  /// In en, this message translates to:
+  /// **'A Poolr reviewer picks up your case first'**
+  String get proPerk4Body;
+
+  /// No description provided for @proPerk5.
+  ///
+  /// In en, this message translates to:
+  /// **'More pools at once'**
+  String get proPerk5;
+
+  /// No description provided for @proPerk5Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 15 pools, instead of 5'**
+  String get proPerk5Body;
+
+  /// No description provided for @proJoiningFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining any pool, including Connect pools, stays free.'**
+  String get proJoiningFree;
+
+  /// No description provided for @startPro.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Pro · {price} a month'**
+  String startPro(String price);
+
+  /// No description provided for @proCancelNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel any time. Price shown is an example.'**
+  String get proCancelNote;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
