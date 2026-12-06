@@ -1,7 +1,7 @@
 -- Leaving rules, protected prices, billing cycle, merging.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(25);
 
 -- Fixture: an approved vendor with a live monthly deal (starts at 3: £24, 4: £22.50, 5: £20).
 insert into auth.users (id, email)
@@ -77,6 +77,8 @@ select pg_temp.as_user(2);
 select public.give_notice(pg_temp.seat(2));
 reset role;
 update public.charges set status = 'succeeded' where seat_id = pg_temp.seat(2) and kind = 'leaver_month';
+select is((select fee_minor || '/' || vendor_minor || '/' || fund_minor from public.charges where seat_id = pg_temp.seat(2) and kind = 'leaver_month'),
+  '0/0/834', 'the leaver''s extra goes to the pool''s fund, not to the vendor or Poolr');
 set local role authenticated;
 select pg_temp.as_user(6);
 select is(pg_temp.join(6) ->> 'pool_number', '1', 'a new business can take a seat on notice');
@@ -105,7 +107,18 @@ select private.run_billing_cycle();
 select is((select amount_minor || '/' || subsidy_minor || '/' || vendor_minor from public.charges
             where seat_id = pg_temp.seat(1) and kind = 'pool_period' and period_start < now() - interval '1.5 seconds'),
   '2000/208/1675', 'member pays £20, £2.08 comes from the leaver fund, vendor gets its full share of £22.50');
-select ok((select bool_and(tax_minor + fee_minor + vendor_minor = amount_minor + subsidy_minor) from public.charges), 'every charge adds up');
+-- Protection runs out part-way: the fund has 2p left and the guarantee is used up.
+update public.pools set guarantee_left_minor = 0 where number = 1;
+update public.pool_seats set period_end = now() - interval '3 seconds' where status = 'active';
+select private.run_billing_cycle();
+select is((select string_agg(amount_minor::text, ',' order by amount_minor) from public.charges
+            where pool_id = (select id from public.pools where number = 1) and kind = 'pool_period'
+              and period_start < now() - interval '2.5 seconds'),
+  '2248,2250,2250,2250', 'when protection runs out members pay the real £22.50, less any gross subsidy left');
+select is((select sum(subsidy_minor)::bigint from public.charges where pool_id = (select id from public.pools where number = 1)
+            and period_start < now() - interval '2.5 seconds'), 2::bigint, 'only the 2p left in the fund is used');
+select ok((select bool_and(tax_minor + fee_minor + vendor_minor + fund_minor = amount_minor + subsidy_minor) from public.charges), 'every charge adds up');
+select is((select count(*) from public.charges where kind = 'leaver_month' and vendor_minor > 0), 0::bigint, 'vendors are never paid twice for a leaver');
 
 -- Two forming pools of another deal merge.
 insert into public.products (id, vendor_id, name, normal_price_minor, currency, status, start_at)
@@ -121,6 +134,9 @@ insert into public.pool_seats (pool_id, product_id, business_id, joined_by, paym
 select ok(private.merge_pools() >= 1, 'pools of the same deal that fit together merge');
 select is((select status::text from public.pools where id = '00000000-0000-0000-0000-00000000c001'), 'live',
   'and the merged pool starts once it reaches its size');
+select throws_ok($$ update public.pool_seats set pool_id = (select id from public.pools where number = 1 and product_id = '00000000-0000-0000-0000-00000000b000')
+                    where pool_id = '00000000-0000-0000-0000-00000000c001'
+                      and business_id in ('00000000-0000-0000-0000-000000000202', '00000000-0000-0000-0000-000000000203') $$, 'P0001', 'POOL_FULL', 'moving seats can never overfill a pool');
 
 select * from finish();
 rollback;

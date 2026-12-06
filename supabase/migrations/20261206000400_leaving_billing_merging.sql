@@ -38,9 +38,23 @@ $$;
 -- the old price; the gap to the real price is paid first from the leaver's
 -- extra, then from Poolr's fee (the price guarantee). Charges record it.
 alter table public.charges add column subsidy_minor bigint not null default 0 check (subsidy_minor >= 0);
+-- A leaver's extra is not income for the vendor or Poolr: it is held in the
+-- pool's leaver fund and reaches the vendor only through subsidised charges.
+alter table public.charges add column fund_minor bigint not null default 0 check (fund_minor >= 0);
 alter table public.charges drop constraint split_adds_up;
 alter table public.charges add constraint split_adds_up
-  check (tax_minor + fee_minor + vendor_minor = amount_minor + subsidy_minor);
+  check (tax_minor + fee_minor + vendor_minor + fund_minor = amount_minor + subsidy_minor);
+
+-- Merges move seats between pools, so the size check also watches pool_id.
+drop trigger pool_seats_size on public.pool_seats;
+create constraint trigger pool_seats_size after insert or update of status, pool_id on public.pool_seats
+  deferrable initially immediate for each row execute function private.check_pool_size();
+
+-- Net amount to a gross price (adds VAT where prices include it).
+create or replace function private.gross_from_net(p_net bigint, p_country char(2)) returns bigint
+language sql stable security definer set search_path = '' as $$
+  select p_net + coalesce((select (p_net * c.vat_rate_bps + 5000) / 10000 from public.countries c where c.code = p_country), 0);
+$$;
 
 alter table public.pools add column guarantee_left_minor bigint not null default 0;
 alter table public.pools add column price_changed_at timestamptz;
@@ -147,9 +161,9 @@ begin
     v_from_fund := least(v_gap, greatest(v_fund, 0));
     v_from_guarantee := least(v_gap - v_from_fund, s.guarantee_left_minor, v_fee);
     if v_from_fund + v_from_guarantee < v_gap then
-      -- Protection has run out: the member pays the rest of the real price.
-      v_amount := v_real - (v_from_fund + v_from_guarantee);
-      v_amount := v_amount;  -- tax inside recomputed below
+      -- Protection has run out: the member pays the rest of the real price
+      -- (the subsidy is net, so convert what the member owes back to gross).
+      v_amount := private.gross_from_net(v_real_net - (v_from_fund + v_from_guarantee), s.country_code);
     end if;
   end if;
   v_tax := private.tax_inside_minor(v_amount, s.country_code);
@@ -220,10 +234,18 @@ begin
   end if;
   v_leaves := now() + make_interval(days => private.notice_days(pr.id));
   update public.pool_seats set status = 'notice', notice_at = now(), leaves_at = v_leaves where id = s.id;
-  -- Last month at the normal price: the extra is charged now and funds the others' price.
+  -- Last month at the normal price: the extra is charged now and held in the
+  -- pool's leaver fund (no fee, nothing to the vendor directly).
   v_extra := greatest(pr.normal_price_minor - p.current_price_minor, 0);
   if v_extra > 0 then
-    v_charge := private.create_charge(s.id, 'leaver_month', v_extra, now(), v_leaves);
+    insert into public.charges (seat_id, business_id, pool_id, vendor_id, kind, period_start, period_end,
+                                amount_minor, tax_minor, fee_minor, vendor_minor, fund_minor, currency)
+    select s.id, s.business_id, p.id, pr.vendor_id, 'leaver_month', now(), v_leaves, v_extra,
+           private.tax_inside_minor(v_extra, b.country_code), 0, 0,
+           v_extra - private.tax_inside_minor(v_extra, b.country_code), pr.currency
+      from public.businesses b where b.id = s.business_id
+    on conflict on constraint one_charge_per_period do nothing
+    returning id into v_charge;
   end if;
   insert into public.pool_events (pool_id, kind, seats_now) values (p.id, 'seat_notice', private.open_seats(p.id));
   perform private.notify_pool(p.id, 'pool.member_leaving', jsonb_build_object('leaves_at', v_leaves));
@@ -277,7 +299,7 @@ begin
     -- Poolr guarantee runs for the configured months, up to the cap.
     select b.country_code, pr.currency, pr.vendor_id into v_country, v_currency, v_vendor
       from public.businesses b, public.products pr where b.id = s.business_id and pr.id = p.product_id;
-    v_fund := coalesce((select sum(amount_minor - tax_minor) from public.charges
+    v_fund := coalesce((select sum(fund_minor) from public.charges
                          where seat_id = s.id and kind = 'leaver_month' and status = 'succeeded'), 0);
     if v_fund > 0 then
       insert into public.ledger_entries (account, vendor_id, pool_id, amount_minor, currency, reason)
@@ -331,6 +353,7 @@ create or replace function private.process_leavers() returns int
 language plpgsql security definer set search_path = '' as $$
 declare r record; n int := 0;
 begin
+  if not pg_try_advisory_xact_lock(hashtextextended('job:process_leavers', 0)) then return 0; end if;  -- one run at a time
   for r in select id from public.pool_seats where status = 'notice' and leaves_at <= now() loop
     perform private.seat_leaves(r.id, false); n := n + 1;
   end loop;
@@ -342,6 +365,7 @@ create or replace function private.run_billing_cycle() returns int
 language plpgsql security definer set search_path = '' as $$
 declare r record; v_price bigint; n int := 0; v_pool uuid := null;
 begin
+  if not pg_try_advisory_xact_lock(hashtextextended('job:run_billing_cycle', 0)) then return 0; end if;  -- one run at a time
   for r in select s.id, s.pool_id, s.period_end, s.status, s.leaves_at
              from public.pool_seats s join public.pools p on p.id = s.pool_id join public.products pr on pr.id = p.product_id
             where s.status in ('active', 'notice') and p.status = 'live' and pr.deal_type = 'monthly'
@@ -382,6 +406,7 @@ create or replace function private.merge_pools() returns int
 language plpgsql security definer set search_path = '' as $$
 declare a record; b record; n int := 0; v_max int := private.rule_int('pool.max_seats')::int; v_price bigint;
 begin
+  if not pg_try_advisory_xact_lock(hashtextextended('job:merge_pools', 0)) then return 0; end if;  -- one run at a time
   for a in select p.id, p.product_id, p.status from public.pools p join public.products pr on pr.id = p.product_id
             where p.status in ('forming', 'live') and (p.status = 'forming' or pr.deal_type = 'monthly')
             order by private.open_seats(p.id) desc, p.number loop
@@ -395,6 +420,10 @@ begin
       continue when private.open_seats(a.id) + private.open_seats(b.id) > v_max;
       perform pg_advisory_xact_lock(hashtextextended('join:' || a.product_id::text, 0));
       perform 1 from public.pools where id in (a.id, b.id) order by id for update;
+      -- Re-check under the locks: a join may have landed since the loop read the sizes.
+      continue when (select count(*) from public.pools where id in (a.id, b.id) and status = a.status) < 2;
+      continue when private.taken_seats(a.id) + private.taken_seats(b.id) > v_max
+                 or exists (select 1 from public.pool_seats where pool_id in (a.id, b.id) and status = 'notice');
       if a.status = 'live' then
         -- Only if the merged price is no higher than either pool pays now.
         v_price := private.tier_price(a.product_id, private.open_seats(a.id) + private.open_seats(b.id));
@@ -418,6 +447,7 @@ create or replace function private.close_stale_one_off_pools() returns int
 language plpgsql security definer set search_path = '' as $$
 declare r record; n int := 0;
 begin
+  if not pg_try_advisory_xact_lock(hashtextextended('job:close_stale_one_off_pools', 0)) then return 0; end if;  -- one run at a time
   for r in select p.id from public.pools p join public.products pr on pr.id = p.product_id
             where p.status = 'forming' and pr.deal_type in ('one_off', 'lifetime')
               and p.created_at < now() - make_interval(days => private.rule_int('pool.one_off_close_days')::int) loop
