@@ -2062,4 +2062,332 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nextPoolListFailed => 'We couldn\'t add you to the list. Please try again.';
+
+  @override
+  String get reauthTitle => 'Confirm it\'s you';
+
+  @override
+  String get reauthSub1 => 'We\'ve sent a code to ';
+
+  @override
+  String get reauthSub2 => ' to confirm this change.';
+
+  @override
+  String get paymentMethodsTitle => 'Payment methods';
+
+  @override
+  String paymentMethodsCardLine(String brand, String last4) {
+    return '$brand ·· $last4';
+  }
+
+  @override
+  String get paymentMethodsBrandVisa => 'Visa';
+
+  @override
+  String get paymentMethodsBrandMastercard => 'Mastercard';
+
+  @override
+  String get paymentMethodsBrandAmex => 'Amex';
+
+  @override
+  String get paymentMethodsBrandOther => 'Card';
+
+  @override
+  String paymentMethodsExpires(String expiry) {
+    return 'Expires $expiry';
+  }
+
+  @override
+  String paymentMethodsExpiresNotUsed(String expiry) {
+    return 'Expires $expiry · not used';
+  }
+
+  @override
+  String get paymentMethodsDefault => 'Default';
+
+  @override
+  String get paymentMethodsUsedFor => 'Used for';
+
+  @override
+  String paymentMethodsPoolUse(String product) {
+    return '$product pool';
+  }
+
+  @override
+  String paymentMethodsPledgeUse(String product) {
+    return '$product pledge';
+  }
+
+  @override
+  String paymentMethodsPerMonth(String price) {
+    return '$price/month';
+  }
+
+  @override
+  String get paymentMethodsChargedWhenStarts => 'Charged when it starts';
+
+  @override
+  String get paymentMethodsEdit => 'Edit';
+
+  @override
+  String paymentMethodsEditLabel(String card) {
+    return 'Edit $card';
+  }
+
+  @override
+  String get paymentMethodsAddCard => 'Add a card';
+
+  @override
+  String get paymentMethodsStoredNote =>
+      'Card details are stored by our payment provider, never by Poolr, and never shown to vendors or other members.';
+
+  @override
+  String get paymentMethodsRemoveNote =>
+      'To remove your default card, set another card as default first. A card used by a live pool can\'t be removed until you move that pool to another card.';
+
+  @override
+  String get paymentMethodsMakeDefault => 'Make default';
+
+  @override
+  String get paymentMethodsRemove => 'Remove card';
+
+  @override
+  String get paymentMethodsCardInUse =>
+      'A card used by a live pool can\'t be removed until you move that pool to another card.';
+
+  @override
+  String get addCardTitle => 'Add a card';
+
+  @override
+  String get addCardApplePay => 'Apple Pay';
+
+  @override
+  String get addCardGooglePay => 'Google Pay';
+
+  @override
+  String get addCardOr => 'or enter card details';
+
+  @override
+  String get addCardNumber => 'Card number';
+
+  @override
+  String get addCardNumberHint => '1234 5678 9012 3456';
+
+  @override
+  String get addCardExpiry => 'Expiry';
+
+  @override
+  String get addCardExpiryHint => 'MM / YY';
+
+  @override
+  String get addCardCvc => 'Security code';
+
+  @override
+  String get addCardCvcHint => '3 digits';
+
+  @override
+  String get addCardName => 'Name on card';
+
+  @override
+  String get addCardNameHint => 'As it appears on the card';
+
+  @override
+  String get addCardPostcode => 'Billing postcode';
+
+  @override
+  String get addCardPostcodeHint => 'LS1 4AP';
+
+  @override
+  String get addCardDefault => 'Make this my default card';
+
+  @override
+  String get addCardDefaultBody => 'New pools will use it. Live pools stay on their card.';
+
+  @override
+  String get addCardSave => 'Save card';
+
+  @override
+  String get addCardHoldNote => 'We\'ll check the card with a £0 hold. Nothing is charged.';
+
+  @override
+  String get addCardFailed => 'We couldn\'t save this card. Check the details and try again.';
+
+  @override
+  String get billingTitle => 'Payments and invoices';
+
+  @override
+  String billingSpentIn(int year) {
+    return 'Spent in $year';
+  }
+
+  @override
+  String get billingSavedVsFull => 'Saved vs full price';
+
+  @override
+  String billingDownloadYear(int year) {
+    return 'Download all $year invoices for my accountant';
+  }
+
+  @override
+  String get billingComingUp => 'Coming up';
+
+  @override
+  String get billingPaid => 'Paid';
+
+  @override
+  String get billingInvoiceDetails => 'Invoice details';
+
+  @override
+  String billingDueOnCard(String date, String card) {
+    return '$date · $card';
+  }
+
+  @override
+  String billingCard(String brand, String last4) {
+    return '$brand ·· $last4';
+  }
+
+  @override
+  String get billingWhenPoolStarts => 'When the pool starts';
+
+  @override
+  String billingVatInvoice(String date, String invoice) {
+    return '$date · VAT invoice $invoice';
+  }
+
+  @override
+  String billingFinalPayment(String date) {
+    return '$date · final payment';
+  }
+
+  @override
+  String billingPriceDropped(String date, String price) {
+    return '$date · price dropped to $price';
+  }
+
+  @override
+  String get billingInvoice => 'Invoice';
+
+  @override
+  String get billingInvoicesSentTo => 'Invoices sent to';
+
+  @override
+  String get billingVatNumber => 'VAT number';
+
+  @override
+  String get billingSave => 'Save';
+
+  @override
+  String get billingCancel => 'Cancel';
+
+  @override
+  String get billingEmailInvalid => 'Enter a valid email address';
+
+  @override
+  String get billingChangeFailed => 'That didn\'t save. Try again.';
+
+  @override
+  String get resourcesSubtitle => 'Freebies, new products and ideas for your business';
+
+  @override
+  String get resourcesFilterForYou => 'For you';
+
+  @override
+  String get resourcesFilterFreebies => 'Freebies';
+
+  @override
+  String get resourcesFilterNew => 'New on Poolr';
+
+  @override
+  String get resourcesFilterGuides => 'Guides';
+
+  @override
+  String get resourcesFilterEvents => 'Events';
+
+  @override
+  String resourcesCommunityTitle(String place) {
+    return 'Your community · $place';
+  }
+
+  @override
+  String resourcesCommunitySaved(String amount) {
+    return '$amount saved this year';
+  }
+
+  @override
+  String resourcesCommunityByPractices(int count, String amount) {
+    return 'by $count practices pooling on Poolr · you saved $amount';
+  }
+
+  @override
+  String resourcesCommunityByBusinesses(int count, String amount) {
+    return 'by $count businesses pooling on Poolr · you saved $amount';
+  }
+
+  @override
+  String resourcesCommunityYouSaved(String amount) {
+    return 'You saved $amount this year';
+  }
+
+  @override
+  String resourcesTopPool(String name) {
+    return 'Top pool: $name';
+  }
+
+  @override
+  String resourcesFormingNearYou(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pools forming near you',
+      one: '1 pool forming near you',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get resourcesVettedVendor => 'vetted vendor';
+
+  @override
+  String get resourcesJustJoined => 'just joined Poolr';
+
+  @override
+  String get resourcesKindFreebie => 'Freebie';
+
+  @override
+  String get resourcesKindSponsored => 'Sponsored';
+
+  @override
+  String get resourcesKindGuide => 'Guide';
+
+  @override
+  String resourcesKindGuideRead(int n) {
+    return 'Guide · $n min read';
+  }
+
+  @override
+  String resourcesKindEvent(String when) {
+    return 'Event · $when';
+  }
+
+  @override
+  String get resourcesGetItFree => 'Get it free';
+
+  @override
+  String get resourcesSeeVendor => 'See the vendor';
+
+  @override
+  String get resourcesReadGuide => 'Read the guide';
+
+  @override
+  String get resourcesGoing => 'I\'m going';
+
+  @override
+  String get resourcesYouAreGoing => 'You\'re going';
+
+  @override
+  String get resourcesEmpty => 'Nothing here yet. Check back soon.';
+
+  @override
+  String get resourcesAdvertImage => 'Advert image';
 }
