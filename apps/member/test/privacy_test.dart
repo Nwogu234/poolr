@@ -60,6 +60,15 @@ void main() {
     expect(opened, [PrivacySampleData.exportLink]);
   });
 
+  testWidgets('a download link on another site is never opened', (tester) async {
+    repo = MockPrivacyRepository(exportLink: Uri.parse('https://evil.example.com/poolr-data.zip'));
+    await pump(tester);
+    await tester.tap(find.text('Download my data'));
+    await tester.pumpAndSettle();
+    expect(opened, isEmpty);
+    expect(find.text("We couldn't prepare your data. Try again."), findsOneWidget);
+  });
+
   testWidgets('download my data confirms it is you on REAUTH_REQUIRED, then retries', (tester) async {
     repo = MockPrivacyRepository(reauthOnExport: true);
     await pump(tester);

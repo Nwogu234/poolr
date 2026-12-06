@@ -58,6 +58,8 @@ class _PrivacyBodyState extends ConsumerState<_PrivacyBody> {
     setState(() => _exporting = true);
     try {
       final link = await withReauth(context, ref, () => ref.read(privacyRepositoryProvider).exportMyData());
+      // Only ever open a download on Poolr's own hosts.
+      if (!isTrustedDownload(link, ref.read(trustedDownloadHostsProvider))) throw StateError('untrusted link');
       await open(link);
     } on Object {
       messenger.showSnackBar(SnackBar(content: Text(l10n.privacyDownloadFailed)));

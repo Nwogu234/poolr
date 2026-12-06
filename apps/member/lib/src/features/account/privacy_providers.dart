@@ -24,3 +24,15 @@ final openExternalUrlProvider = Provider<Future<void> Function(Uri)>(
   (ref) =>
       (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
 );
+
+/// The Supabase project, set at deploy (`--dart-define=SUPABASE_URL=...`).
+const supabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: 'https://ubaonghkqrjhpcqsnzfu.supabase.co');
+
+/// Hosts a personal-data download may come from: Poolr's own web app and its
+/// Supabase storage. Anything else is refused, even if the server sent it.
+final trustedDownloadHostsProvider = Provider<Set<String>>(
+  (ref) => {Uri.parse(appUrl).host, Uri.parse(supabaseUrl).host},
+);
+
+/// True if [link] is https and on one of [hosts].
+bool isTrustedDownload(Uri link, Set<String> hosts) => link.scheme == 'https' && hosts.contains(link.host);

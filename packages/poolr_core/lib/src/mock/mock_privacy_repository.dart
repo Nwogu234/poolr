@@ -12,14 +12,23 @@ abstract final class PrivacySampleData {
   ];
 
   /// Mock signed link; the real one comes from storage and expires quickly.
-  static final exportLink = Uri.parse('https://files.poolr.co.uk/exports/u_aisha/poolr-data.zip?token=mock');
+  static final exportLink = Uri.parse(
+    'https://ubaonghkqrjhpcqsnzfu.supabase.co/storage/v1/object/sign/exports/u_aisha/poolr-data.zip?token=mock',
+  );
 }
 
 class MockPrivacyRepository implements PrivacyRepository {
   /// [reauthOnExport] makes the first export fail with REAUTH_REQUIRED, as
   /// the server does when the last sign-in is not recent (C5).
-  MockPrivacyRepository({AppUnlock? appUnlock, this._showInitials = false, this.reauthOnExport = false})
-    : _appUnlock = appUnlock ?? PrivacySampleData.appUnlock;
+  MockPrivacyRepository({
+    AppUnlock? appUnlock,
+    this._showInitials = false,
+    this.reauthOnExport = false,
+    Uri? exportLink,
+  }) : _appUnlock = appUnlock ?? PrivacySampleData.appUnlock,
+       _exportLink = exportLink ?? PrivacySampleData.exportLink;
+
+  final Uri _exportLink;
 
   final AppUnlock _appUnlock;
   bool _showInitials;
@@ -45,6 +54,6 @@ class MockPrivacyRepository implements PrivacyRepository {
       reauthOnExport = false;
       throw const ReauthRequiredException();
     }
-    return PrivacySampleData.exportLink;
+    return _exportLink;
   }
 }
