@@ -7,7 +7,7 @@ import '../auth/admin_auth_repository.dart';
 import 'admin_ui.dart';
 
 /// "Confirm it's you": the fresh email-code step before a sensitive admin
-/// change (C5, approved by CLEMENCE as a reuse of the O3 email-code screen).
+/// change (C5, approved by the product owner as a reuse of the O3 email-code screen).
 /// Not on the admin boards. Sends a fresh code to [email] and returns true
 /// only once the auth repository accepts the code (a fresh session is then
 /// in place, so REAUTH_REQUIRED actions go through).
