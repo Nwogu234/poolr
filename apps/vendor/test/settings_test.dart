@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:poolr_vendor/src/features/settings/confirm_code_dialog.dart';
+import 'package:poolr_vendor/src/common/confirm_code_dialog.dart';
 import 'package:poolr_vendor/src/routes.dart';
 
 import 'helpers.dart';

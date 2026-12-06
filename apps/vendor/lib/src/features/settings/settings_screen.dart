@@ -4,10 +4,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../../common/confirm_code_dialog.dart';
 import '../../common/portal_widgets.dart';
 import '../../data/backend.dart';
 import '../../routes.dart';
-import 'confirm_code_dialog.dart';
 import 'settings_data.dart';
 import 'settings_flags.dart';
 
