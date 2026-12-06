@@ -2,8 +2,17 @@
   "imports": {
     "@supabase/supabase-js": "npm:@supabase/supabase-js@2",
     "stripe": "npm:stripe@17",
-    "postgres": "npm:postgres@3"
+    "postgres": "npm:postgres@3",
+    "@anthropic-ai/sdk": "npm:@anthropic-ai/sdk@^1.17.0"
   },
-  "lint": { "rules": { "tags": ["recommended"] } },
-  "fmt": { "lineWidth": 110 }
+  "lint": {
+    "rules": {
+      "tags": [
+        "recommended"
+      ]
+    }
+  },
+  "fmt": {
+    "lineWidth": 110
+  }
 }

@@ -132,12 +132,15 @@ Members read `disputes` (own business) and `dispute_events` directly (Claude's `
 | `respond_dispute` | `p_dispute_id`, `p_action` (refund_and_close/offer/ask_poolr), `p_body`, `p_refund_minor?`, `p_offer_fix?`, `p_evidence_paths?` | `{status}`: refund_and_close settles at once (resolved by you, never a strike); offer → vendor_replied; ask_poolr → escalated |
 | `vendor_dispute_record` | `p_vendor_id` | `{strikes, upheld, pools, upheld_rate_pct, resolved_by_you, median_days_to_fix, penalty_until}` |
 | `request_member_removal` | `p_seat_id`, `p_reason` | `{dispute_id}` (owner only; goes straight to Poolr; upheld = member treated as a leaver and removed) |
-| `reply_inspection` | `p_inspection_id`, `p_reply` | `{ok}` |
+| `reply_inspection` | `p_inspection_id`, `p_kind` (fact_wrong/missing_context/general), `p_reply`, `p_evidence_paths?`, `p_show_public bool` | `{ok}` (owner, within the window) |
+| `accept_inspection` | `p_inspection_id` | `{status: 'published'}` ("No changes, publish as it is") |
 
 | Edge function | Body | Returns |
 | --- | --- | --- |
 | `stripe-connect-onboarding` | `{vendor_id}` | `{url}` (Stripe-hosted onboarding, ID + selfie before first payout) |
 | `companies-house-lookup` | `{query}` (name or number; signed in, no business needed) | `{results: [{name, company_number, status, locality, postcode, incorporated_on}]}` |
+
+Public: `inspection_report(p_vendor_id, p_quarter?)` → `{quarter, published_at, next_due, score, grade, summary, strengths, improvements, report_md, areas{area: {weight, score, evidence}}, vendor_reply (if shown), past[{quarter, grade, score}]}` (works signed out).
 
 Vendor reads: `vendor_dashboard_v` (sales this month, active seats, renewals, payouts due, open disputes, grade, score, strikes, reserve balance), `vendor_sales_v`, `payouts`, `vetting_status_v`, own `products`, `pools`, `pool_comments`, `disputes`, `inspections`.
 
@@ -153,10 +156,10 @@ All admin RPCs check `staff.role`. Every call is audited.
 | `set_category_slots` | admin | `p_category_id`, `p_country_code`, `p_max_vendors`, `p_waitlist_open` | `{ok}` |
 | `dispute_decision_preview` | staff | `p_dispute_id`, `p_outcome`, `p_refund_minor`, `p_give_strike` | `{held_minor, refund_minor, released_minor, upheld, pools, strike_number, is_warning, penalty_fee_bps, suspends}` (the Money and Vendor record lines) |
 | `decide_dispute` | inspector or admin, not involved in the case | `p_dispute_id`, `p_outcome`, `p_fix`, `p_refund_minor`, `p_give_strike bool`, `p_note` | `{status, outcome, refund_minor, strikes}`; refunds from the hold (over £500 waits for a second approver, C4), releases the rest, strikes, leave free, removal |
-| `schedule_inspection` | inspector | `p_vendor_id`, `p_quarter` | `{inspection_id}`; triggers `inspection-draft` |
-| `save_inspection` | inspector | `p_inspection_id`, `p_area_scores jsonb`, `p_report_md` | `{score, grade}` |
-| `send_inspection_to_vendor` | inspector | `p_inspection_id` | `{vendor_reply_due}` |
-| `sign_off_inspection` | admin | `p_inspection_id` | `{published_at, grade}`; sets vendor grade and fee |
+| `schedule_inspection` | staff, no link to the vendor | `p_vendor_id`, `p_quarter` ('2026-Q4') | `{inspection_id}`; computes the facts (`metrics`) and queues Claude's draft |
+| `save_inspection` | staff | `p_inspection_id`, `p_area_scores` ({area: score}), `p_summary`, `p_strengths text[]`, `p_improvements text[]`, `p_report_md?` | `{score, grade}` |
+| `sign_off_inspection` | staff | `p_inspection_id`, `p_opened_evidence`, `p_both_sides_shown`, `p_no_link` (the three checks) | `{status: 'sent_to_vendor', vendor_reply_due}` (10 working days) |
+| `publish_inspection` | staff | `p_inspection_id` | `{status: 'published'}` after the vendor replied or the window ended (a job publishes unreplied ones); sets grade, score and fee band; Inadequate pauses live products |
 | `moderate_post` | admin | `p_post_id`, `p_action` (publish/reject/ask), `p_note?` | `{status}` |
 | `publish_resource_post` | admin | `p_post jsonb` | `{post_id}` |
 | `request_rule_change` | admin | `p_changes jsonb`, `p_reason` | `{request_id}` |
@@ -169,8 +172,7 @@ All admin RPCs check `staff.role`. Every call is audited.
 | Edge function | Body | Returns |
 | --- | --- | --- |
 | `vetting-precheck` | `{vendor_id}` | `{findings[], risk, summary}` (Claude; stored in `vetting_applications.ai_precheck`) |
-| `inspection-draft` | `{inspection_id}` | `{area_scores, report_md}` (Claude draft from delivery, renewals, disputes, feedback) |
-| `dispute-ai` | `{dispute_id}` | `{summary, recommendation, reasons}` (staff-only event) |
+| `ai-runner` | cron (CRON_SECRET) | runs queued Claude jobs: inspection drafts (scores per area, evidence lines, summary, strengths, improvements) and staff-only `ai` events on escalated disputes. Untrusted text goes in tagged data blocks; JSON schema output; the database validates again |
 
 Admin reads: `admin_overview_v`, `risk_queue_v`, `demand_v` (searches, waitlists, connect-pool demand per vendor), `disputes`, `inspections`, `vendors`, `audit_log_v`, `rules`, `rule_change_requests`.
 

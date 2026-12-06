@@ -43,3 +43,10 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 - Leaving free for an upheld problem (rule 6): the others keep their price for `leave.leaver_months`, paid by the vendor through the leaver fund.
 - Working days skip weekends only; bank holidays are not counted yet.
 - Decisions can be made by inspectors (the Dispute decision board shows an inspector signed in) or admins.
+
+## Inspections (backend choices to check)
+
+- Six areas and weights from the sign-off board (delivery 25, renewals 20, disputes 15, feedback 15, responsiveness 15, listing 10), stored as the admin setting `inspection.weights`.
+- A setup counts as on time within 5 working days of joining (`inspection.setup_on_time_days`), since listings don't yet carry a promised setup time.
+- Inspectors (not only admins) sign off and publish, as the board shows an inspector signing; they must tick "I have no link to this vendor", and anyone on the vendor's team is refused.
+- An Inadequate grade pauses the vendor's live products until the next inspection.
