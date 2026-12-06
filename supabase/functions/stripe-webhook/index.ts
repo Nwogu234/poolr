@@ -5,6 +5,7 @@ import type Stripe from "stripe";
 import { db } from "../_shared/db.ts";
 import { env, json } from "../_shared/http.ts";
 import { cryptoProvider, stripe } from "../_shared/stripe.ts";
+import { currentDefaultBank } from "../_shared/vendor.ts";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
@@ -99,18 +100,15 @@ async function handle(event: Stripe.Event): Promise<void> {
       return;
     }
     case "account.external_account.created":
-    case "account.external_account.updated": {
-      // C3: a vendor's payout bank changed; payouts pause and the vendor is told.
+    case "account.external_account.updated":
+    case "account.external_account.deleted": {
+      // C3: re-read the account's current default bank from Stripe; only a
+      // different bank (fingerprint) pauses payouts and tells the vendor.
       if (!event.account) return;
-      const bank = event.data.object as Stripe.BankAccount | Stripe.Card;
-      if (bank.object === "bank_account") {
-        await sql`select private.vendor_bank_details(${event.account}, ${
-          bank.bank_name ?? null
-        }, ${bank.last4},
-                                                     ${bank.account_holder_name ?? null})`;
-      }
-      // C3 pause; a no-op if vendor-bank-account already recorded this change.
-      await sql`select private.vendor_bank_changed(${event.account})`;
+      const current = await currentDefaultBank(s.accounts, event.account);
+      if (!current) return;
+      await sql`select private.vendor_bank_seen(${event.account}, ${current.fingerprint}, ${current.bank_name},
+                                                ${current.last4}, ${current.account_holder_name})`;
       return;
     }
     default:

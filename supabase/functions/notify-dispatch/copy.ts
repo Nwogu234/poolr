@@ -60,6 +60,10 @@ const KINDS: Record<string, Copy> = {
     title: "Payout on its way",
     body: "Your next payout is scheduled. See the details in Poolr.",
   },
+  "staff.password_changed": {
+    title: "A staff password was changed",
+    body: "Their staff access is paused for 24 hours. If this wasn't expected, check it in the admin portal.",
+  },
   "vendor.vetting_request": {
     title: "Poolr needs one more thing",
     body: "Open your application in Poolr to see what the vetting team asked for.",

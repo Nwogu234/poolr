@@ -40,3 +40,50 @@ export function connectAccountParams(v: VendorRow) {
     metadata: { vendor_id: v.id },
   };
 }
+
+export type DefaultBank = {
+  fingerprint: string | null;
+  bank_name: string | null;
+  last4: string;
+  account_holder_name: string | null;
+};
+
+type BankLike = {
+  id?: string;
+  object: string;
+  default_for_currency?: boolean | null;
+  fingerprint?: string | null;
+  bank_name?: string | null;
+  last4: string;
+  account_holder_name?: string | null;
+};
+
+/** The default payout bank among a Connect account's external accounts, or null. */
+export function pickDefaultBank(items: BankLike[]): DefaultBank | null {
+  const bank = items.find((x) => x.object === "bank_account" && x.default_for_currency) ?? null;
+  if (!bank) return null;
+  return {
+    // Stripe's fingerprint can be null; then the external account id stands in,
+    // so a change is always recorded (re-adding the same bank counts too: safe side).
+    fingerprint: bank.fingerprint ?? (bank.id ? `id:${bank.id}` : null),
+    bank_name: bank.bank_name ?? null,
+    last4: bank.last4,
+    account_holder_name: bank.account_holder_name ?? null,
+  };
+}
+
+type ExternalAccounts = {
+  listExternalAccounts(
+    account: string,
+    params: { object: "bank_account"; limit: number },
+  ): Promise<{ data: unknown[] }>;
+};
+
+/** Fetches the account's current default bank from Stripe (never trust an event's object). */
+export async function currentDefaultBank(
+  accounts: ExternalAccounts,
+  account: string,
+): Promise<DefaultBank | null> {
+  const list = await accounts.listExternalAccounts(account, { object: "bank_account", limit: 20 });
+  return pickDefaultBank(list.data as BankLike[]);
+}

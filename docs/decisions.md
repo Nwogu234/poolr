@@ -90,13 +90,14 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 - Deleting an account closes the businesses that person owns (cards and team removed), so it waits until those businesses have left every pool and any open problem report is settled. A vendor owner contacts Poolr to close the vendor account first. To add / to go over: handing a business over to a teammate before deleting.
 - Download my data is a JSON file, 3 a day, with a link that works for 15 minutes. Teammates' exports leave out the business's cards; invoices appear for owners and invoice viewers.
 - Changing a teammate's role, setting the default card, downloading data and deleting the account all need "Confirm it's you" (email code in the last 5 minutes).
+- Staff sign-in is checked on the server, not just in the portal screen: the password step gives the portal a one-time key, the email code must follow within 15 minutes, and only that signed-in session becomes staff. Either step alone opens nothing. A staff password change (including "forgot password") signs staff out, pauses staff sign-in for 24 hours and emails every admin. Poolr's first admins get their password when their account is created, so the pause doesn't apply at launch.
 
 ## Vendor portal (backend choices to check)
 
 - Dashboard figures (renewals, set-ups on time, first reply) cover the last 90 days; the renewal comparison is against all of Poolr over the same 90 days.
 - Member comments reach the vendor dashboard only when the member leaves "Show my comment to the vendor" on (on by default, CLEMENCE); at most 3 from this month, with business type and town but no names. Members can switch it off any time.
 - "Next grade" tip names the inspection area with the most points left to win in the latest report.
-- Vendor bank accounts are added through Stripe (a token from the browser), and "name matches" compares the bank account holder with the company name. This is our own check, not bank-side Confirmation of Payee (still on the to-go-over list). Any bank change, including the first, starts the 3-day payout pause.
+- Vendor bank accounts are added through Stripe (a token from the browser), and "name matches" compares the bank account holder with the company name. This is our own check, not bank-side Confirmation of Payee (still on the to-go-over list). Any change of payout bank, including the first, starts the 3-day payout pause; Poolr always re-reads the current default bank from Stripe, so a status update on the same bank doesn't count as a change.
 - Vendors' Stripe accounts are set up so Poolr pays Stripe's fees and carries losses, and Stripe collects ID and business details on its own hosted pages.
 - A reviewer test login is kept in Supabase Vault, never shown back to the vendor, revealed only to staff with a fresh sign-in (every reveal recorded), and deleted 30 days after vetting ends.
 

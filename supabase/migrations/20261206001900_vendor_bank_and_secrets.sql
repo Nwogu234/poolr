@@ -25,40 +25,36 @@ begin
   perform private.audit_as('stripe', 'vendor.connect_account', 'vendor', p_vendor_id::text);
 end $$;
 
--- The bank details Stripe holds for the account; the name check compares the
--- account holder with the company name (Ltd/Limited, case and punctuation ignored).
-create or replace function private.vendor_bank_details(p_stripe_account text, p_bank_name text, p_last4 text, p_holder text)
-returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_vendor uuid; v_matches boolean;
-begin
-  select a.vendor_id, private.same_company_name(coalesce(p_holder, ''), v.business_name) into v_vendor, v_matches
-    from private.vendor_payment_accounts a join public.vendors v on v.id = a.vendor_id
-   where a.stripe_account_id = p_stripe_account;
-  if v_vendor is null then return null; end if;
-  update private.vendor_payment_accounts
-     set bank_name = left(p_bank_name, 80), bank_last4 = case when p_last4 ~ '^[0-9]{4}$' then p_last4 end,
-         bank_holder_name = left(p_holder, 120), bank_name_matches = v_matches
-   where vendor_id = v_vendor;
-  return jsonb_build_object('vendor_id', v_vendor, 'name_matches', v_matches);
-end $$;
+alter table private.vendor_payment_accounts add column bank_fingerprint text check (char_length(bank_fingerprint) <= 64);
 
--- C3 bank change: the same change reported twice (our function, then Stripe's
--- webhook) pauses and notifies once.
-create or replace function private.vendor_bank_changed(p_stripe_account text) returns void
+-- The account's current default bank, as fetched from Stripe (never taken
+-- from whichever bank object an event carries). Stores the details; only a
+-- different bank (fingerprint) counts as a change: C3 pause, owner, finance
+-- and staff told, audited. The name check compares the account holder with
+-- the company name (Ltd/Limited, case and punctuation ignored).
+create or replace function private.vendor_bank_seen(p_stripe_account text, p_fingerprint text, p_bank_name text,
+  p_last4 text, p_holder text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare v_vendor uuid;
+declare a private.vendor_payment_accounts; v_matches boolean; v_changed boolean;
 begin
-  update private.vendor_payment_accounts set bank_changed_at = now()
-   where stripe_account_id = p_stripe_account
-     and (bank_changed_at is null or bank_changed_at < now() - interval '10 minutes')
-  returning vendor_id into v_vendor;
-  if v_vendor is not null then
+  select * into a from private.vendor_payment_accounts where stripe_account_id = p_stripe_account for update;
+  if a.vendor_id is null or p_fingerprint is null then return null; end if;
+  select private.same_company_name(coalesce(p_holder, ''), business_name) into v_matches from public.vendors where id = a.vendor_id;
+  v_changed := a.bank_fingerprint is distinct from p_fingerprint;
+  update private.vendor_payment_accounts
+     set bank_fingerprint = p_fingerprint, bank_name = left(p_bank_name, 80),
+         bank_last4 = case when p_last4 ~ '^[0-9]{4}$' then p_last4 end,
+         bank_holder_name = left(p_holder, 120), bank_name_matches = v_matches,
+         bank_changed_at = case when v_changed then now() else bank_changed_at end
+   where vendor_id = a.vendor_id;
+  if v_changed then
     insert into private.outbox (kind, user_id, vendor_id, payload)
-    select 'vendor.bank_changed', m.user_id, v_vendor, jsonb_build_object('payouts_paused_days', private.rule_int('payout.bank_change_hold_days'))
-      from public.vendor_members m where m.vendor_id = v_vendor and m.role in ('owner', 'finance');
-    insert into private.outbox (kind, payload) values ('staff.vendor_bank_changed', jsonb_build_object('vendor_id', v_vendor));
-    perform private.audit_as('stripe', 'vendor.bank_changed', 'vendor', v_vendor::text);
+    select 'vendor.bank_changed', m.user_id, a.vendor_id, jsonb_build_object('payouts_paused_days', private.rule_int('payout.bank_change_hold_days'))
+      from public.vendor_members m where m.vendor_id = a.vendor_id and m.role in ('owner', 'finance');
+    insert into private.outbox (kind, payload) values ('staff.vendor_bank_changed', jsonb_build_object('vendor_id', a.vendor_id));
+    perform private.audit_as('stripe', 'vendor.bank_changed', 'vendor', a.vendor_id::text, jsonb_build_object('last4', p_last4));
   end if;
+  return jsonb_build_object('vendor_id', a.vendor_id, 'name_matches', v_matches, 'changed', v_changed);
 end $$;
 
 -- Payouts paused until (C3), for the bank-account answer.
@@ -185,7 +181,7 @@ begin
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
   foreach f in array array['vendor_stripe_account(uuid)', 'set_vendor_stripe_account(uuid,text)',
-                           'vendor_bank_details(text,text,text,text)', 'payouts_paused_until(uuid)',
+                           'vendor_bank_seen(text,text,text,text,text)', 'payouts_paused_until(uuid)',
                            'drop_vendor_secret(uuid)', 'purge_vendor_secrets()'] loop
     execute format('revoke all on function private.%s from public, anon, authenticated', f);
     execute format('grant execute on function private.%s to service_role', f);
