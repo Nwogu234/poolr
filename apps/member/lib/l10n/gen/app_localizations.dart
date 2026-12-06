@@ -2217,6 +2217,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} from {business} has invited you to pool on {vendor}'**
   String invitedYouFromTitle(String name, String business, String vendor);
+
+  /// No description provided for @shareMessageLifetime.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m pooling with a few businesses to get {vendor} for life for {price}, instead of {usual} a month. Want in? Nobody pays until {n} of us join.'**
+  String shareMessageLifetime(String vendor, String price, String usual, int n);
+
+  /// No description provided for @knowSomeoneSubOneOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Each business that joins lowers everyone\'s price. At {max}, you\'d all pay {price}.'**
+  String knowSomeoneSubOneOff(int max, String price);
+
+  /// No description provided for @knowSomeoneSubSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'The {price} price unlocks when {n} businesses are in.'**
+  String knowSomeoneSubSingle(String price, int n);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

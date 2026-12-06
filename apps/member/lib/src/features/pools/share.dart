@@ -12,9 +12,22 @@ import '../../providers.dart';
 /// The suggested invite message (boards 7 and 9b).
 String shareMessage(BuildContext context, MoneyFormat money, Deal d) {
   final l10n = context.l10n;
+  final (name, price, usual) = (d.vendor.name, money.format(d.startPrice), money.format(d.normalPrice));
+  return switch (d.dealType) {
+    DealType.monthly => l10n.shareMessageMonthly(name, price, usual, d.startAt),
+    // A lifetime price is set against the vendor's normal monthly price.
+    DealType.lifetime => l10n.shareMessageLifetime(name, price, usual, d.startAt),
+    DealType.oneOff => l10n.shareMessageOneOff(name, price, usual, d.startAt),
+  };
+}
+
+/// The line under "Know someone who'd want this?" (boards 7 and 9b).
+String knowSomeoneLine(BuildContext context, MoneyFormat money, Deal d) {
+  final l10n = context.l10n;
+  if (d.tierPrices.length == 1) return l10n.knowSomeoneSubSingle(money.format(d.startPrice), d.startAt);
   return d.dealType == DealType.monthly
-      ? l10n.shareMessageMonthly(d.vendor.name, money.format(d.startPrice), money.format(d.normalPrice), d.startAt)
-      : l10n.shareMessageOneOff(d.vendor.name, money.format(d.startPrice), money.format(d.normalPrice), d.startAt);
+      ? l10n.knowSomeoneSub(d.maxSeats, money.format(d.bestPrice))
+      : l10n.knowSomeoneSubOneOff(d.maxSeats, money.format(d.bestPrice));
 }
 
 /// The editable quoted message with "Edit message".

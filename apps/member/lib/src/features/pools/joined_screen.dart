@@ -108,7 +108,7 @@ class _JoinedBodyState extends ConsumerState<_JoinedBody> {
                 Semantics(header: true, child: Text(l10n.knowSomeone, style: PoolrType.section.copyWith(fontSize: 20))),
                 const SizedBox(height: 6),
                 Text(
-                  l10n.knowSomeoneSub(d.maxSeats, money.format(d.bestPrice)),
+                  knowSomeoneLine(context, money, d),
                   style: PoolrType.bodySm.copyWith(color: PoolrColors.slate, height: 1.45),
                 ),
                 const SizedBox(height: 18),

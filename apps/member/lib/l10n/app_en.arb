@@ -1419,5 +1419,44 @@
         "type": "String"
       }
     }
+  },
+  "shareMessageLifetime": "I'm pooling with a few businesses to get {vendor} for life for {price}, instead of {usual} a month. Want in? Nobody pays until {n} of us join.",
+  "@shareMessageLifetime": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "usual": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "knowSomeoneSubOneOff": "Each business that joins lowers everyone's price. At {max}, you'd all pay {price}.",
+  "@knowSomeoneSubOneOff": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "knowSomeoneSubSingle": "The {price} price unlocks when {n} businesses are in.",
+  "@knowSomeoneSubSingle": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
   }
 }

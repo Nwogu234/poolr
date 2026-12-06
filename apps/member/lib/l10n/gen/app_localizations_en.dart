@@ -1415,4 +1415,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String invitedYouFromTitle(String name, String business, String vendor) {
     return '$name from $business has invited you to pool on $vendor';
   }
+
+  @override
+  String shareMessageLifetime(String vendor, String price, String usual, int n) {
+    return 'I\'m pooling with a few businesses to get $vendor for life for $price, instead of $usual a month. Want in? Nobody pays until $n of us join.';
+  }
+
+  @override
+  String knowSomeoneSubOneOff(int max, String price) {
+    return 'Each business that joins lowers everyone\'s price. At $max, you\'d all pay $price.';
+  }
+
+  @override
+  String knowSomeoneSubSingle(String price, int n) {
+    return 'The $price price unlocks when $n businesses are in.';
+  }
 }
