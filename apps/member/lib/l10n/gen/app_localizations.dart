@@ -2860,6 +2860,390 @@ abstract class AppLocalizations {
   /// **'You\'ve sent today\'s invites. Try again tomorrow.'**
   String get vendorInviteRateLimited;
 
+  /// No description provided for @reauthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you'**
+  String get reauthTitle;
+
+  /// No description provided for @reauthSub1.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ve sent a code to '**
+  String get reauthSub1;
+
+  /// No description provided for @reauthSub2.
+  ///
+  /// In en, this message translates to:
+  /// **' to confirm this change.'**
+  String get reauthSub2;
+
+  /// No description provided for @paymentMethodsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment methods'**
+  String get paymentMethodsTitle;
+
+  /// No description provided for @paymentMethodsCardLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{brand} ·· {last4}'**
+  String paymentMethodsCardLine(String brand, String last4);
+
+  /// No description provided for @paymentMethodsBrandVisa.
+  ///
+  /// In en, this message translates to:
+  /// **'Visa'**
+  String get paymentMethodsBrandVisa;
+
+  /// No description provided for @paymentMethodsBrandMastercard.
+  ///
+  /// In en, this message translates to:
+  /// **'Mastercard'**
+  String get paymentMethodsBrandMastercard;
+
+  /// No description provided for @paymentMethodsBrandAmex.
+  ///
+  /// In en, this message translates to:
+  /// **'Amex'**
+  String get paymentMethodsBrandAmex;
+
+  /// No description provided for @paymentMethodsBrandOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get paymentMethodsBrandOther;
+
+  /// No description provided for @paymentMethodsExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires {expiry}'**
+  String paymentMethodsExpires(String expiry);
+
+  /// No description provided for @paymentMethodsExpiresNotUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires {expiry} · not used'**
+  String paymentMethodsExpiresNotUsed(String expiry);
+
+  /// No description provided for @paymentMethodsDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get paymentMethodsDefault;
+
+  /// No description provided for @paymentMethodsUsedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Used for'**
+  String get paymentMethodsUsedFor;
+
+  /// No description provided for @paymentMethodsPoolUse.
+  ///
+  /// In en, this message translates to:
+  /// **'{product} pool'**
+  String paymentMethodsPoolUse(String product);
+
+  /// No description provided for @paymentMethodsPledgeUse.
+  ///
+  /// In en, this message translates to:
+  /// **'{product} pledge'**
+  String paymentMethodsPledgeUse(String product);
+
+  /// No description provided for @paymentMethodsPerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{price}/month'**
+  String paymentMethodsPerMonth(String price);
+
+  /// No description provided for @paymentMethodsChargedWhenStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Charged when it starts'**
+  String get paymentMethodsChargedWhenStarts;
+
+  /// No description provided for @paymentMethodsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get paymentMethodsEdit;
+
+  /// No description provided for @paymentMethodsEditLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {card}'**
+  String paymentMethodsEditLabel(String card);
+
+  /// No description provided for @paymentMethodsAddCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a card'**
+  String get paymentMethodsAddCard;
+
+  /// No description provided for @paymentMethodsStoredNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Card details are stored by our payment provider, never by Poolr, and never shown to vendors or other members.'**
+  String get paymentMethodsStoredNote;
+
+  /// No description provided for @paymentMethodsRemoveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'To remove your default card, set another card as default first. A card used by a live pool can\'t be removed until you move that pool to another card.'**
+  String get paymentMethodsRemoveNote;
+
+  /// No description provided for @paymentMethodsMakeDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Make default'**
+  String get paymentMethodsMakeDefault;
+
+  /// No description provided for @paymentMethodsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove card'**
+  String get paymentMethodsRemove;
+
+  /// No description provided for @paymentMethodsCardInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'A card used by a live pool can\'t be removed until you move that pool to another card.'**
+  String get paymentMethodsCardInUse;
+
+  /// No description provided for @addCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a card'**
+  String get addCardTitle;
+
+  /// No description provided for @addCardApplePay.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Pay'**
+  String get addCardApplePay;
+
+  /// No description provided for @addCardGooglePay.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Pay'**
+  String get addCardGooglePay;
+
+  /// No description provided for @addCardOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or enter card details'**
+  String get addCardOr;
+
+  /// No description provided for @addCardNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Card number'**
+  String get addCardNumber;
+
+  /// No description provided for @addCardNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'1234 5678 9012 3456'**
+  String get addCardNumberHint;
+
+  /// No description provided for @addCardExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry'**
+  String get addCardExpiry;
+
+  /// No description provided for @addCardExpiryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'MM / YY'**
+  String get addCardExpiryHint;
+
+  /// No description provided for @addCardCvc.
+  ///
+  /// In en, this message translates to:
+  /// **'Security code'**
+  String get addCardCvc;
+
+  /// No description provided for @addCardCvcHint.
+  ///
+  /// In en, this message translates to:
+  /// **'3 digits'**
+  String get addCardCvcHint;
+
+  /// No description provided for @addCardName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name on card'**
+  String get addCardName;
+
+  /// No description provided for @addCardNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'As it appears on the card'**
+  String get addCardNameHint;
+
+  /// No description provided for @addCardPostcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Billing postcode'**
+  String get addCardPostcode;
+
+  /// No description provided for @addCardPostcodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'LS1 4AP'**
+  String get addCardPostcodeHint;
+
+  /// No description provided for @addCardDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this my default card'**
+  String get addCardDefault;
+
+  /// No description provided for @addCardDefaultBody.
+  ///
+  /// In en, this message translates to:
+  /// **'New pools will use it. Live pools stay on their card.'**
+  String get addCardDefaultBody;
+
+  /// No description provided for @addCardSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save card'**
+  String get addCardSave;
+
+  /// No description provided for @addCardHoldNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll check the card with a £0 hold. Nothing is charged.'**
+  String get addCardHoldNote;
+
+  /// No description provided for @addCardFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t save this card. Check the details and try again.'**
+  String get addCardFailed;
+
+  /// No description provided for @billingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments and invoices'**
+  String get billingTitle;
+
+  /// No description provided for @billingSpentIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent in {year}'**
+  String billingSpentIn(int year);
+
+  /// No description provided for @billingSavedVsFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved vs full price'**
+  String get billingSavedVsFull;
+
+  /// No description provided for @billingDownloadYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Download all {year} invoices for my accountant'**
+  String billingDownloadYear(int year);
+
+  /// No description provided for @billingComingUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming up'**
+  String get billingComingUp;
+
+  /// No description provided for @billingPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get billingPaid;
+
+  /// No description provided for @billingInvoiceDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice details'**
+  String get billingInvoiceDetails;
+
+  /// No description provided for @billingDueOnCard.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · {card}'**
+  String billingDueOnCard(String date, String card);
+
+  /// No description provided for @billingCard.
+  ///
+  /// In en, this message translates to:
+  /// **'{brand} ·· {last4}'**
+  String billingCard(String brand, String last4);
+
+  /// No description provided for @billingWhenPoolStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'When the pool starts'**
+  String get billingWhenPoolStarts;
+
+  /// No description provided for @billingVatInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · VAT invoice {invoice}'**
+  String billingVatInvoice(String date, String invoice);
+
+  /// No description provided for @billingFinalPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · final payment'**
+  String billingFinalPayment(String date);
+
+  /// No description provided for @billingPriceDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · price dropped to {price}'**
+  String billingPriceDropped(String date, String price);
+
+  /// No description provided for @billingInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get billingInvoice;
+
+  /// No description provided for @billingInvoicesSentTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices sent to'**
+  String get billingInvoicesSentTo;
+
+  /// No description provided for @billingVatNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT number'**
+  String get billingVatNumber;
+
+  /// No description provided for @billingSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get billingSave;
+
+  /// No description provided for @billingCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get billingCancel;
+
+  /// No description provided for @billingEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address'**
+  String get billingEmailInvalid;
+
+  /// No description provided for @billingChangeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t save. Try again.'**
+  String get billingChangeFailed;
+
   /// No description provided for @resourcesSubtitle.
   ///
   /// In en, this message translates to:
