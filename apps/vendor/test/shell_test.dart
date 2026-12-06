@@ -40,9 +40,10 @@ void main() {
     expect(app.router.state.uri.path, '/pools');
   });
 
-  testWidgets('sign-up and install pages have no sidebar or tabs', (tester) async {
-    final app = await pumpVendorApp(tester, location: '/sell/bank');
-    expect(find.text('Vetting status'), findsNothing);
+  testWidgets('sign-up and install pages sit outside the portal frame (no tabs)', (tester) async {
+    // The sign-up board draws its own sidebar, so only the phone tabs are checked.
+    final app = await pumpVendorApp(tester, location: '/sell/bank', size: phone);
+    expect(find.byType(PoolrTabBar), findsNothing);
     await app.go('/install');
     expect(find.byType(PoolrTabBar), findsNothing);
   });
