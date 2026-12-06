@@ -1,0 +1,56 @@
+{
+  "board": "VDisputes",
+  "title": "V7. Disputes",
+  "items": [
+    {
+      "text": "The paperclip next to invoice-nov.pdf is a simple grey line drawing instead of the coloured paperclip emoji.",
+      "image": "build.png",
+      "rect": [
+        306,
+        298,
+        128,
+        26
+      ]
+    },
+    {
+      "text": "The attachment invoice-nov.pdf is shown as on the design but cannot be opened yet; it opens once the page is connected to real files.",
+      "image": "build.png",
+      "rect": [
+        306,
+        298,
+        128,
+        26
+      ]
+    },
+    {
+      "text": "The reply box has no small drag handle in its bottom-right corner, so it cannot be resized by dragging.",
+      "image": "build.png",
+      "rect": [
+        294,
+        711,
+        655,
+        80
+      ]
+    },
+    {
+      "text": "The test font is a touch wider than the browser's, so a few lines break one word earlier or later (the intro now breaks after 'decides', the Poolr message after 'pays', the third strikes point before '6 months') and the right-hand cards sit 4 to 7 pixels lower.",
+      "image": "build.png",
+      "rect": [
+        273,
+        90,
+        720,
+        44
+      ]
+    },
+    {
+      "text": "Added: after you press Send response, the button turns pale and can no longer be pressed, and the choice and the message are locked. Nothing else changes yet; it will really send once connected.",
+      "image": "build_sent.png",
+      "rect": [
+        294,
+        808,
+        655,
+        44
+      ]
+    }
+  ]
+}
