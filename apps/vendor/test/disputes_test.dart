@@ -10,7 +10,42 @@ import 'package:poolr_vendor/src/routes.dart';
 
 import 'helpers.dart';
 
+/// The board's example response, typed in the way a vendor would (real data
+/// starts with an empty box and nothing chosen).
+Future<void> fillBoardResponse(WidgetTester tester, {String option = 'Refund £4 and close it'}) async {
+  await tester.tap(find.text(option));
+  await tester.pump();
+  await tester.enterText(
+    find.byType(TextField),
+    'Sorry, our billing counted a leaver twice. Refunded, and fixed for everyone.',
+  );
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  testWidgets('real data: the reply box starts empty, nothing is chosen, and Send does nothing', (tester) async {
+    final app = await pumpVendorApp(tester, location: Routes.disputes);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    final checkedOptions = tester.widgetList<Semantics>(
+      find.byWidgetPredicate((w) => w is Semantics && w.properties.checked == true),
+    );
+    expect(checkedOptions, isEmpty);
+
+    app.api.calls.clear();
+    await tester.tap(find.text('Send response'));
+    await tester.pumpAndSettle();
+    expect(app.api.calls.where((c) => c.$2 == 'respond_dispute'), isEmpty);
+    await expectScreen(tester, 'disputes_wire_start');
+
+    // Picking an option alone is not enough; a message is needed too.
+    await tester.tap(find.text('Refund £4 and close it'));
+    await tester.pump();
+    await tester.tap(find.text('Send response'));
+    await tester.pumpAndSettle();
+    expect(app.api.calls.where((c) => c.$2 == 'respond_dispute'), isEmpty);
+  });
+
   testWidgets('shows the open dispute, its timeline, the record and closed cases', (tester) async {
     await pumpVendorApp(tester, location: Routes.disputes);
 
@@ -40,8 +75,11 @@ void main() {
         .properties
         .checked!;
 
-    expect(checked('Refund £4 and close it'), isTrue);
+    expect(checked('Refund £4 and close it'), isFalse);
     expect(checked('Ask Poolr to decide'), isFalse);
+    await tester.tap(find.text('Refund £4 and close it'));
+    await tester.pump();
+    expect(checked('Refund £4 and close it'), isTrue);
 
     await tester.tap(find.text('Ask Poolr to decide'));
     await tester.pump();
@@ -52,6 +90,7 @@ void main() {
     await tester.pump();
 
     await tester.enterText(find.byType(TextField), 'Refunded today.');
+    await tester.pump();
     await tester.tap(find.text('Send response'));
     await tester.pumpAndSettle();
 
@@ -66,11 +105,13 @@ void main() {
 
   testWidgets('golden: computer board', (tester) async {
     await pumpVendorApp(tester, location: Routes.disputes);
+    await fillBoardResponse(tester);
     await expectScreen(tester, 'disputes');
   });
 
   testWidgets('golden: after Send response', (tester) async {
     await pumpVendorApp(tester, location: Routes.disputes);
+    await fillBoardResponse(tester);
     await tester.tap(find.text('Send response'));
     await tester.pumpAndSettle();
     await expectScreen(tester, 'disputes_sent');
@@ -236,6 +277,7 @@ void main() {
         await tester.tap(find.text(title));
         await tester.pump();
         await tester.enterText(find.byType(TextField), '  Sorted, thanks.  ');
+        await tester.pump();
         app.api.calls.clear();
         await tester.tap(find.text('Send response'));
         await tester.pumpAndSettle();
@@ -255,6 +297,7 @@ void main() {
         location: Routes.disputes,
         setUp: (api, _) => api.failRpc('respond_dispute', 'COMMENT_HAS_PAYMENT_DETAILS', hint: 'Backend words'),
       );
+      await fillBoardResponse(tester);
       await tester.tap(find.text('Send response'));
       await tester.pumpAndSettle();
       expect(find.text("For your safety, comments can't include card or bank details."), findsOneWidget);
@@ -341,6 +384,7 @@ void main() {
       expect(find.textContaining('£0'), findsNothing);
       await expectScreen(tester, 'disputes_wire_no_amount');
 
+      await fillBoardResponse(tester, option: 'Refund and close it');
       await tester.tap(find.text('Send response'));
       await tester.pumpAndSettle();
       expect(rpcCalls(app, 'respond_dispute').single.containsKey('p_refund_minor'), isFalse);

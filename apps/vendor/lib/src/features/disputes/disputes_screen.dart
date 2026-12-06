@@ -44,7 +44,7 @@ class _DisputesBody extends StatelessWidget {
         _CaseCard(dispute: d),
         if (d.canRespond) ...[
           const SizedBox(height: 16),
-          _ResponseCard(key: ValueKey(d.id), dispute: d, draft: data.draftReply, initial: data.suggestedAction),
+          _ResponseCard(key: ValueKey(d.id), dispute: d, draft: data.draftReply ?? '', initial: data.suggestedAction),
         ],
       ],
     ];
@@ -252,15 +252,22 @@ class _ResponseCard extends ConsumerStatefulWidget {
 
   final VendorDispute dispute;
   final String draft;
-  final DisputeAction initial;
+
+  /// Nothing is chosen on real data: the vendor must pick.
+  final DisputeAction? initial;
 
   @override
   ConsumerState<_ResponseCard> createState() => _ResponseCardState();
 }
 
 class _ResponseCardState extends ConsumerState<_ResponseCard> {
-  late DisputeAction _action = widget.initial;
-  late final _message = TextEditingController(text: widget.draft);
+  late DisputeAction? _action = widget.initial;
+  late final _message = TextEditingController(text: widget.draft)..addListener(_changed);
+
+  void _changed() => setState(() {});
+
+  /// Send stays off until the vendor has picked an option and written something.
+  bool get _ready => _action != null && _message.text.trim().isNotEmpty;
   bool _sent = false;
   bool _sending = false;
   String? _error;
@@ -276,12 +283,14 @@ class _ResponseCardState extends ConsumerState<_ResponseCard> {
       _sending = true;
       _error = null;
     });
+    final action = _action;
+    if (action == null) return;
     try {
       await ref
           .read(disputesRepositoryProvider)
           .respond(
             disputeId: widget.dispute.id,
-            action: _action,
+            action: action,
             body: _message.text.trim(),
             refundMinor: widget.dispute.refundMinor,
           );
@@ -301,6 +310,7 @@ class _ResponseCardState extends ConsumerState<_ResponseCard> {
     final refundMinor = widget.dispute.refundMinor;
     final refund = refundMinor == null ? null : money(refundMinor, currency: widget.dispute.currency);
     final locked = _sent || _sending;
+    final canSend = !locked && _ready;
     final options = [
       (
         DisputeAction.refundAndClose,
@@ -359,15 +369,15 @@ class _ResponseCardState extends ConsumerState<_ResponseCard> {
           const SizedBox(height: 17),
           Semantics(
             button: true,
-            enabled: !locked,
+            enabled: canSend,
             child: SizedBox(
               height: 44,
               child: Material(
-                color: locked ? PoolrColors.blue.withValues(alpha: 0.5) : PoolrColors.blue,
+                color: canSend ? PoolrColors.blue : PoolrColors.blue.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(10),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
-                  onTap: locked ? null : _send,
+                  onTap: canSend ? _send : null,
                   highlightColor: PoolrColors.deepBlue,
                   splashColor: PoolrColors.deepBlue,
                   child: Center(

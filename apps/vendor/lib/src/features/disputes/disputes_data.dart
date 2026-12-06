@@ -118,19 +118,21 @@ class DisputesPageData {
     required this.open,
     required this.record,
     required this.closed,
-    required this.draftReply,
-    required this.suggestedAction,
+    this.draftReply,
+    this.suggestedAction,
   });
 
   final List<VendorDispute> open;
   final VendorDisputeRecord record;
   final List<ClosedDispute> closed;
 
-  /// Text already in the reply box on the board.
-  final String draftReply;
+  /// Text already in the reply box: the board's example in sample mode
+  /// only; null on real data (the box starts empty).
+  final String? draftReply;
 
-  /// Option selected on the board.
-  final DisputeAction suggestedAction;
+  /// Option already chosen: the board's in sample mode only; null on real
+  /// data, so the vendor must pick (one click must never admit fault).
+  final DisputeAction? suggestedAction;
 }
 
 /// The Disputes page for the vendor the portal is showing.

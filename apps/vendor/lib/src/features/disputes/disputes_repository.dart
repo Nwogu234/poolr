@@ -52,10 +52,8 @@ class DisputesRepository {
       ],
       record: recordFromJson(record),
       closed: [for (final r in rows.where((r) => !_openStatuses.contains(r['status']))) closedFromJson(r)],
-      // TODO(contract): the board pre-fills an example reply and picks
-      // "Refund and close it"; nothing in the backend suggests a reply.
-      draftReply: 'Sorry, our billing counted a leaver twice. Refunded, and fixed for everyone.',
-      suggestedAction: DisputeAction.refundAndClose,
+      // The reply box starts empty and no option is chosen (Gilfoyle): the
+      // board's example reply lives in tests only.
     );
   }
 
