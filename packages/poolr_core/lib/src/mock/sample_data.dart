@@ -1,11 +1,13 @@
 import '../models/account.dart';
 import '../models/comment.dart';
+import '../models/connect.dart';
 import '../models/deal.dart';
 import '../models/inbox.dart';
 import '../models/inspection.dart';
 import '../models/money.dart';
 import '../models/my_pools.dart';
 import '../models/pool.dart';
+import '../models/pool_outlook.dart';
 import '../models/pool_preview.dart';
 import '../models/vendor.dart';
 import '../models/wallet.dart';
@@ -390,7 +392,12 @@ abstract final class SampleData {
         number: 2,
         status: PoolStatus.live,
         startedBy: 'Kettle & Co',
-        members: _members(4),
+        members: [
+          PoolMember(businessName: 'Bright Dental Ltd', joinedAt: DateTime(2026, 9), isYou: true),
+          PoolMember(businessName: 'Harlow Physio Ltd', joinedAt: DateTime(2026, 9)),
+          PoolMember(businessName: 'Northside Dental', joinedAt: DateTime(2026, 9)),
+          PoolMember(businessName: 'Kettle & Co', joinedAt: DateTime(2026, 9), startedPool: true),
+        ],
       ),
       priceNow: const Money.whole(24, gbp),
       shareSlug: 'shieldbox-kettle',
@@ -427,6 +434,47 @@ abstract final class SampleData {
       endedAt: DateTime(2026, 11),
     ),
   ];
+
+  /// Board 9d: Kettle & Co gave notice in the Shieldbox pool.
+  static final shieldboxOutlook = PoolOutlook(
+    priceNow: const Money.whole(24, gbp),
+    leaver: Leaver(businessName: 'Kettle & Co', leavesAt: DateTime(2027, 1, 12)),
+    protectedUntil: DateTime(2027, 2, 12),
+    guaranteeUntil: DateTime(2027, 4, 12),
+    priceAfter: const Money.whole(28, gbp),
+    waitingCount: 6,
+  );
+
+  /// Board 9e: leaving the rolling Shieldbox pool.
+  static final shieldboxLeaveQuote = LeaveQuote(
+    noticeDays: 30,
+    leavesAt: DateTime(2027, 1, 12),
+    lastMonth: const Money.whole(40, gbp),
+    normalPrice: const Money.whole(40, gbp),
+  );
+
+  /// The Connect pool on the Connect pool board.
+  static const tallyrollConnect = ConnectPool(
+    id: 'c_tallyroll',
+    shareSlug: 'x7Kp2qWm',
+    vendorName: 'Tallyroll',
+    startedBy: 'Harlow Physio',
+    memberCount: 3,
+    inviteAsks: 2,
+    isMember: false,
+    members: [
+      ConnectMember(businessName: 'Harlow Physio Ltd', isStarter: true),
+      ConnectMember(businessName: 'Kettle & Co'),
+      ConnectMember(businessName: 'Northside Dental'),
+    ],
+    comments: [
+      ConnectComment(
+        id: 'cc1',
+        authorBusiness: 'Harlow Physio',
+        body: "I've emailed Tallyroll's sales team. They offered £32 each if 4 of us sign up.",
+      ),
+    ],
+  );
 
   static final myPoolsSummary = MyPoolsSummary(
     monthlyTotal: const Money.whole(62, gbp),
