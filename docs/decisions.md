@@ -106,3 +106,8 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 - Payouts are built and sent once a day at 09:00 UK winter time (UTC); billing and leaver jobs run hourly.
 - A job that fails 3 times in a row emails staff, and admins get a small health list (`job_health`) for the portal.
 - To add / to go over: the daily "member standing" update listed in the plan has no rules written yet (what moves a member between Member, Trusted and Long-standing), so it isn't scheduled.
+
+## Poolr Pro (backend choices to check)
+
+- Pro is a monthly Stripe subscription per person, at the price set in Stripe (the UI's £9 is an example). Pro switches on when the first payment is confirmed.
+- If a renewal payment fails, Pro stays on while Stripe retries, and the member is told. Cancelling keeps Pro to the end of the paid month. Deleting the account stops Pro at once.

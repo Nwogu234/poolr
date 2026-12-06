@@ -10,7 +10,7 @@ Legend for "Read by": **self** = the signed-in user, **biz** = members of that b
 
 | Table | Key fields | Read by |
 | --- | --- | --- |
-| `profiles` | `id` (= auth user), `full_name`, `avatar_path`, `job_title`, `phone`, `standing` (member/trusted/long_standing), `is_pro`, `frozen`, `banned`, `deleted_at` | self; first name + avatar visible to pool/vendor via `pool_members_v` |
+| `profiles` | `id` (= auth user), `full_name`, `avatar_path`, `job_title`, `phone`, `standing` (member/trusted/long_standing), `is_pro`, `pro_status` (none/active/cancelling/past_due), `pro_renews_at`, `frozen`, `banned`, `deleted_at` | self; first name + avatar visible to pool/vendor via `pool_members_v` |
 | `businesses` | `id`, `name`, `country_code`, `company_number`, `sector`, `size_band`, `postcode`, `logo_path`, `verified_at`, `invoice_email` | biz, staff |
 | `business_members` | `business_id`, `user_id`, `role` (owner/can_join/invoices_only), `monthly_limit_minor` | biz |
 | `team_invites` | `id`, `business_id` or `vendor_id`, `email`, `member_role` / `vendor_role`, `monthly_limit_minor`, `expires_at`, `accepted_at` | the invited email, the team owner, staff |
