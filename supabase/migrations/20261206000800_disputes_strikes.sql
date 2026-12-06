@@ -81,6 +81,12 @@ create table public.member_feedback (
   updated_at timestamptz not null default now()
 );
 
+-- Refunds remember their case, and the vendor-side effects are applied only
+-- once a refund is cleared to go (pending), never while awaiting approval.
+alter table public.refunds add column dispute_id uuid references public.disputes (id);
+alter table public.refunds add column vendor_part_minor bigint;
+alter table public.refunds add column effects_applied_at timestamptz;
+
 -- ---------------------------------------------------------------------------
 -- Helpers
 -- ---------------------------------------------------------------------------
@@ -145,17 +151,54 @@ language sql stable security definer set search_path = '' as $$
    where d.id = p_dispute;
 $$;
 
--- Refund up to p_amount from the held charges (newest first). The vendor bears
--- the refund up to its share of each charge: from the pending payout when the
--- money has not left, otherwise from its reserve (a negative reserve is taken
--- from the next payout). Poolr bears any part above the vendor's share.
+-- Vendor-side effects of a dispute refund, applied once it is pending: the
+-- vendor bears it up to its share of the charge, from the scheduled payout if
+-- the money has not left, otherwise from its reserve (a negative reserve comes
+-- off the next payout). Poolr bears any part above the vendor's share.
+create or replace function private.apply_refund_effects(p_refund uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare f public.refunds; c public.charges; v_paid_out boolean; v_part bigint; v_total bigint;
+begin
+  select * into f from public.refunds where id = p_refund for update;
+  if f.id is null or f.status <> 'pending' or f.effects_applied_at is not null or f.dispute_id is null then return; end if;
+  select * into c from public.charges where id = f.charge_id for update;
+  v_paid_out := exists (select 1 from public.payout_items i join public.payouts p on p.id = i.payout_id
+                        where i.charge_id = c.id and p.status <> 'scheduled');
+  v_part := least(f.amount_minor, greatest(c.vendor_minor - coalesce((select sum(vendor_part_minor) from public.refunds
+                                                  where charge_id = c.id and effects_applied_at is not null), 0), 0));
+  if v_paid_out then
+    insert into public.ledger_entries (account, vendor_id, pool_id, amount_minor, currency, reason, charge_id)
+    values ('vendor_reserve', c.vendor_id, c.pool_id, -v_part, c.currency, 'dispute refund', c.id);
+  else
+    update public.payout_items set vendor_minor = greatest(vendor_minor - v_part, 0) where charge_id = c.id;
+    update public.payouts p set gross_minor = greatest(p.gross_minor - v_part, 0), amount_minor = greatest(p.amount_minor - v_part, 0)
+     where p.id = (select payout_id from public.payout_items where charge_id = c.id) and p.status = 'scheduled';
+  end if;
+  update public.refunds set source = case when v_paid_out then 'vendor_reserve' else 'vendor_payout' end,
+         vendor_part_minor = v_part, effects_applied_at = now() where id = f.id;
+  select coalesce(sum(amount_minor), 0) into v_total from public.refunds where charge_id = c.id and status in ('pending', 'sent');
+  update public.charges set status = case when v_total >= c.amount_minor then 'refunded' else 'partially_refunded' end::public.charge_status
+   where id = c.id;
+  perform private.sync_dispute_refund(f.dispute_id);
+end $$;
+
+-- disputes.refund_minor counts only refunds cleared to go.
+create or replace function private.sync_dispute_refund(p_dispute uuid) returns void
+language sql security definer set search_path = '' as $$
+  update public.disputes set refund_minor = coalesce((select sum(amount_minor) from public.refunds
+                                                       where dispute_id = p_dispute and status in ('pending', 'sent')), 0)
+   where id = p_dispute;
+$$;
+
+-- Refund up to p_amount from the held charges (newest first). Returns the
+-- amount cleared now; any part over the C4 threshold waits for a second person.
 create or replace function private.dispute_refund(p_dispute uuid, p_amount bigint, p_reason text) returns bigint
 language plpgsql security definer set search_path = '' as $$
-declare c record; v_left bigint := p_amount; v_take bigint; v_paid_out boolean; v_vendor_part bigint; v_total bigint := 0;
+declare c record; v_left bigint := p_amount; v_take bigint; v_id uuid; v_awaiting boolean := false;
 begin
   if p_amount <= 0 then return 0; end if;
   for c in
-    select ch.*, ch.amount_minor - coalesce((select sum(f.amount_minor) from public.refunds f
+    select ch.id, ch.business_id, ch.amount_minor - coalesce((select sum(f.amount_minor) from public.refunds f
                                               where f.charge_id = ch.id and f.status not in ('rejected', 'failed')), 0) as refundable
       from public.disputes d join public.charges ch on ch.id = any (d.held_charge_ids)
      where d.id = p_dispute order by ch.created_at desc for update of ch
@@ -163,29 +206,21 @@ begin
     exit when v_left <= 0;
     v_take := least(v_left, c.refundable);
     continue when v_take <= 0;
-    v_paid_out := exists (select 1 from public.payout_items i join public.payouts p on p.id = i.payout_id
-                          where i.charge_id = c.id and p.status <> 'scheduled');
-    insert into public.refunds (charge_id, business_id, amount_minor, source, reason, requested_by)
-    values (c.id, c.business_id, v_take, case when v_paid_out then 'vendor_reserve' else 'vendor_payout' end,
-            left(p_reason, 300), auth.uid());
-    v_vendor_part := least(v_take, c.vendor_minor);
-    if v_paid_out then
-      insert into public.ledger_entries (account, vendor_id, pool_id, amount_minor, currency, reason, charge_id)
-      values ('vendor_reserve', c.vendor_id, c.pool_id, -v_vendor_part, c.currency, 'dispute refund', c.id);
+    insert into public.refunds (charge_id, business_id, amount_minor, source, reason, requested_by, dispute_id)
+    values (c.id, c.business_id, v_take, 'vendor_payout', left(p_reason, 300), auth.uid(), p_dispute)
+    returning id into v_id;
+    if (select status from public.refunds where id = v_id) = 'pending' then
+      perform private.apply_refund_effects(v_id);
     else
-      -- Still in a scheduled payout: shrink it.
-      update public.payout_items set vendor_minor = greatest(vendor_minor - v_vendor_part, 0) where charge_id = c.id;
-      update public.payouts p set gross_minor = greatest(p.gross_minor - v_vendor_part, 0),
-                                  amount_minor = greatest(p.amount_minor - v_vendor_part, 0)
-       where p.id = (select payout_id from public.payout_items where charge_id = c.id) and p.status = 'scheduled';
+      v_awaiting := true;
     end if;
-    update public.charges set status = case when v_take >= c.refundable and c.refundable = c.amount_minor then 'refunded'
-                                            else 'partially_refunded' end::public.charge_status
-     where id = c.id;
     v_left := v_left - v_take;
-    v_total := v_total + v_take;
   end loop;
-  return v_total;
+  if v_awaiting then
+    perform private.dispute_event(p_dispute, 'system', 'The refund is waiting for a second Poolr approver.');
+  end if;
+  perform private.sync_dispute_refund(p_dispute);
+  return (select refund_minor from public.disputes where id = p_dispute);
 end $$;
 
 create or replace function private.release_dispute_holds(p_dispute uuid) returns void
@@ -688,6 +723,65 @@ begin
   end loop;
   return n;
 end $$;
+
+
+-- ---------------------------------------------------------------------------
+-- Second approvals (C4): apply a dispute refund's effects only on approval
+-- ---------------------------------------------------------------------------
+create or replace function public.decide_approval(p_request_id uuid, p_approve boolean)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare r public.approval_requests; v_dispute uuid;
+begin
+  perform private.uid();
+  if not private.is_staff('finance') then perform private.err('NOT_ALLOWED'); end if;
+  select * into r from public.approval_requests where id = p_request_id for update;
+  if not found or r.status <> 'pending' then perform private.err('WRONG_STATE'); end if;
+  if r.requested_by = auth.uid() then perform private.err('SECOND_ADMIN_REQUIRED', 'Someone else must approve this.'); end if;
+  if r.vendor_id is not null and private.is_vendor_member(r.vendor_id) then perform private.err('NOT_ALLOWED'); end if;
+  update public.approval_requests set status = case when p_approve then 'approved' else 'rejected' end,
+         decided_by = auth.uid(), decided_at = now() where id = r.id;
+  if r.kind = 'refund' then
+    update public.refunds set status = case when p_approve then 'pending' else 'rejected' end
+     where id = r.target_id and status = 'awaiting_approval'
+     returning dispute_id into v_dispute;
+    if p_approve then
+      perform private.apply_refund_effects(r.target_id);
+    elsif v_dispute is not null then
+      perform private.dispute_event(v_dispute, 'system', 'A refund on this case was not approved.');
+      perform private.sync_dispute_refund(v_dispute);
+    end if;
+  elsif p_approve then
+    update public.payouts set held = false, hold_reason = null where id = r.target_id and status = 'scheduled';
+  end if;
+  perform private.audit('approval.decide', r.kind, r.target_id::text, jsonb_build_object('approve', p_approve, 'amount_minor', r.amount_minor));
+  return jsonb_build_object('status', case when p_approve then 'approved' else 'rejected' end);
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Evidence bucket: private; upload only under your own user id; read by the
+-- uploader or by anyone who can see a case (or inspection reply) that cites
+-- the file. Files cited only in Claude's notes are staff-only.
+-- ---------------------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('evidence', 'evidence', false, 10485760,
+        array['image/png', 'image/jpeg', 'image/webp', 'image/heic', 'application/pdf', 'text/csv', 'text/plain'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+create or replace function private.can_read_evidence(p_path text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select (storage.foldername(p_path))[1] = auth.uid()::text
+      or private.is_staff()
+      or exists (select 1 from public.disputes d where p_path = any (d.evidence) and private.can_see_dispute(d.id))
+      or exists (select 1 from public.dispute_events e where p_path = any (e.evidence) and e.actor_role <> 'ai'
+                 and private.can_see_dispute(e.dispute_id));
+$$;
+grant execute on function private.can_read_evidence(text) to authenticated;
+
+create policy evidence_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'evidence' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy evidence_read on storage.objects for select to authenticated
+  using (bucket_id = 'evidence' and private.can_read_evidence(name));
 
 -- ---------------------------------------------------------------------------
 -- Row level security and grants

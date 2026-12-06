@@ -1,7 +1,7 @@
 -- Dispute Lab: reports, holds, vendor fixes, Poolr decisions, refunds, strikes, removal, feedback.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(41);
+select plan(49);
 
 -- Fixture: an approved vendor with a live monthly deal (starts at 3: £24, 4: £22.50, 5: £20).
 insert into auth.users (id, email)
@@ -162,6 +162,47 @@ select pg_temp.as_staff();
 select lives_ok($$ select public.decide_dispute((select d from t), 'upheld', null, 0, false, 'Messages confirmed.') $$, 'Poolr upholds a removal');
 reset role;
 select is((select status::text from public.pool_seats where id = (select seat2 from t)), 'removed', 'the member is removed');
+
+-- C4: a dispute refund over the threshold that is rejected changes nothing --------
+reset role;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a2', 'finance@test.local');
+insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000000a2', 'finance', 'Fin');
+update public.rules set value = '300' where key = 'refund.second_approval_minor' and country_code is null;
+create temp table before as select
+  (select status::text from public.charges where business_id = '00000000-0000-0000-0000-000000000203' order by created_at limit 1) as charge_status,
+  (select sum(amount_minor) from public.payouts) as payouts_total,
+  (select coalesce(sum(amount_minor), 0) from public.ledger_entries where account = 'vendor_reserve') as reserve;
+set local role authenticated;
+select pg_temp.as_user(3);
+update t set d = (public.report_problem((select seat3 from t), 'charged_wrongly', 'Charged twice', 'refund_this_month') ->> 'dispute_id')::uuid;
+select pg_temp.as_vendor();
+select public.respond_dispute((select d from t), 'refund_and_close', 'Refunding', 400);
+reset role;
+select is((select status from public.refunds where dispute_id = (select d from t)), 'awaiting_approval', 'C4: over the threshold waits');
+select is((select refund_minor from public.disputes where id = (select d from t)), 0::bigint, 'nothing counted as refunded yet');
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a2', 'role', 'authenticated')::text, true);
+select public.decide_approval((select id from public.approval_requests where status = 'pending' limit 1), false);
+reset role;
+select ok((select charge_status = (select status::text from public.charges where business_id = '00000000-0000-0000-0000-000000000203' order by created_at limit 1)
+             and payouts_total = (select sum(amount_minor) from public.payouts)
+             and reserve = (select coalesce(sum(amount_minor), 0) from public.ledger_entries where account = 'vendor_reserve') from before),
+  'rejected: charge, payouts and reserve unchanged');
+select ok(exists (select 1 from public.dispute_events where dispute_id = (select d from t) and body like '%not approved%'),
+  'the case says the refund was not approved');
+
+-- Evidence bucket ---------------------------------------------------------------
+grant select, insert on storage.objects to authenticated;
+set local role authenticated;
+select pg_temp.as_user(1);
+select lives_ok($$ insert into storage.objects (bucket_id, name) values ('evidence', '00000000-0000-0000-0000-000000000101/invoice-nov.pdf') $$,
+  'members upload under their own folder');
+select throws_ok($$ insert into storage.objects (bucket_id, name) values ('evidence', '00000000-0000-0000-0000-000000000102/x.pdf') $$,
+  '42501', null, 'not into someone else''s folder');
+select pg_temp.as_vendor();
+select is((select count(*) from storage.objects where bucket_id = 'evidence'), 1::bigint, 'the vendor on the case can read cited evidence');
+select pg_temp.as_user(7);
+select is((select count(*) from storage.objects where bucket_id = 'evidence'), 0::bigint, 'others cannot');
 
 -- Feedback, withdrawal and upkeep ----------------------------------------------
 set local role authenticated;
