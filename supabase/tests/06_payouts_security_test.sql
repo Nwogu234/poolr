@@ -29,7 +29,7 @@ insert into public.payment_methods (id, business_id, brand, last4, exp_month, ex
 -- join as user i for business i with card i
 create function pg_temp.as_user(i int) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'),
-    'email', 'u' || i || '@test.local', 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)),
+    'email', 'u' || i || '@test.local', 'role', 'authenticated', 'session_id', 'test-session', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)),
     'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 create function pg_temp.join(i int) returns jsonb language sql as $$
@@ -89,12 +89,13 @@ select is((select sum(amount_minor)::bigint from public.ledger_entries where acc
 -- C4 -------------------------------------------------------------------------
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000009a1', 'fin1@test.local'), ('00000000-0000-0000-0000-0000000009a2', 'fin2@test.local');
 insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000009a1', 'finance', 'F1'), ('00000000-0000-0000-0000-0000000009a2', 'admin', 'F2');
+insert into private.staff_signins (user_id, token_hash, password_at, linked_at, session_id) select user_id, extensions.digest(user_id::text, 'sha256'), now() - interval '1 minute', now(), 'test-session' from public.staff on conflict do nothing;  -- staff sign-in done (migration 0017)
 insert into public.refunds (charge_id, business_id, amount_minor, source, reason, requested_by)
   select id, business_id, 60000, 'vendor_payout', 'test', '00000000-0000-0000-0000-0000000009a1' from public.charges
    where business_id = '00000000-0000-0000-0000-000000000201';
 select is((select status from public.refunds where amount_minor = 60000), 'awaiting_approval', 'C4: a £600 refund waits for approval');
 create function pg_temp.as_staff(id text) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', id, 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+  select set_config('request.jwt.claims', json_build_object('sub', id, 'role', 'authenticated', 'session_id', 'test-session', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 grant execute on all functions in schema pg_temp to authenticated;
 set local role authenticated;
@@ -122,7 +123,7 @@ select is((select status from public.refunds where reason = 'split b'), 'awaitin
 
 -- C5 -------------------------------------------------------------------------
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000101', 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)),
+select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000101', 'role', 'authenticated', 'session_id', 'test-session', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)),
   'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now() - interval '1 hour')::bigint)))::text, true);
 select throws_ok($$ select public.invite_teammate('00000000-0000-0000-0000-000000000201', 'x@test.local', 'can_join') $$,
   'P0001', 'REAUTH_REQUIRED', 'C5: inviting a teammate needs a recent sign-in');
