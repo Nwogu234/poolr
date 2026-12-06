@@ -1669,7 +1669,7 @@ abstract class AppLocalizations {
   /// No description provided for @shareMessageOneOff.
   ///
   /// In en, this message translates to:
-  /// **'I\'m pooling with a few businesses to get {vendor} for {price} instead of {usual} a month. Want in? Nobody pays until {n} of us join.'**
+  /// **'I\'m pooling with a few businesses to get {vendor} for {price} instead of {usual}. Want in? Nobody pays until {n} of us join.'**
   String shareMessageOneOff(String vendor, String price, String usual, int n);
 
   /// No description provided for @shareEmailSubject.

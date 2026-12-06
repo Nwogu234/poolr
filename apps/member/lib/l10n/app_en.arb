@@ -1015,7 +1015,7 @@
       }
     }
   },
-  "shareMessageOneOff": "I'm pooling with a few businesses to get {vendor} for {price} instead of {usual} a month. Want in? Nobody pays until {n} of us join.",
+  "shareMessageOneOff": "I'm pooling with a few businesses to get {vendor} for {price} instead of {usual}. Want in? Nobody pays until {n} of us join.",
   "@shareMessageOneOff": {
     "placeholders": {
       "vendor": {

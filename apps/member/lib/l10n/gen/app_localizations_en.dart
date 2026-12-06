@@ -1041,7 +1041,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String shareMessageOneOff(String vendor, String price, String usual, int n) {
-    return 'I\'m pooling with a few businesses to get $vendor for $price instead of $usual a month. Want in? Nobody pays until $n of us join.';
+    return 'I\'m pooling with a few businesses to get $vendor for $price instead of $usual. Want in? Nobody pays until $n of us join.';
   }
 
   @override
