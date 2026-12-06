@@ -12,6 +12,7 @@ import '../../providers.dart';
 import '../../routes.dart';
 import '../../widgets/dashed_circle.dart';
 import 'pool_providers.dart';
+import 'seat_open_view.dart';
 import 'share_sheet.dart';
 
 /// Board 9. One of my pools: progress, price, members, comments, payments.
@@ -25,7 +26,12 @@ class PoolScreen extends ConsumerWidget {
     return AsyncPage<MyPool>(
       value: ref.watch(myPoolProvider(poolId)),
       background: PoolrColors.mist,
-      builder: (p) => _PoolBody(myPool: p),
+      builder: (p) {
+        // Board 9d: a live pool where another business is leaving.
+        final outlook = p.pool.status == PoolStatus.live ? ref.watch(poolOutlookProvider(p.pool.id)).value : null;
+        if (outlook?.leaver != null) return SeatOpenView(myPool: p, outlook: outlook!);
+        return _PoolBody(myPool: p);
+      },
     );
   }
 }
@@ -120,6 +126,14 @@ class _PoolBody extends ConsumerWidget {
                     trailing: const Icon(LucideIcons.chevronRight, size: 18, color: PoolrColors.slate),
                     onTap: () => context.push(Routes.deal(d.id)),
                   ),
+                  if (p.seatStatus == SeatStatus.active) ...[
+                    const SizedBox(height: 10),
+                    _LinkRow(
+                      label: l10n.leaveThisPool,
+                      trailing: const Icon(LucideIcons.chevronRight, size: 18, color: PoolrColors.slate),
+                      onTap: () => context.push(Routes.leave(pool.id)),
+                    ),
+                  ],
                   if (p.seatStatus == SeatStatus.pledged) ...[
                     const SizedBox(height: 10),
                     _LinkRow(
