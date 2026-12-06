@@ -75,11 +75,7 @@ class _PledgeSheetState extends ConsumerState<PledgeSheet> {
     final bold = PoolrType.bodySm.copyWith(fontWeight: FontWeight.w700);
 
     final lines = <(IconData, String, String)>[
-      (
-        LucideIcons.clock,
-        l10n.pledgeNothingTodayLead,
-        l10n.pledgeNothingTodayBody(PoolrDates.ordinal(d.startAt)),
-      ),
+      (LucideIcons.clock, l10n.pledgeNothingTodayLead, l10n.pledgeNothingTodayBody(PoolrDates.ordinal(d.startAt))),
       (LucideIcons.rotateCcw, l10n.pledgeChangeMindLead, l10n.pledgeChangeMindBody),
       if (monthly && !d.term.isRolling)
         (
