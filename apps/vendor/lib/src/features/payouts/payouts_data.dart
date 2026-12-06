@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/backend.dart';
+import 'payouts_repository.dart';
+
 /// Where one payout is, as the status pill in the schedule shows it.
-/// Mirrors `payouts.status` in the backend contract.
+/// From `vendor_payouts().rows[].status` and `held`, plus the bank-change pause.
 enum PayoutStatus { sent, scheduled, heldUntilDelivery, paid, paused }
 
 extension PayoutStatusLabel on PayoutStatus {
@@ -14,7 +17,7 @@ extension PayoutStatusLabel on PayoutStatus {
   };
 }
 
-/// One row of the payout schedule (a `payouts` record with its totals).
+/// One row of the payout schedule (a row of `vendor_payouts().rows`).
 class PayoutRow {
   const PayoutRow({
     required this.id,
@@ -23,6 +26,7 @@ class PayoutRow {
     required this.membersPaidMinor,
     required this.feeMinor,
     this.reserveMinor = 0,
+    required this.amountMinor,
     required this.status,
   });
 
@@ -38,12 +42,12 @@ class PayoutRow {
   /// Poolr's fee, a positive number shown as "−£114.00".
   final int feeMinor;
 
-  /// New vendor reserve held back from this payout (0 when none).
+  /// Reserve held back from this payout (0 when none).
   final int reserveMinor;
-  final PayoutStatus status;
 
-  /// What lands in the bank account (`payouts.amount_minor`).
-  int get amountMinor => membersPaidMinor - feeMinor - reserveMinor;
+  /// What lands in the bank account (`you_receive_minor`).
+  final int amountMinor;
+  final PayoutStatus status;
 
   PayoutRow withStatus(PayoutStatus s) => PayoutRow(
     id: id,
@@ -52,6 +56,7 @@ class PayoutRow {
     membersPaidMinor: membersPaidMinor,
     feeMinor: feeMinor,
     reserveMinor: reserveMinor,
+    amountMinor: amountMinor,
     status: s,
   );
 }
@@ -77,25 +82,28 @@ class PayoutBankAccount {
   String get masked => '$bankName ••$last4';
 }
 
-/// A payout held until a member confirms setup (board: Glow Studio).
+/// Money held until a member's setup is done (board: Glow Studio), one item
+/// of `vendor_payouts().held_until_delivery.items`.
 class DeliveryHold {
   const DeliveryHold({
-    required this.payoutId,
+    required this.seatId,
     required this.memberName,
     required this.poolName,
     required this.poolId,
     required this.joinedOn,
+    required this.amountMinor,
   });
 
-  final String payoutId;
+  final String seatId;
   final String memberName;
   final String poolName;
   final String poolId;
   final DateTime joinedOn;
+  final int amountMinor;
 }
 
 /// New vendor reserve: for the first 90 days a share of each payout is
-/// held back and paid on [releaseOn] (`vendor_terms.reserve_bps`).
+/// held back and paid on [releaseOn].
 class NewVendorReserve {
   const NewVendorReserve({required this.reserveBps, required this.heldMinor, required this.releaseOn});
 
@@ -115,136 +123,50 @@ class PayoutsData {
     required this.bankAccount,
     required this.protectionReserveMinor,
     required this.strikeCount,
+    this.heldUntilDeliveryMinor = 0,
+    this.heldByProblemReportsMinor = 0,
     this.hold,
     this.newVendorReserve,
-    this.bankChangedOn,
+    this.pausedUntil,
   });
 
   final String currency;
-  final int feeBps;
+
+  /// Poolr's fee in basis points, null when no payout has a fee yet.
+  final int? feeBps;
 
   /// Upcoming payouts first (by date), then past ones, as on the board.
   final List<PayoutRow> payouts;
-  final PayoutBankAccount bankAccount;
+
+  /// Null until the vendor's bank account is known.
+  final PayoutBankAccount? bankAccount;
   final int protectionReserveMinor;
   final int strikeCount;
+
+  /// Everything held until members' setups are done.
+  final int heldUntilDeliveryMinor;
+
+  /// Held while a member's problem report is looked at. Not on the board.
+  final int heldByProblemReportsMinor;
+
+  /// The first item held until delivery (the board shows one).
   final DeliveryHold? hold;
   final NewVendorReserve? newVendorReserve;
 
-  /// Set when the bank account was changed recently: payouts pause for
-  /// 3 days while the new account is checked.
-  final DateTime? bankChangedOn;
+  /// Set when the bank account was changed recently: payouts pause while
+  /// the new account is checked.
+  final DateTime? pausedUntil;
 
-  DateTime? get pausedUntil => bankChangedOn?.add(const Duration(days: 3));
-
-  int get feePercent => feeBps ~/ 100;
+  int? get feePercent => feeBps == null ? null : feeBps! ~/ 100;
 }
 
-// The board's payout dates ("Tue 9 Dec", "Tue 25 Nov") are Tuesdays in
-// 2025, not in 2026 (the boards' clock, Saturday 5 December 2026, where
-// 9 December is a Wednesday). Kept as drawn until the board is corrected.
-final _payflowRows = [
-  PayoutRow(
-    id: 'po-1209',
-    scheduledFor: DateTime(2025, 12, 9),
-    description: '6 pools, December billing',
-    membersPaidMinor: 114000,
-    feeMinor: 11400,
-    status: PayoutStatus.sent,
-  ),
-  PayoutRow(
-    id: 'po-1216',
-    scheduledFor: DateTime(2025, 12, 16),
-    description: '3 pools, December billing',
-    membersPaidMinor: 76000,
-    feeMinor: 7600,
-    status: PayoutStatus.scheduled,
-  ),
-  PayoutRow(
-    id: 'po-1223',
-    scheduledFor: DateTime(2025, 12, 23),
-    description: 'Leeds Salons pool, new member',
-    membersPaidMinor: 13600,
-    feeMinor: 1360,
-    status: PayoutStatus.heldUntilDelivery,
-  ),
-  PayoutRow(
-    id: 'po-1125',
-    scheduledFor: DateTime(2025, 11, 25),
-    description: '9 pools, November billing',
-    membersPaidMinor: 182400,
-    feeMinor: 18240,
-    status: PayoutStatus.paid,
-  ),
-];
-
-final _glowHold = DeliveryHold(
-  payoutId: 'po-1223',
-  memberName: 'Glow Studio',
-  poolName: 'Leeds Salons',
-  poolId: 'pool-7',
-  joinedOn: DateTime(2026, 12, 2),
-);
-
-const _barclays = PayoutBankAccount(bankName: 'Barclays', last4: '4471', accountHolder: 'Payflow Ltd', verified: true);
-
-/// Board V5: Payflow, an established vendor with no strikes.
-final payflowPayouts = PayoutsData(
-  currency: 'GBP',
-  feeBps: 1000,
-  payouts: _payflowRows,
-  bankAccount: _barclays,
-  protectionReserveMinor: 0,
-  strikeCount: 0,
-  hold: _glowHold,
-);
-
-/// Not on the board (owner-approved): a vendor in its first 90 days, with
-/// 10% of each payout held in the new vendor reserve until 29 December.
-final newVendorPayouts = PayoutsData(
-  currency: 'GBP',
-  feeBps: 1000,
-  payouts: [
-    for (final r in _payflowRows)
-      PayoutRow(
-        id: r.id,
-        scheduledFor: r.scheduledFor,
-        description: r.description,
-        membersPaidMinor: r.membersPaidMinor,
-        feeMinor: r.feeMinor,
-        reserveMinor: (r.membersPaidMinor - r.feeMinor) ~/ 10,
-        status: r.status,
-      ),
-  ],
-  bankAccount: _barclays,
-  protectionReserveMinor: 0,
-  strikeCount: 0,
-  hold: _glowHold,
-  // 10% of the £1,026.00 sent and the £1,641.60 paid so far.
-  newVendorReserve: NewVendorReserve(reserveBps: 1000, heldMinor: 26676, releaseOn: DateTime(2026, 12, 29)),
-);
-
-/// Not on the board (owner-approved): the bank account was changed today,
-/// so payouts pause for 3 days while the new account is checked.
-final bankPausedPayouts = PayoutsData(
-  currency: 'GBP',
-  feeBps: 1000,
-  payouts: [for (final r in _payflowRows) r.status == PayoutStatus.sent ? r.withStatus(PayoutStatus.paused) : r],
-  bankAccount: const PayoutBankAccount(
-    bankName: 'Lloyds',
-    last4: '2093',
-    accountHolder: 'Payflow Ltd',
-    verified: false,
-  ),
-  protectionReserveMinor: 0,
-  strikeCount: 0,
-  hold: _glowHold,
-  bankChangedOn: DateTime(2026, 12, 5),
-);
-
-/// The signed-in vendor's payouts. Sample data until the portal reads the
-/// `payouts` and `vendor_terms` tables; tests override it for other states.
-final payoutsProvider = Provider<PayoutsData>((ref) => payflowPayouts);
+/// The signed-in vendor's payouts, from `vendor_payouts(p_vendor_id)`.
+/// Owner and finance only: the support role gets NOT_ALLOWED.
+final payoutsProvider = FutureProvider<PayoutsData>((ref) async {
+  final vendor = ref.watch(currentVendorProvider);
+  if (vendor == null) throw StateError('No vendor selected');
+  return PayoutsRepository(ref.watch(poolrApiProvider)).load(vendor);
+});
 
 const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const _months = [
