@@ -18,9 +18,9 @@ const KINDS: Record<string, Copy> = {
     body: "Your bank needs you to confirm a pool payment.",
   },
   "card.expiring": { title: "Your card expires soon", body: "Add a new card so your pools carry on." },
-  "pool.started": {
-    title: "Your pool has started",
-    body: "Enough businesses joined. Your deal is now live.",
+  "pool.kicked_off": {
+    title: "A pool has started",
+    body: "Enough businesses joined, so the pool is now live. See it in Poolr.",
   },
   "pool.member_joined": {
     title: "Someone joined your pool",
