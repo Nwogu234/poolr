@@ -13,9 +13,9 @@ select ok(not has_table_privilege('authenticated', 'public.rules', 'update'), 'a
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'a@test.local');
 insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000000a1', 'admin', 'Admin');
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated","aal":"aal2"}';
 select is((select count(*) from public.staff), 0::bigint, 'non-staff cannot list staff');
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated","aal":"aal2"}';
 select is((select count(*) from public.staff), 1::bigint, 'staff can list staff');
 
 select * from finish();

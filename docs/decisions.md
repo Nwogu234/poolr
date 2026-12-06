@@ -68,3 +68,10 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 
 - Business names and Connect vendor names can't contain links, "www." or email addresses. A bare domain is allowed, since real names contain them ("Monday.com Ltd"); emails show it as "monday[.]com" so it is never a live link.
 - An address gets at most 3 pool invite emails a week, plus one vendor invite per 30 days; every invite email has "Don't email me again".
+
+## Admin portal (backend choices to check)
+
+- Staff need two-factor sign-in for every staff action (Supabase MFA). Passkeys can be added in Supabase Auth when it is set up.
+- The Risk queue's "why it's here" line is written by rules from the data (e.g. "Escalated, £120 held", "Vendor reply overdue"), not by Claude, so it is instant and never wrong about the facts. Claude's notes stay on the case, vetting and post pages.
+- High risk: escalated disputes holding £500 or more or past their decision date, payouts on hold, refunds or releases waiting for a second approver, and pools where more than one leaver started Poolr's price guarantee in 90 days.
+- Searches are counted as demand (top searches with no results per country); the app reports each search.

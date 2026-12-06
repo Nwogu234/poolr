@@ -29,7 +29,7 @@ insert into public.payment_methods (id, business_id, brand, last4, exp_month, ex
 -- join as user i for business i with card i
 create function pg_temp.as_user(i int) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'),
-    'email', 'u' || i || '@test.local', 'role', 'authenticated',
+    'email', 'u' || i || '@test.local', 'role', 'authenticated', 'aal', 'aal2',
     'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 create function pg_temp.join(i int) returns jsonb language sql as $$

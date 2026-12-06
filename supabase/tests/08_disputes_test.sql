@@ -29,7 +29,7 @@ insert into public.payment_methods (id, business_id, brand, last4, exp_month, ex
 -- join as user i for business i with card i
 create function pg_temp.as_user(i int) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'),
-    'email', 'u' || i || '@test.local', 'role', 'authenticated',
+    'email', 'u' || i || '@test.local', 'role', 'authenticated', 'aal', 'aal2',
     'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 create function pg_temp.join(i int) returns jsonb language sql as $$
@@ -60,10 +60,10 @@ create temp table t as select
   null::uuid as d;
 grant select, update on t to authenticated;
 create function pg_temp.as_vendor() returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000900', 'role', 'authenticated')::text, true);
+  select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000900', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 $$;
 create function pg_temp.as_staff() returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a1', 'role', 'authenticated')::text, true);
+  select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a1', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 $$;
 -- open, escalate and decide a case on a seat as user i (for strikes)
 create function pg_temp.upheld_case(i int, seat uuid) returns jsonb language plpgsql as $$
@@ -181,7 +181,7 @@ reset role;
 select is((select status from public.refunds where dispute_id = (select d from t)), 'awaiting_approval', 'C4: over the threshold waits');
 select is((select refund_minor from public.disputes where id = (select d from t)), 0::bigint, 'nothing counted as refunded yet');
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a2', 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a2', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 select public.decide_approval((select id from public.approval_requests where status = 'pending' limit 1), false);
 reset role;
 select ok((select charge_status = (select status::text from public.charges where business_id = '00000000-0000-0000-0000-000000000203' order by created_at limit 1)
