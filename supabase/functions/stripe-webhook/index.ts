@@ -111,6 +111,16 @@ async function handle(event: Stripe.Event): Promise<void> {
                                                 ${current.last4}, ${current.account_holder_name})`;
       return;
     }
+    case "customer.subscription.created":
+    case "customer.subscription.updated":
+    case "customer.subscription.deleted": {
+      // Poolr Pro. Re-fetch so the latest state wins whatever order events arrive in.
+      const sub = await s.subscriptions.retrieve(id);
+      if (sub.metadata?.purpose !== "poolr_pro" || typeof sub.customer !== "string") return;
+      await sql`select private.pro_subscription_changed(${sub.id}, ${sub.customer}, ${sub.status},
+        ${sub.cancel_at_period_end}, ${new Date(sub.current_period_end * 1000).toISOString()})`;
+      return;
+    }
     default:
       return; // not an event we act on
   }

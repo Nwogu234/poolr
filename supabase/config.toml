@@ -101,3 +101,9 @@ verify_jwt = true
 
 [functions.housekeeping]
 verify_jwt = false
+
+[functions.pro-checkout]
+verify_jwt = true
+
+[functions.pro-cancel]
+verify_jwt = true

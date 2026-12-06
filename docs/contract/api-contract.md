@@ -138,8 +138,8 @@ Defaults: push on for everything; email on except pool chatter (category pools).
 | `stripe-setup-intent` | `{business_id}` | `{client_secret, customer_id, ephemeral_key}` for Stripe's payment sheet; the card appears in `payment_methods` once Stripe's webhook confirms it (watch the table or re-fetch); needs a recent sign-in (`REAUTH_REQUIRED`). To make the new card the default, call `set_default_payment_method` once it appears |
 | `export-data` | `{}` | `{download_url, expires_at}`: a JSON file of the person's profile, businesses (team, cards as brand/last 4 only, seats, invoices for owners and invoice viewers), comments, problems reported and notifications; the link works for 15 minutes; 3 a day (`RATE_LIMITED`); needs a recent sign-in |
 | `delete-account` | `{}` | `{ok}`; needs a recent sign-in; refused with `HAS_ACTIVE_SEATS` while a business they own is in a pool (pledged, active or on notice), `WRONG_STATE` while they own a vendor account or have a problem report open. Businesses they own close with them (cards removed, team removed); comments stay in pool history without a name. Sign the app out after `ok` |
-| `pro-checkout` | `{}` | `{client_secret}` for the Pro subscription |
-| `pro-cancel` | `{}` | `{current_period_end}` |
+| `pro-checkout` | `{}` | `{client_secret, ephemeral_key, customer_id}` for Stripe's payment sheet (subscription's first payment); needs a recent sign-in; `WRONG_STATE` if already Pro. Pro switches on when Stripe confirms: watch `profiles.pro_status` |
+| `pro-cancel` | `{}` | `{pro_renews_at}`: Pro stays until then, then ends (`pro_status` = `cancelling` meanwhile) |
 | `company-lookup` | `{country_code: 'GB', company_number}` | `{supported, found, company_number, active, name, status, type, incorporated_on, town, postcode, sic_codes}` (UK, Companies House; other countries `{supported: false}`); 20 an hour; use it to fill business and vendor sign-up (name, town) |
 | `start-pool-search` | `{query}` | `{vendors_on_poolr[], suggestion: 'connect_pool'\|null}` (Claude-assisted) |
 | `invoice-pdf` | `{charge_id}` | `{signed_url}` |

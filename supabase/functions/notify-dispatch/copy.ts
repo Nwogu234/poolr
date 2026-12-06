@@ -72,6 +72,16 @@ const KINDS: Record<string, Copy> = {
     title: "A scheduled job keeps failing",
     body: "It has failed 3 times in a row. See the health panel in the admin portal.",
   },
+  "account.pro_started": { title: "Welcome to Poolr Pro", body: "Your Pro perks are on." },
+  "account.pro_cancelling": {
+    title: "Pro is cancelled",
+    body: "You keep Pro until the end of the month you've paid for.",
+  },
+  "account.pro_payment_failed": {
+    title: "Your Pro payment didn't go through",
+    body: "Please check your card in Poolr. We'll try again.",
+  },
+  "account.pro_ended": { title: "Your Pro has ended", body: "You can start Pro again any time." },
   "vendor.strike": { title: "You've received a strike", body: "Open Poolr to see why and what it means." },
   "vendor.bank_changed": {
     title: "Your bank details changed",
