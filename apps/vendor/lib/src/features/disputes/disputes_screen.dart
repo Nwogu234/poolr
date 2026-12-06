@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:poolr_supabase/poolr_supabase.dart';
 import 'package:poolr_ui/poolr_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../common/async_page.dart';
 import '../../common/portal_widgets.dart';
@@ -13,7 +14,21 @@ import 'disputes_repository.dart';
 /// Opens a case file's signed link.
 // TODO(shared): apps/vendor has no url_launcher; once it does, default to
 // `launchUrl(uri, mode: LaunchMode.externalApplication)`.
-final disputeEvidenceOpenerProvider = Provider<Future<void> Function(Uri)>((ref) => (uri) async {});
+/// Hosts an evidence link may come from: Poolr's own Supabase storage only.
+/// Anything else is refused, even if the server sent it.
+final evidenceHostProvider = Provider<String>((ref) => Uri.parse(const PoolrSupabaseConfig.fromEnvironment().url).host);
+
+/// Whether [uri] is a safe evidence link: https on Poolr's own storage host.
+bool evidenceLinkAllowed(Uri uri, String host) => uri.scheme == 'https' && host.isNotEmpty && uri.host == host;
+
+/// Opens a short-lived evidence link in a new tab. Overridden in tests.
+final disputeEvidenceOpenerProvider = Provider<Future<void> Function(Uri)>((ref) {
+  final host = ref.watch(evidenceHostProvider);
+  return (uri) async {
+    if (!evidenceLinkAllowed(uri, host)) return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
+  };
+});
 
 /// Board V7. Disputes: the open case with its timeline, the vendor's
 /// response, their record, how strikes work and closed cases.
