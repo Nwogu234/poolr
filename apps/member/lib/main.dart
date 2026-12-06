@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:poolr_supabase/poolr_supabase.dart';
+import 'package:poolr_ui/poolr_ui.dart' show PoolrColors;
 
 import 'src/app.dart';
 import 'src/data/account/supabase_account_repository.dart';
@@ -39,5 +40,13 @@ Future<void> main() async {
     // Turn a saved session into a user before the first route is chosen.
     await account.ready.timeout(const Duration(seconds: 5), onTimeout: () {});
   }
-  runApp(UncontrolledProviderScope(container: container, child: const PoolrMemberApp()));
+  Widget app = UncontrolledProviderScope(container: container, child: const PoolrMemberApp());
+  if (!hasKey && allowSampleData) {
+    // A sample-data test build (never a store build): say so on every screen.
+    app = Directionality(
+      textDirection: TextDirection.ltr,
+      child: Banner(message: 'SAMPLE', location: BannerLocation.topEnd, color: PoolrColors.blue, child: app),
+    );
+  }
+  runApp(app);
 }
