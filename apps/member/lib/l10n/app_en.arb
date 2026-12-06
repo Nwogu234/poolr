@@ -1930,5 +1930,95 @@
   "vendorInviteRateLimited": "You've sent today's invites. Try again tomorrow.",
   "reauthTitle": "Confirm it's you",
   "reauthSub1": "We've sent a code to ",
-  "reauthSub2": " to confirm this change."
+  "reauthSub2": " to confirm this change.",
+  "accountTitle": "Account",
+  "accountRoleOwner": "Owner",
+  "accountRoleCanJoin": "Can join pools",
+  "accountRoleInvoicesOnly": "Invoices only",
+  "accountRoleAtBusiness": "{role} · {business}",
+  "@accountRoleAtBusiness": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "business": {
+        "type": "String"
+      }
+    }
+  },
+  "accountBusinessVerified": "Business verified",
+  "accountTryPro": "Try Poolr Pro",
+  "accountTryProBody": "Start Connect pools, early access to deals",
+  "accountStandingMember": "Member",
+  "accountYourStanding": "Your standing",
+  "accountPaymentsOnTime": "{onTime} of {due} payments on time",
+  "@accountPaymentsOnTime": {
+    "placeholders": {
+      "onTime": {
+        "type": "int"
+      },
+      "due": {
+        "type": "int"
+      }
+    }
+  },
+  "accountGroupMoney": "Money",
+  "accountPaymentMethods": "Payment methods",
+  "accountCardDefault": "{brand} ·· {last4}, default",
+  "@accountCardDefault": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      },
+      "last4": {
+        "type": "String"
+      }
+    }
+  },
+  "accountBilling": "Payments and VAT invoices",
+  "accountNextPayment": "Next: {amount} on {date}",
+  "@accountNextPayment": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "accountDisputes": "Problems and disputes",
+  "accountDisputesOpen": "{count} open, Poolr is reviewing",
+  "@accountDisputesOpen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accountGroupBusiness": "Business",
+  "accountBusinessDetails": "Business details",
+  "accountBusinessDetailsSub": "Name, address, VAT number",
+  "accountTeam": "Team and permissions",
+  "accountTeamSub": "{count, plural, =1{1 person} other{{count} people}} · who can join pools",
+  "@accountTeamSub": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accountGroupApp": "App",
+  "accountNotifications": "Notifications",
+  "accountNotificationsSub": "Push and email",
+  "accountSignInSecurity": "Sign-in and security",
+  "accountPasskeyHere": "Face ID passkey on this phone",
+  "accountPrivacy": "Privacy and your data",
+  "accountPrivacySub": "What other members see · download data",
+  "accountGroupHelp": "Help",
+  "accountHelpCentre": "Help centre",
+  "accountContact": "Contact Poolr",
+  "accountContactSub": "Chat, usually replies within an hour",
+  "accountSignOut": "Sign out",
+  "accountCloseBusiness": "Close my business account"
 }
