@@ -39,7 +39,7 @@ What the apps call and what comes back. Backend owns this file; changes go throu
 | `my_pools` | `p_business_id` | `[{seat_id, seat_status, pool_id, pool_number, pool_status, share_slug, product_id, product_name, deal_type, vendor_name, vendor_logo_path, grade, seats_now, start_at, price_now_minor, next_tier{seats, price_minor}, normal_price_minor, currency, next_bill_at, leaves_at, committed_until}]` |
 | `pool_members` | `p_pool_id` | `[{seat_id, business_name, business_logo_path, first_name, standing, status, joined_at, is_mine}]` |
 | `cancel_pledge` | `p_seat_id` | `{ok}` (only while pledged) |
-| `leave_quote` | `p_seat_id` | `{type: 'replacement'\|'notice'\|'committed', notice_days, leaves_at, last_month_minor, extra_minor, committed_until?, explanation}` (read-only, shown before the button) |
+| `leave_quote` | `p_seat_id` | `{type: 'notice'\|'replacement_likely'\|'committed', notice_days, leaves_at, last_month_minor, extra_minor, currency, committed_until?, replacement_waiting?, explanation}` (read-only, shown before the button) |
 | `give_notice` | `p_seat_id`, `p_reason?` | `{seat_id, status: 'notice', leaves_at, charged_minor}` |
 | `withdraw_notice` | `p_seat_id` | `{seat_id, status: 'active'}` (refunds the extra if not yet used) |
 | `join_waitlist` | `p_product_id`, `p_business_id` | `{position}` |

@@ -66,9 +66,9 @@ Cross-business reads are RPCs, not views: `my_pools(p_business_id)`, `pool_membe
 | --- | --- | --- |
 | `payment_methods` | `id`, `business_id`, `brand`, `last4`, `exp_month`, `exp_year`, `is_default` (Stripe id kept in `private.payment_method_refs`) | biz |
 | `charges` | `id`, `seat_id`, `business_id`, `pool_id`, `kind` (pool_period/one_off/leaver_month), `period_start`, `period_end`, `amount_minor`, `vendor_minor`, `fee_minor`, `tax_minor`, `currency`, `status`, `attempts`, `next_attempt_at`, `release_at`, `held` (frozen by a dispute), `invoice_number` | biz (no `fee_minor`, `vendor_minor` via `pool_payments_v`); vendor sees own sales via `vendor_sales_v`; staff |
-| `refunds` | `charge_id`, `amount_minor`, `source` (vendor_payout/vendor_reserve/poolr_reserve/poolr_fee), `reason` | biz, staff |
+| `refunds` | `charge_id`, `business_id`, `amount_minor`, `source` (poolr/vendor_payout/vendor_reserve/poolr_reserve), `reason`, `status` | biz owner/invoices, finance |
 | `payouts` | `id`, `vendor_id`, `amount_minor`, `currency`, `period_from`, `period_to`, `status`, `scheduled_for`, `paid_at` | vendor, staff |
-| `ledger_entries` | `account` (vendor_reserve/poolr_reserve/guarantee), `vendor_id`, `pool_id`, `amount_minor`, `currency`, `reason`, `ref` | vendor (own reserve), staff |
+| `ledger_entries` | `account` (leaver_fund/guarantee/vendor_reserve/poolr_reserve), `vendor_id`, `pool_id`, `amount_minor` (+in/-out), `currency`, `reason`, `charge_id` | vendor (own reserve), finance |
 | `pro_subscriptions` | `user_id`, `status`, `current_period_end` | self |
 
 ## Trust

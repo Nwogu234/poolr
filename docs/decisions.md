@@ -28,3 +28,8 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 - Confirmation of Payee / bank-name check provider.
 - Pro price (UI example £9/month).
 - Keys needed before go-live: Stripe, Resend, Anthropic, Firebase, Companies House, Apple/Google sign-in.
+
+## Backlog from security review
+
+- Risk queue must flag pools with more than one Poolr-guarantee top-up in 90 days (guarantee farming by vendor-controlled businesses joining and leaving).
+- Vetting queue shows the identity checks (director matches ID, bank name matches company) first, so applications using another company's number are declined fast.
