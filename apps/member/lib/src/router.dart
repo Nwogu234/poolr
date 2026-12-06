@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'common/link_not_valid_screen.dart';
 import 'features/account/account_screen.dart';
 import 'features/account/business_team_screen.dart';
 import 'features/account/notification_settings_screen.dart';
@@ -40,6 +41,13 @@ import 'features/resources/resources_screen.dart';
 import 'providers.dart';
 import 'routes.dart';
 
+/// Share slugs in invite links (`/p/<slug>`): 4 to 64 letters, digits or
+/// hyphens. Anything else never reaches the backend and shows the "link not
+/// valid" page.
+bool isValidShareSlug(String slug) => _shareSlug.hasMatch(slug);
+
+final _shareSlug = RegExp(r'^[A-Za-z0-9-]{4,64}$');
+
 /// Routes anyone can open without being signed in.
 bool _isPublic(String path) =>
     path == Routes.welcome || path == Routes.signIn || path.startsWith('/signup') || path.startsWith('/p/');
@@ -56,6 +64,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: Routes.deals,
     refreshListenable: refresh,
+    // UX only: sends people to the right screen. It protects nothing; the
+    // real gate is row level security and the RPCs' own checks.
     redirect: (context, state) {
       final user = repo.currentUser;
       final path = state.uri.path;
@@ -74,14 +84,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.done, builder: (_, _) => const DoneScreen()),
       GoRoute(path: Routes.signIn, builder: (_, _) => const EmailEntryScreen(signIn: true)),
       GoRoute(
+        // Opened from the web and from App Links / Universal Links
+        // (https://poolr.co.uk/p/<slug>).
         path: '/p/:slug',
-        builder: (_, s) => InviteScreen(slug: s.pathParameters['slug']!),
+        builder: (_, s) => _withValidSlug(s, (slug) => InviteScreen(slug: slug)),
         routes: [
           GoRoute(
             path: 'join',
-            builder: (_, s) => WebSignUpScreen(slug: s.pathParameters['slug']!),
+            builder: (_, s) => _withValidSlug(s, (slug) => WebSignUpScreen(slug: slug)),
           ),
-          GoRoute(path: 'code', builder: (_, _) => const EmailCodeScreen()),
+          GoRoute(path: 'code', builder: (_, s) => _withValidSlug(s, (_) => const EmailCodeScreen())),
         ],
       ),
       GoRoute(
@@ -167,3 +179,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+Widget _withValidSlug(GoRouterState s, Widget Function(String slug) page) {
+  final slug = s.pathParameters['slug'] ?? '';
+  return isValidShareSlug(slug) ? page(slug) : const LinkNotValidScreen();
+}

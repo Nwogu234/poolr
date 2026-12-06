@@ -27,6 +27,8 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Host for invite App Links (AndroidManifest.xml). Override with -PAPP_HOST=...
+        manifestPlaceholders["appHost"] = (project.findProperty("APP_HOST") as String?) ?: "poolr.co.uk"
     }
 
     buildTypes {

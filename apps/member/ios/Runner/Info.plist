@@ -6,6 +6,9 @@
 	<string>Poolr uses the microphone when you tap the mic to say what you need.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Poolr turns what you say into text to find pools. Your phone's speech service (Apple) may process the audio.</string>
+	<!-- Universal Links (/p/<slug>) are routed by go_router. -->
+	<key>FlutterDeepLinkingEnabled</key>
+	<true/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

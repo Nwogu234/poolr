@@ -1,0 +1,3 @@
+# Single-page app: every path (e.g. /p/<slug>) serves index.html; go_router
+# picks the screen. Netlify / Cloudflare Pages format.
+/*  /index.html  200

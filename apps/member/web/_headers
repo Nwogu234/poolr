@@ -1,0 +1,22 @@
+# Security headers for the member web build (build/web), in the Netlify /
+# Cloudflare Pages `_headers` format. Other hosts: set the same headers; see
+# docs/frontend/go-live.md.
+#
+# PLACEHOLDER: replace SUPABASE_PROJECT_REF with the project's ref (the
+# subdomain of SUPABASE_URL) before deploying.
+#
+# Build with `flutter build web --no-web-resources-cdn` so CanvasKit is
+# served from this host ('self'); 'wasm-unsafe-eval' lets it compile.
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://js.stripe.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://SUPABASE_PROJECT_REF.supabase.co https://*.stripe.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://SUPABASE_PROJECT_REF.supabase.co wss://SUPABASE_PROJECT_REF.supabase.co https://api.stripe.com https://fonts.gstatic.com; frame-src https://js.stripe.com https://hooks.stripe.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+
+/.well-known/assetlinks.json
+  Content-Type: application/json
