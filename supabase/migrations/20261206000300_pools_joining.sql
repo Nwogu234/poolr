@@ -53,6 +53,7 @@ create index pools_product_status on public.pools (product_id, status);
 create table public.pool_seats (
   id uuid primary key default gen_random_uuid(),
   pool_id uuid not null references public.pools (id),
+  product_id uuid not null references public.products (id),  -- copy of pools.product_id for the index below
   business_id uuid not null references public.businesses (id),
   joined_by uuid not null references auth.users (id),
   status public.seat_status not null default 'pledged',
@@ -70,6 +71,9 @@ create table public.pool_seats (
 );
 -- One open seat per business per pool.
 create unique index pool_seats_one_per_business on public.pool_seats (pool_id, business_id)
+  where status in ('pledged', 'active', 'notice');
+-- One open seat per business per deal, across all of that deal's pools.
+create unique index pool_seats_one_per_deal on public.pool_seats (product_id, business_id)
   where status in ('pledged', 'active', 'notice');
 create index pool_seats_business on public.pool_seats (business_id, status);
 create index pool_seats_pool on public.pool_seats (pool_id, status);
@@ -223,10 +227,11 @@ grant select on public.payment_methods to authenticated;
 create policy payment_methods_biz on public.payment_methods for select to authenticated
   using (private.is_business_member(business_id, '{owner,can_join}'));
 
--- Column list leaves out created_by. Forming pools of live deals are open to
+-- Column list leaves out created_by and share_slug (members get their pool's
+-- link from my_pools; listing slugs would make invites a directory). Forming pools of live deals are open to
 -- anyone (the Deals tab and invite pages show them).
 -- security-reviewed: forming pools of live deals are public; no user ids exposed
-grant select (id, product_id, number, status, share_slug, started_at, ends_at, current_price_minor,
+grant select (id, product_id, number, status, started_at, ends_at, current_price_minor,
               protected_price_minor, protected_until, merged_into, created_at) on public.pools to anon, authenticated;
 create policy pools_read on public.pools for select to authenticated
   using (private.can_see_pool(id) or (status = 'forming' and private.product_visible(product_id)));
@@ -252,7 +257,8 @@ grant select (id, seat_id, business_id, pool_id, kind, period_start, period_end,
               currency, status, invoice_number, paid_at, created_at) on public.charges to authenticated;
 create policy charges_biz on public.charges for select to authenticated
   using (private.is_business_member(business_id, '{owner,invoices_only}')
-         or exists (select 1 from public.pool_seats s where s.id = seat_id and s.joined_by = auth.uid())
+         or (private.is_business_member(business_id)
+             and exists (select 1 from public.pool_seats s where s.id = seat_id and s.joined_by = auth.uid()))
          or private.is_staff('finance'));
 
 alter publication supabase_realtime add table public.pool_events;
@@ -313,6 +319,15 @@ begin
     perform private.err('SPEND_LIMIT', 'This would go over your monthly limit for this business.');
   end if;
 
+  -- Serialise joins per deal: stops a double tap landing one business in two
+  -- pools, and two first joiners both creating "Pool #1". The pool row lock
+  -- below still guards the last seat.
+  perform pg_advisory_xact_lock(hashtextextended('join:' || pr.id::text, 0));
+  if exists (select 1 from public.pool_seats where product_id = pr.id and business_id = p_business_id
+             and status in ('pledged', 'active', 'notice')) then
+    perform private.err('ALREADY_IN_POOL', 'Your business is already in a pool for this deal.');
+  end if;
+
   -- Pick the pool, under a row lock so two joiners can't both take the last seat.
   if p_pool_id is not null then
     select * into v_pool from public.pools where id = p_pool_id and product_id = pr.id for update;
@@ -338,8 +353,12 @@ begin
   if private.open_seats(v_pool.id) >= private.rule_int('pool.max_seats') then perform private.err('POOL_FULL', 'This pool is full.'); end if;
   if v_pool.status = 'live' and pr.deal_type <> 'monthly' then perform private.err('WRONG_STATE', 'This pool has already started.'); end if;
 
-  insert into public.pool_seats (pool_id, business_id, joined_by, payment_method_id, terms_accepted_at)
-  values (v_pool.id, p_business_id, v_uid, p_payment_method_id, now()) returning id into v_seat;
+  begin
+    insert into public.pool_seats (pool_id, product_id, business_id, joined_by, payment_method_id, terms_accepted_at)
+    values (v_pool.id, pr.id, p_business_id, v_uid, p_payment_method_id, now()) returning id into v_seat;
+  exception when unique_violation then
+    perform private.err('ALREADY_IN_POOL', 'Your business is already in a pool for this deal.');
+  end;
   delete from public.seat_waitlist where product_id = pr.id and business_id = p_business_id;
   v_seats := private.open_seats(v_pool.id);
 
@@ -379,7 +398,9 @@ begin
   return public.join_pool(v_pool.product_id, p_business_id, p_payment_method_id, p_accept_terms, v_pool.id);
 end $$;
 
--- Invite page data. Works signed out; shows no member names.
+-- Invite page data for whoever holds the link. Works signed out. Shows the
+-- inviter's name and the member businesses' names (open choice C1 for CLEMENCE),
+-- never people's names other than the inviter, ids of members, or money details.
 create or replace function public.pool_preview(p_share_slug text)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare v_pool public.pools; pr public.products; v public.vendors; v_seats int;

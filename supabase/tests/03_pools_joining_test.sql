@@ -1,7 +1,7 @@
 -- Joining pools, pledges, kickstart, charges, member privacy.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(27);
 
 -- Fixture: an approved vendor with a live monthly deal (starts at 3: £24, 4: £22.50, 5: £20).
 insert into auth.users (id, email)
@@ -80,9 +80,25 @@ select throws_ok($$ select fee_minor from public.charges $$, '42501', null, 'mem
 select throws_ok($$ select public.cancel_pledge((select id from public.pool_seats limit 1)) $$, 'P0001', 'WRONG_STATE',
   'an active seat cannot be cancelled as a pledge');
 
+select pg_temp.as_user(6);
+select throws_ok($$ select share_slug from public.pools $$, '42501', null, 'share links cannot be listed');
+
+reset role;
+select throws_ok($$ insert into public.pool_seats (pool_id, product_id, business_id, joined_by, terms_accepted_at)
+  select (select id from public.pools where number = 2), '00000000-0000-0000-0000-00000000b000',
+         '00000000-0000-0000-0000-000000000201', '00000000-0000-0000-0000-000000000101', now() $$,
+  '23505', null, 'the database refuses a second open seat for one business on one deal');
+create temp table slugs as select number, share_slug, status from public.pools;
+grant select on slugs to anon;
+
 set local role anon;
 select set_config('request.jwt.claims', '', true);
 select is((select seats_to_start from public.deals_v), 3, 'deals tab: pool 2 is empty again and needs 3');
+select is(jsonb_array_length(public.pool_preview((select share_slug from slugs where number = 1)) -> 'members'), 5,
+  'invite page works signed out and lists member businesses');
+select throws_ok($$ select public.pool_preview('not-a-real-slug') $$, 'P0001', 'NOT_FOUND', 'a bad link shows not found');
+select throws_ok($$ select public.pool_preview((select share_slug from slugs where number = 2)) $$, 'P0001', 'NOT_FOUND',
+  'a closed pool''s link shows not found');
 
 select * from finish();
 rollback;
