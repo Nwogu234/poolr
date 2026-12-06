@@ -13,7 +13,8 @@ insert into auth.users (id, email) values
 insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000000a1', 'admin', 'Ada');
 do $$ begin  -- password step (staff sign-in, migration 0017) once it is on main
   if to_regclass('private.staff_signins') is not null then
-    execute $q$insert into private.staff_signins (user_id, password_at) select user_id, now() - interval '1 minute' from public.staff$q$;
+    execute $q$insert into private.staff_signins (user_id, token_hash, password_at, linked_at, session_id)
+      select user_id, extensions.digest(user_id::text, 'sha256'), now() - interval '1 minute', now(), 'test-session' from public.staff$q$;
   end if;
 end $$;
 update public.profiles set full_name = 'Vera Vendor' where id = '00000000-0000-0000-0000-000000000900';
@@ -44,7 +45,7 @@ insert into public.payment_methods (id, business_id, brand, last4, exp_month, ex
          ('00000000-0000-0000-0000-0000000002' || lpad(i::text, 2, '0'))::uuid, 'visa', '4242', 12, 2030 from generate_series(1, 3) i;
 
 create function pg_temp.as_(p_id text) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', p_id, 'role', 'authenticated',
+  select set_config('request.jwt.claims', json_build_object('sub', p_id, 'role', 'authenticated', 'session_id', 'test-session',
     'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 create function pg_temp.u(i int) returns text language sql as $$ select '00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0') $$;

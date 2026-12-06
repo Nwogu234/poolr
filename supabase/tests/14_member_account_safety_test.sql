@@ -21,7 +21,7 @@ insert into public.payment_methods (id, business_id, brand, last4, exp_month, ex
   ('00000000-0000-0000-0000-000000000303', '00000000-0000-0000-0000-000000000203', 'visa', '1111', 1, 2031, true);
 
 create function pg_temp.as_user(p_uid text, p_fresh boolean default true) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated',
+  select set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'session_id', 'test-session',
     'amr', json_build_array(json_build_object('method', 'otp',
       'timestamp', extract(epoch from now() - case when p_fresh then interval '0' else interval '1 hour' end)::bigint)))::text, true);
 $$;
