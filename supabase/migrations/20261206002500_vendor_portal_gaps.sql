@@ -52,7 +52,7 @@ begin
                  'fee_pct', round(100.0 * sum(c.fee_minor) / nullif(sum(c.amount_minor), 0), 1),
                  'reserve_minor', po.reserve_minor, 'you_receive_minor', po.amount_minor,
                  'currency', po.currency, 'status', po.status, 'held', po.held,
-                 'hold_reason', case when po.held then coalesce(po.hold_reason, 'Held by Poolr') end) as r
+                 'hold_reason', case when po.held then 'Held by Poolr' end) as r  -- fixed wording; staff notes stay internal
           from public.payouts po left join public.payout_items i on i.payout_id = po.id
           left join public.charges c on c.id = i.charge_id
          where po.vendor_id = p_vendor_id
@@ -156,7 +156,7 @@ begin
                         where pr.vendor_id = p_vendor_id and s.status in ('pledged', 'active', 'notice')));
 end $$;
 
--- 5. Pool members show when a leaver's notice ends.
+-- 5. Pool members show the vendor's team (and staff) when a leaver's notice ends.
 create or replace function public.pool_members(p_pool_id uuid)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare v_vendor_view boolean;
@@ -168,7 +168,7 @@ begin
   return coalesce((select jsonb_agg(jsonb_build_object(
       'seat_id', s.id, 'business_name', b.name, 'business_logo_path', b.logo_path,
       'first_name', split_part(coalesce(pf.full_name, ''), ' ', 1), 'standing', pf.standing,
-      'status', s.status, 'joined_at', s.pledged_at, 'leaves_at', s.leaves_at, 'is_mine', private.is_business_member(s.business_id),
+      'status', s.status, 'joined_at', s.pledged_at, 'leaves_at', case when v_vendor_view then s.leaves_at end, 'is_mine', private.is_business_member(s.business_id),
       'started_at', case when v_vendor_view then s.activated_at end,
       'setup_due_at', case when v_vendor_view and s.activated_at is not null then private.setup_due_at(s.activated_at) end,
       'setup_confirmed_at', case when v_vendor_view then s.setup_confirmed_at end,
@@ -179,26 +179,21 @@ begin
     where s.pool_id = p_pool_id and s.status in ('pledged', 'active', 'notice')), '[]'::jsonb);
 end $$;
 
--- 2. Published reports name the inspector (staff display name), as the report board shows.
-create or replace function public.inspection_report(p_vendor_id uuid, p_quarter text default null)
-returns jsonb language plpgsql stable security definer set search_path = '' as $$
+-- 2. The inspector's name, for the vendor's own team only (the public report
+-- says "checked by a Poolr inspector"; staff names are not published).
+create or replace function public.vendor_inspection_inspector(p_inspection_id uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
 declare i public.inspections;
 begin
-  select * into i from public.inspections
-   where vendor_id = p_vendor_id and status = 'published' and (p_quarter is null or quarter = p_quarter)
-   order by published_at desc limit 1;
+  perform private.uid();
+  select * into i from public.inspections where id = p_inspection_id and status in ('sent_to_vendor', 'published');
   if i.id is null then perform private.err('NOT_FOUND'); end if;
-  return jsonb_build_object(
-    'vendor_id', i.vendor_id, 'quarter', i.quarter, 'published_at', i.published_at, 'next_due', i.next_due,
-    'inspector_name', (select s.display_name from public.staff s where s.user_id = i.inspector_id),  -- as on the report board
-    'score', i.score, 'grade', i.grade, 'summary', i.summary, 'strengths', to_jsonb(i.strengths),
-    'improvements', to_jsonb(i.improvements), 'report_md', i.report_md,
-    'areas', (select jsonb_object_agg(k, jsonb_build_object('weight', v -> 'weight', 'score', v -> 'inspector', 'evidence', v -> 'evidence'))
-                from jsonb_each(i.area_scores) as x (k, v)),
-    'vendor_reply', case when i.vendor_reply_public then i.vendor_reply end,
-    'past', coalesce((select jsonb_agg(jsonb_build_object('quarter', quarter, 'grade', grade, 'score', score) order by published_at desc)
-                        from public.inspections where vendor_id = p_vendor_id and status = 'published' and id <> i.id), '[]'));
+  perform private.require_vendor_member(i.vendor_id);
+  return jsonb_build_object('inspector_name', (select s.display_name from public.staff s where s.user_id = i.inspector_id));
 end $$;
+revoke all on function public.vendor_inspection_inspector(uuid) from public, anon;
+grant execute on function public.vendor_inspection_inspector(uuid) to authenticated;
+
 
 -- Audit rows written by edge functions on behalf of a signed-in person carry
 -- that person as the actor (Gilfoyle): searches by actor find them.

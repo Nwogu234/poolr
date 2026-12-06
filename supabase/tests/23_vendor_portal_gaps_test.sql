@@ -1,7 +1,7 @@
 -- Vendor portal gaps: payouts details, dashboard counts, leave dates, inspector name, audit actor, alert de-dupe.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(14);
 
 insert into auth.users (id, email)
   select ('00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'))::uuid, 'u' || i || '@test.local' from generate_series(1, 3) i;
@@ -80,13 +80,32 @@ select ok(public.vendor_dashboard('00000000-0000-0000-0000-00000000a000') -> 'to
 select is(public.vendor_payouts('00000000-0000-0000-0000-00000000a000') #>> '{bank,cop_status}', 'no_bank', 'payouts show the bank check state');
 select is((public.vendor_payouts('00000000-0000-0000-0000-00000000a000') ->> 'strike_count')::int, 0, 'and the strike count');
 select is(public.vendor_payouts('00000000-0000-0000-0000-00000000a000') -> 'bank_payouts', '[]'::jsonb, 'and money sent on to the bank');
-select ok(public.pool_members((select id from pool1)) -> 0 ? 'leaves_at', 'pool members carry leaves_at');
+select ok(public.pool_members((select id from pool1)) -> 0 ? 'leaves_at', 'the vendor team sees leaves_at');
+select pg_temp.as_(pg_temp.u(2));
+select is(public.pool_members((select id from pool1)) #>> '{0,leaves_at}', null, 'members do not');
+select pg_temp.as_('00000000-0000-0000-0000-000000000900');
 
 reset role;
 insert into public.inspections (vendor_id, quarter, status, period_from, period_to, inspector_id, published_at)
   values ('00000000-0000-0000-0000-00000000a000', '2026-Q3', 'published', now() - interval '90 days', now(),
           '00000000-0000-0000-0000-0000000000a1', now());
-select is(public.inspection_report('00000000-0000-0000-0000-00000000a000') ->> 'inspector_name', 'Ada', 'reports name the inspector');
+select ok(not (public.inspection_report('00000000-0000-0000-0000-00000000a000') ? 'inspector_name'), 'public reports never name staff');
+set local role authenticated;
+select pg_temp.as_('00000000-0000-0000-0000-000000000900');
+select is(public.vendor_inspection_inspector((select id from public.inspections limit 1)) ->> 'inspector_name', 'Ada',
+  'the vendor team sees the inspector name');
+select pg_temp.as_(pg_temp.u(1));
+select throws_ok($$ select public.vendor_inspection_inspector((select id from public.inspections limit 1)) $$, 'P0001', null,
+  'members and other vendors do not');
+reset role;
+-- A held payout shows fixed wording, never the staff note.
+insert into public.payouts (vendor_id, gross_minor, amount_minor, currency, status, scheduled_for, held, hold_reason)
+  values ('00000000-0000-0000-0000-00000000a000', 100, 100, 'GBP', 'scheduled', current_date, true, 'suspected fraud, see Biz 2');
+set local role authenticated;
+select pg_temp.as_('00000000-0000-0000-0000-000000000900');
+select is((select r ->> 'hold_reason' from jsonb_array_elements(public.vendor_payouts('00000000-0000-0000-0000-00000000a000') -> 'rows') r
+            where (r ->> 'held')::boolean), 'Held by Poolr', 'hold reasons use fixed wording');
+reset role;
 
 select private.audit_for('00000000-0000-0000-0000-000000000900', 'vendor.stripe_dashboard_opened', 'vendor',
                          '00000000-0000-0000-0000-00000000a000');
