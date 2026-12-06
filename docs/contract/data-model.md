@@ -37,7 +37,7 @@ Legend for "Read by": **self** = the signed-in user, **biz** = members of that b
 | `product_tiers` | `product_id`, `seats` (2-5), `price_minor` (all-in, per seat per period) | as products |
 | `product_regions` | `product_id`, `country_code` (empty = global) | as products |
 
-`deals_v` (what the Deals tab shows): product + vendor name, logo, grade + lowest tier price, normal price, `best_saving_pct`, number of forming pools, `seats_to_next_tier` for the best forming pool.
+`deals_v` (Deals tab, onboarding O7; readable signed out): `product_id`, `name`, `summary`, `category_id`, `kind`, `deal_type`, `term`, `term_months`, `start_at`, `normal_price_minor`, `currency`, `vendor_id`, `vendor_name`, `vendor_logo_path`, `grade`, `score`, `best_price_minor`, `best_saving_pct`, `forming_pool_id`, `seats_now`, `seats_to_start`, `forming_pools`.
 
 ## Pools
 
@@ -49,7 +49,7 @@ Legend for "Read by": **self** = the signed-in user, **biz** = members of that b
 | `pool_comments` | `id`, `pool_id`, `parent_id`, `author_id`, `business_id`, `as_vendor`, `body`, `is_question`, `answered_at`, `pinned`, `deleted_at` | pool, vendor, staff |
 | `pool_comment_likes` | `comment_id`, `user_id` | pool |
 
-Views: `my_pools_v` (My Pools tab: pool, product, status, my seat, price now, next bill date, members count, seats to next tier), `pool_members_v`, `pool_payments_v` (my business's charges in this pool: date, amount, status, invoice number; no card data).
+Cross-business reads are RPCs, not views: `my_pools(p_business_id)`, `pool_members(p_pool_id)` (business name, logo, first name, standing, status, joined date, `is_mine`). Members read their own `charges` directly (column grant hides `fee_minor` and `vendor_minor`). Realtime: subscribe to `pool_events` for a pool (kind + seats_now only) and re-fetch.
 
 ## Connect pools (vendor not on Poolr)
 
