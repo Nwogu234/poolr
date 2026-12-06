@@ -1930,5 +1930,79 @@
   "vendorInviteRateLimited": "You've sent today's invites. Try again tomorrow.",
   "reauthTitle": "Confirm it's you",
   "reauthSub1": "We've sent a code to ",
-  "reauthSub2": " to confirm this change."
+  "reauthSub2": " to confirm this change.",
+  "paymentMethodsTitle": "Payment methods",
+  "paymentMethodsCardLine": "{brand} ·· {last4}",
+  "@paymentMethodsCardLine": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      },
+      "last4": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentMethodsBrandVisa": "Visa",
+  "paymentMethodsBrandMastercard": "Mastercard",
+  "paymentMethodsBrandAmex": "Amex",
+  "paymentMethodsBrandOther": "Card",
+  "paymentMethodsExpires": "Expires {expiry}",
+  "@paymentMethodsExpires": {
+    "placeholders": {
+      "expiry": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentMethodsExpiresNotUsed": "Expires {expiry} · not used",
+  "@paymentMethodsExpiresNotUsed": {
+    "placeholders": {
+      "expiry": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentMethodsDefault": "Default",
+  "paymentMethodsUsedFor": "Used for",
+  "paymentMethodsPoolUse": "{product} pool",
+  "@paymentMethodsPoolUse": {
+    "placeholders": {
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentMethodsPledgeUse": "{product} pledge",
+  "@paymentMethodsPledgeUse": {
+    "placeholders": {
+      "product": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentMethodsPerMonth": "{price}/month",
+  "@paymentMethodsPerMonth": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentMethodsChargedWhenStarts": "Charged when it starts",
+  "paymentMethodsEdit": "Edit",
+  "paymentMethodsEditLabel": "Edit {card}",
+  "@paymentMethodsEditLabel": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentMethodsAddCard": "Add a card",
+  "paymentMethodsStoredNote": "Card details are stored by our payment provider, never by Poolr, and never shown to vendors or other members.",
+  "paymentMethodsRemoveNote": "To remove your default card, set another card as default first. A card used by a live pool can't be removed until you move that pool to another card.",
+  "paymentMethodsMakeDefault": "Make default",
+  "paymentMethodsRemove": "Remove card",
+  "paymentMethodsCardInUse": "A card used by a live pool can't be removed until you move that pool to another card."
 }
