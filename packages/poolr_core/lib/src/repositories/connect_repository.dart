@@ -39,6 +39,24 @@ class VendorInviteException implements Exception {
   String toString() => 'VendorInviteException($code)';
 }
 
+/// `start_connect_pool` or `join_connect_pool` refused: `INVALID_INPUT`
+/// (a name with a web or email address), `WRONG_STATE` (the vendor is on
+/// Poolr now, or the pool closed), `RATE_LIMITED` (3 starts a day) or
+/// `POOL_FULL`.
+class ConnectPoolException implements Exception {
+  const ConnectPoolException(this.code);
+
+  static const invalidName = 'INVALID_INPUT';
+  static const wrongState = 'WRONG_STATE';
+  static const rateLimited = 'RATE_LIMITED';
+  static const poolFull = 'POOL_FULL';
+
+  final String code;
+
+  @override
+  String toString() => 'ConnectPoolException($code)';
+}
+
 class ProRequiredException implements Exception {
   const ProRequiredException();
 }
