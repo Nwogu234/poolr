@@ -2859,6 +2859,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'ve sent today\'s invites. Try again tomorrow.'**
   String get vendorInviteRateLimited;
+
+  /// No description provided for @paymentMethodsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment methods'**
+  String get paymentMethodsTitle;
+
+  /// No description provided for @paymentMethodsCardLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{brand} ·· {last4}'**
+  String paymentMethodsCardLine(String brand, String last4);
+
+  /// No description provided for @paymentMethodsBrandVisa.
+  ///
+  /// In en, this message translates to:
+  /// **'Visa'**
+  String get paymentMethodsBrandVisa;
+
+  /// No description provided for @paymentMethodsBrandMastercard.
+  ///
+  /// In en, this message translates to:
+  /// **'Mastercard'**
+  String get paymentMethodsBrandMastercard;
+
+  /// No description provided for @paymentMethodsBrandAmex.
+  ///
+  /// In en, this message translates to:
+  /// **'Amex'**
+  String get paymentMethodsBrandAmex;
+
+  /// No description provided for @paymentMethodsBrandOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get paymentMethodsBrandOther;
+
+  /// No description provided for @paymentMethodsExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires {expiry}'**
+  String paymentMethodsExpires(String expiry);
+
+  /// No description provided for @paymentMethodsExpiresNotUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires {expiry} · not used'**
+  String paymentMethodsExpiresNotUsed(String expiry);
+
+  /// No description provided for @paymentMethodsDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get paymentMethodsDefault;
+
+  /// No description provided for @paymentMethodsUsedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Used for'**
+  String get paymentMethodsUsedFor;
+
+  /// No description provided for @paymentMethodsPoolUse.
+  ///
+  /// In en, this message translates to:
+  /// **'{product} pool'**
+  String paymentMethodsPoolUse(String product);
+
+  /// No description provided for @paymentMethodsPledgeUse.
+  ///
+  /// In en, this message translates to:
+  /// **'{product} pledge'**
+  String paymentMethodsPledgeUse(String product);
+
+  /// No description provided for @paymentMethodsPerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{price}/month'**
+  String paymentMethodsPerMonth(String price);
+
+  /// No description provided for @paymentMethodsChargedWhenStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Charged when it starts'**
+  String get paymentMethodsChargedWhenStarts;
+
+  /// No description provided for @paymentMethodsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get paymentMethodsEdit;
+
+  /// No description provided for @paymentMethodsEditLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {card}'**
+  String paymentMethodsEditLabel(String card);
+
+  /// No description provided for @paymentMethodsAddCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a card'**
+  String get paymentMethodsAddCard;
+
+  /// No description provided for @paymentMethodsStoredNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Card details are stored by our payment provider, never by Poolr, and never shown to vendors or other members.'**
+  String get paymentMethodsStoredNote;
+
+  /// No description provided for @paymentMethodsRemoveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'To remove your default card, set another card as default first. A card used by a live pool can\'t be removed until you move that pool to another card.'**
+  String get paymentMethodsRemoveNote;
+
+  /// No description provided for @paymentMethodsMakeDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Make default'**
+  String get paymentMethodsMakeDefault;
+
+  /// No description provided for @paymentMethodsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove card'**
+  String get paymentMethodsRemove;
+
+  /// No description provided for @paymentMethodsCardInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'A card used by a live pool can\'t be removed until you move that pool to another card.'**
+  String get paymentMethodsCardInUse;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

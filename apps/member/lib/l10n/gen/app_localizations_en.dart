@@ -1846,4 +1846,87 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vendorInviteRateLimited => 'You\'ve sent today\'s invites. Try again tomorrow.';
+
+  @override
+  String get paymentMethodsTitle => 'Payment methods';
+
+  @override
+  String paymentMethodsCardLine(String brand, String last4) {
+    return '$brand ·· $last4';
+  }
+
+  @override
+  String get paymentMethodsBrandVisa => 'Visa';
+
+  @override
+  String get paymentMethodsBrandMastercard => 'Mastercard';
+
+  @override
+  String get paymentMethodsBrandAmex => 'Amex';
+
+  @override
+  String get paymentMethodsBrandOther => 'Card';
+
+  @override
+  String paymentMethodsExpires(String expiry) {
+    return 'Expires $expiry';
+  }
+
+  @override
+  String paymentMethodsExpiresNotUsed(String expiry) {
+    return 'Expires $expiry · not used';
+  }
+
+  @override
+  String get paymentMethodsDefault => 'Default';
+
+  @override
+  String get paymentMethodsUsedFor => 'Used for';
+
+  @override
+  String paymentMethodsPoolUse(String product) {
+    return '$product pool';
+  }
+
+  @override
+  String paymentMethodsPledgeUse(String product) {
+    return '$product pledge';
+  }
+
+  @override
+  String paymentMethodsPerMonth(String price) {
+    return '$price/month';
+  }
+
+  @override
+  String get paymentMethodsChargedWhenStarts => 'Charged when it starts';
+
+  @override
+  String get paymentMethodsEdit => 'Edit';
+
+  @override
+  String paymentMethodsEditLabel(String card) {
+    return 'Edit $card';
+  }
+
+  @override
+  String get paymentMethodsAddCard => 'Add a card';
+
+  @override
+  String get paymentMethodsStoredNote =>
+      'Card details are stored by our payment provider, never by Poolr, and never shown to vendors or other members.';
+
+  @override
+  String get paymentMethodsRemoveNote =>
+      'To remove your default card, set another card as default first. A card used by a live pool can\'t be removed until you move that pool to another card.';
+
+  @override
+  String get paymentMethodsMakeDefault => 'Make default';
+
+  @override
+  String get paymentMethodsRemove => 'Remove card';
+
+  @override
+  String get paymentMethodsCardInUse =>
+      'A card used by a live pool can\'t be removed until you move that pool to another card.';
 }
