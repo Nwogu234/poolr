@@ -105,7 +105,7 @@ class DealView extends ConsumerWidget {
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                     child: Row(
                       children: [
-                        VendorLogo(name: v.name, color: Color(v.brandColor), size: 60),
+                        VendorLogo(name: v.name, color: Color(v.brandColor), imageUrl: v.logoUrl, size: 60),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(

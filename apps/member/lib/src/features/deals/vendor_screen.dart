@@ -66,7 +66,7 @@ class _VendorBody extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
               child: Row(
                 children: [
-                  VendorLogo(name: v.name, color: Color(v.brandColor), size: 64, radius: 18),
+                  VendorLogo(name: v.name, color: Color(v.brandColor), imageUrl: v.logoUrl, size: 64, radius: 18),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
