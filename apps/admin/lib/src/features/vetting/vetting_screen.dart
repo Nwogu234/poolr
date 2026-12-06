@@ -451,8 +451,7 @@ class _BankCheckCardState extends ConsumerState<_BankCheckCard> {
       if (mounted) {
         setState(
           () => _message = switch (e.code) {
-            'RATE_LIMITED' =>
-              'These bank details have been shown the most times allowed. Ask another admin, or try again later.',
+            'RATE_LIMITED' => 'These bank details have been shown the most times allowed (3). Ask the vendor to enter their bank details again.',
             'NOT_FOUND' || 'WRONG_STATE' => e.message ?? adminErrorMessage(e),
             _ => adminErrorMessage(e),
           },
@@ -536,7 +535,6 @@ class _BankCheckCardState extends ConsumerState<_BankCheckCard> {
                 [
                   if (status.bankName != null) status.bankName!,
                   if (status.last4 != null) 'account ending ${status.last4}',
-                  if (status.holderName != null) 'in the name of ${status.holderName}',
                 ].join(', '),
                 style: AdminText.k,
               ),
@@ -561,9 +559,11 @@ class _BankCheckCardState extends ConsumerState<_BankCheckCard> {
             Text('Sort code: ${details.sortCodeShown}', style: body),
             Text('Account number: ${details.accountNumber}', style: body),
             Text('Payee name: ${details.payeeName}', style: body),
+            if (details.companyNumber != null) Text('Company number: ${details.companyNumber}', style: body),
             const SizedBox(height: 8),
             Text(
-              "Add this as a payee in Poolr's banking app and note what it says about the name.",
+              "Add this as a payee in Poolr's banking app using exactly this payee name. It is the company's "
+              'registered name. Then note what the bank says about the name.',
               style: AdminText.k,
             ),
             const SizedBox(height: 12),

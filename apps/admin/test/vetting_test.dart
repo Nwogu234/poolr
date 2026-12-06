@@ -496,7 +496,7 @@ void main() {
       await pump(tester, api, staff: finance);
       expect(find.text('Bank name check'), findsOneWidget);
       expect(find.text('Not checked yet'), findsOneWidget);
-      expect(find.text('Example Bank, account ending 5678, in the name of Clearcall Ltd'), findsOneWidget);
+      expect(find.text('Example Bank, account ending 5678'), findsOneWidget);
       expect(find.text('12345678'), findsNothing);
       expect(api.calls.singleWhere((c) => c.$1 == 'vendor_bank_check_status').$2, {
         'p_vendor_id': vettingSampleVendorId,
@@ -505,8 +505,13 @@ void main() {
       expect(find.text('Sort code: 11-22-33'), findsOneWidget);
       expect(find.text('Account number: 12345678'), findsOneWidget);
       expect(find.text('Payee name: Clearcall Ltd'), findsOneWidget);
+      expect(find.text('Company number: 13998201'), findsOneWidget);
+      expect(find.textContaining('in the name of'), findsNothing);
       expect(
-        find.text("Add this as a payee in Poolr's banking app and note what it says about the name."),
+        find.text(
+          "Add this as a payee in Poolr's banking app using exactly this payee name. It is the company's "
+          'registered name. Then note what the bank says about the name.',
+        ),
         findsOneWidget,
       );
       expect(api.calls.singleWhere((c) => c.$1 == 'reveal_vendor_bank_for_check').$2, {
@@ -629,7 +634,9 @@ void main() {
       await pump(tester, api);
       await reveal(tester);
       expect(
-        find.text('These bank details have been shown the most times allowed. Ask another admin, or try again later.'),
+        find.text(
+          'These bank details have been shown the most times allowed (3). Ask the vendor to enter their bank details again.',
+        ),
         findsOneWidget,
       );
       expect(find.text('Account number: 12345678'), findsNothing);
