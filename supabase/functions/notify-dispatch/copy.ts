@@ -64,6 +64,10 @@ const KINDS: Record<string, Copy> = {
     title: "Poolr needs one more thing",
     body: "Open your application in Poolr to see what the vetting team asked for.",
   },
+  "staff.job_failing": {
+    title: "A scheduled job keeps failing",
+    body: "It has failed 3 times in a row. See the health panel in the admin portal.",
+  },
   "vendor.strike": { title: "You've received a strike", body: "Open Poolr to see why and what it means." },
   "vendor.bank_changed": {
     title: "Your bank details changed",
