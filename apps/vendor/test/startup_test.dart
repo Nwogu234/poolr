@@ -25,6 +25,19 @@ void main() {
     });
   });
 
+  group('stripeKeyAcceptable', () {
+    test('no key or a publishable key is fine', () {
+      expect(stripeKeyAcceptable(''), isTrue);
+      expect(stripeKeyAcceptable('pk_test_123'), isTrue);
+    });
+
+    test('secret, restricted or other keys stop the portal', () {
+      expect(stripeKeyAcceptable('sk_test_123'), isFalse); // security-reviewed: fake test value
+      expect(stripeKeyAcceptable('rk_test_123'), isFalse); // security-reviewed: fake test value
+      expect(stripeKeyAcceptable('nonsense'), isFalse);
+    });
+  });
+
   testWidgets('the refusal page says the build is not set up', (tester) async {
     await tester.pumpWidget(const NotSetUpApp());
     await tester.pumpAndSettle();

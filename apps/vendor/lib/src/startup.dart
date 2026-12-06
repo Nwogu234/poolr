@@ -10,6 +10,12 @@ import 'package:poolr_ui/poolr_ui.dart';
 bool appMayStart({required bool release, required bool hasKey, required bool allowSample}) =>
     hasKey || !release || allowSample;
 
+/// Whether the Stripe key in this build may be used. No key is fine (the
+/// bank step then refuses on its own). Anything that is not a publishable
+/// `pk_` key, above all a secret `sk_` or restricted `rk_` key, stops the
+/// portal at start-up, so the first smoke test catches it.
+bool stripeKeyAcceptable(String key) => key.isEmpty || key.startsWith('pk_');
+
 /// `--dart-define=ALLOW_SAMPLE_DATA=true` lets a release build run on sample
 /// data (demos only, never production).
 const allowSampleData = bool.fromEnvironment('ALLOW_SAMPLE_DATA');
