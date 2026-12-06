@@ -10,10 +10,14 @@ import 'package:poolr_ui/poolr_ui.dart';
 import '../../common/async_page.dart';
 import '../../common/dates.dart';
 import '../../common/speech.dart';
+import '../../data/problems/evidence_storage.dart';
 import '../../l10n.dart';
 import '../../providers.dart';
 import '../../routes.dart';
 import 'report_problem_providers.dart';
+
+/// A proof file refused for its size or type (on the phone or before upload).
+bool _isRefusedProof(String code) => code == EvidenceRejected.tooLarge || code == EvidenceRejected.wrongType;
 
 /// Board "Report a problem" (DisputeNew). Which pool, what went wrong, what
 /// happened (typed or spoken), proof, and what would put it right. Sent to
@@ -126,7 +130,17 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
     if (userId == null) return;
     final messenger = ScaffoldMessenger.of(context);
     final notSent = context.l10n.reportProblemNotSent;
-    final files = await ref.read(evidencePickerProvider).pick();
+    final refused = context.l10n.reportProblemProofRefused;
+    final List<EvidenceFile> files;
+    try {
+      files = await ref.read(evidencePickerProvider).pick();
+    } on ReportProblemException {
+      messenger.showSnackBar(SnackBar(content: Text(refused)));
+      return;
+    } on Exception {
+      messenger.showSnackBar(SnackBar(content: Text(notSent)));
+      return;
+    }
     if (files.isEmpty || !mounted) return;
     setState(() => _uploading = true);
     final repo = ref.read(reportProblemRepositoryProvider);
@@ -137,6 +151,8 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
         if (!EvidencePaths.isOwn(userId, path)) continue;
         if (mounted) setState(() => _evidence.add((name: f.name, path: path)));
       }
+    } on ReportProblemException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(_isRefusedProof(e.code) ? refused : notSent)));
     } on Exception {
       messenger.showSnackBar(SnackBar(content: Text(notSent)));
     } finally {
