@@ -23,23 +23,28 @@ enum CheckResult {
 }
 
 /// One piece of evidence behind a check. [path] is the storage path in the
-/// `vetting` bucket (`{vendor_id}/…`); the screen never builds a URL from it.
-/// Once wired, tapping it asks the backend for a short-lived signed link.
+/// `vetting` bucket (`{vendor_id}/…`); the screen never builds a URL from it
+/// and shows such evidence as its name only (no signed-link call exists for
+/// the admin portal yet). [isTestLogin] marks the vendor's saved test login,
+/// which staff reveal with `reveal_vendor_test_login`.
 class Evidence {
-  const Evidence(this.label, {this.path});
+  const Evidence(this.label, {this.path, this.isTestLogin = false});
 
-  factory Evidence.fromJson(Map<String, Object?> j) => Evidence(j['label'] as String, path: j['path'] as String?);
+  factory Evidence.fromJson(Map<String, Object?> j) =>
+      Evidence(j['label'] as String, path: j['path'] as String?, isTestLogin: j['kind'] == 'test_login');
 
   final String label;
   final String? path;
+  final bool isTestLogin;
 }
 
 /// One row of the checklist on board A2.
 class VettingCheck {
   const VettingCheck({required this.check, required this.result, this.evidence = const [], this.note});
 
-  /// A finding from Claude's pre-check (fixture-only shape, see
-  /// `fixture:vetting_ai_precheck`).
+  /// A finding from Claude's pre-check (`vetting_review().ai_precheck.findings`;
+  /// the finding fields are not in the contract yet:
+  /// `{check, result, evidence[{label, path?, kind?}], note?}`).
   factory VettingCheck.fromJson(Map<String, Object?> j) => VettingCheck(
     check: j['check'] as String,
     result: CheckResult.fromJson(j['result']),
@@ -115,9 +120,9 @@ class VettingCategory {
 /// What staff decide on an application.
 ///
 /// Approve and Decline map to `vetting_decide(p_vendor_id, p_approve, p_note)`;
-/// Ask for something first maps to `vetting_advance(p_vendor_id, p_to_stage,
-/// p_note)` with the application's current stage, so it stays where it is
-/// with the note as the request.
+/// Ask for something first maps to `request_vetting_info(p_vendor_id, p_kind,
+/// p_title, p_body)` with the note as the body: the stage stays where it is
+/// and the vendor sees the request on their Vetting status page.
 enum VettingDecision {
   approve('Approve and list'),
   ask('Ask for something first'),
@@ -134,9 +139,9 @@ enum VettingDecision {
   };
 }
 
-/// A vendor's application under review: `vendors` and
-/// `vetting_applications` (table reads), `vetting_company_check`,
-/// `admin_categories`, and Claude's pre-check (fixture only for now).
+/// A vendor's application under review: `vetting_review` (the vendor, the
+/// application and Claude's pre-check), `vetting_company_check` and
+/// `admin_categories`.
 class VettingReview {
   const VettingReview({
     required this.vendorId,
@@ -149,6 +154,7 @@ class VettingReview {
     required this.category,
     required this.suggestedDecision,
     required this.suggestedNote,
+    this.testLoginSaved = false,
   });
 
   final String vendorId;
@@ -163,9 +169,9 @@ class VettingReview {
   /// Two-letter code as staff see it, e.g. 'UK' (the database says 'GB').
   final String countryCode;
 
-  /// `vetting_applications.stage`: application, identity_company,
-  /// product_review or terms_check. "Ask for something first" keeps it.
-  final String stage;
+  /// `vetting_review().stage`: application, identity_company, product_review
+  /// or terms_check (null when there is no application).
+  final String? stage;
   final List<VettingCheck> checks;
 
   /// Claude's pre-check summary. Untrusted text: shown as plain Text.
@@ -175,6 +181,119 @@ class VettingReview {
   final VettingCategory? category;
   final VettingDecision suggestedDecision;
   final String suggestedNote;
+
+  /// The vendor saved a test login (yes/no only; the value is revealed on
+  /// request and never kept).
+  final bool testLoginSaved;
+}
+
+/// Where the bank name check (Confirmation of Payee) stands, from
+/// `vendor_bank_check_status`. No account numbers here.
+class BankCheckStatus {
+  const BankCheckStatus({
+    required this.status,
+    required this.numberOnFile,
+    this.bankName,
+    this.last4,
+    this.holderName,
+    this.checkedAt,
+  });
+
+  factory BankCheckStatus.fromJson(Map<String, Object?> j) => BankCheckStatus(
+    status: j['status'] as String? ?? 'no_bank',
+    numberOnFile: j['number_on_file'] == true,
+    bankName: j['bank_name'] as String?,
+    last4: j['last4'] as String?,
+    holderName: j['holder_name'] as String?,
+    checkedAt: DateTime.tryParse(j['checked_at'] as String? ?? ''),
+  );
+
+  /// no_bank, needed, match, close_match, no_match or unavailable.
+  final String status;
+
+  /// The vendor's account number is stored for the check (it is deleted once
+  /// a result is recorded).
+  final bool numberOnFile;
+  final String? bankName;
+  final String? last4;
+
+  /// Untrusted (typed by the vendor): plain Text only.
+  final String? holderName;
+  final DateTime? checkedAt;
+
+  String get label => switch (status) {
+    'needed' => 'Not checked yet',
+    'match' => 'Match',
+    'close_match' => 'Close match',
+    'no_match' => 'No match',
+    'unavailable' => "Couldn't check",
+    _ => 'No bank account added yet',
+  };
+
+  bool get hasBank => status != 'no_bank';
+
+  /// Staff can show the details and run the check.
+  bool get canReveal => hasBank && status != 'match' && numberOnFile;
+}
+
+/// The vendor's bank details for one check, from
+/// `reveal_vendor_bank_for_check`. Kept only in the bank check card's state
+/// while it is on screen; never in a provider.
+class RevealedBank {
+  const RevealedBank({
+    required this.checkId,
+    required this.sortCode,
+    required this.accountNumber,
+    required this.payeeName,
+    this.companyNumber,
+    this.bankName,
+  });
+
+  factory RevealedBank.fromJson(Map<String, Object?> j) => RevealedBank(
+    checkId: j['check_id'] as String,
+    sortCode: j['sort_code'] as String,
+    accountNumber: j['account_number'] as String,
+    payeeName: j['payee_name'] as String,
+    companyNumber: j['company_number'] as String?,
+    bankName: j['bank_name'] as String?,
+  );
+
+  final String checkId;
+  final String sortCode;
+  final String accountNumber;
+
+  /// Untrusted: plain Text only.
+  final String payeeName;
+  final String? companyNumber;
+  final String? bankName;
+
+  /// "123456" as "12-34-56".
+  String get sortCodeShown => RegExp(r'^\d{6}$').hasMatch(sortCode)
+      ? '${sortCode.substring(0, 2)}-${sortCode.substring(2, 4)}-${sortCode.substring(4)}'
+      : sortCode;
+}
+
+/// What the bank said about the name (`p_result`).
+enum BankCheckResult {
+  match('match', 'Match'),
+  closeMatch('close_match', 'Close match'),
+  noMatch('no_match', 'No match'),
+  unavailable('unavailable', "Couldn't check");
+
+  const BankCheckResult(this.code, this.label);
+
+  final String code;
+  final String label;
+
+  static BankCheckResult? fromJson(Object? v) => values.where((r) => r.code == v).firstOrNull;
+}
+
+/// The answer of `record_vendor_bank_check`.
+class BankCheckRecorded {
+  const BankCheckRecorded({required this.result, required this.payoutsAllowed});
+
+  final BankCheckResult? result;
+  final bool payoutsAllowed;
 }
 
 /// Reads and decides vetting applications through the admin API.
@@ -183,23 +302,29 @@ class VettingRepository {
 
   final AdminApi _api;
 
+  /// Title of the request the vendor sees for "Ask for something first"
+  /// (`request_vetting_info`; the note is the body).
+  static const askTitle = 'Please add this before we list you';
+
   Future<VettingReview> load(String? vendorId, {String? countryCode}) async {
     vendorId ??= await _oldestWaiting();
     // Future.wait (not a record's .wait) so the first AdminApiException
     // reaches the screen as is.
-    final [vendors, applications, company, categories, precheck] = await Future.wait([
-      _api.rpc('table:vendors', {'id': vendorId}),
-      _api.rpc('table:vetting_applications', {'vendor_id': vendorId}),
+    final [reviewJson, company, categories] = await Future.wait([
+      _api.rpc('vetting_review', {'p_vendor_id': vendorId}),
       _api.rpc('vetting_company_check', {'p_vendor_id': vendorId}),
       _api.rpc('admin_categories', {'p_country_code': countryCode}),
-      _api.rpc('fixture:vetting_ai_precheck', {'p_vendor_id': vendorId}),
     ]);
-    final vendor = vendors.asMapList.single;
-    final application = applications.asMapList.single;
-    final ai = precheck.asMap;
+    final review = reviewJson.asMap;
+    final vendor = review['vendor'].asMap;
+    // Null until Claude's pre-check has run.
+    final ai = review['ai_precheck'] == null ? const <String, Object?>{} : review['ai_precheck'].asMap;
     final country = vendor['country_code'] as String;
+    // vetting_review names the category; admin_categories has a row per
+    // category and country.
+    final categoryName = (vendor['category'] as String?)?.toLowerCase();
     final category = categories.asMapList
-        .where((c) => c['id'] == vendor['category_id'] && c['country_code'] == country)
+        .where((c) => (c['name'] as String).toLowerCase() == categoryName && c['country_code'] == country)
         .firstOrNull;
     final businessName = vendor['business_name'] as String;
     return VettingReview(
@@ -207,7 +332,7 @@ class VettingRepository {
       businessName: businessName,
       shortName: vendor['trading_name'] as String? ?? businessName,
       countryCode: displayCountryCode(country),
-      stage: application['stage'] as String,
+      stage: review['stage'] as String?,
       checks: [
         VettingCheck.fromCompanyCheck(company.asMap),
         for (final f in (ai['findings'] ?? const []).asMapList) VettingCheck.fromJson(f),
@@ -216,6 +341,7 @@ class VettingRepository {
       category: category == null ? null : VettingCategory.fromJson(category),
       suggestedDecision: VettingDecision.fromJson(ai['suggested_decision']),
       suggestedNote: ai['suggested_note'] as String? ?? '',
+      testLoginSaved: review['test_login_saved'] == true,
     );
   }
 
@@ -236,10 +362,50 @@ class VettingRepository {
     return r.asMap['status'] as String;
   }
 
-  /// Ask for something first: keeps the application at [stage] with [note].
-  Future<String> ask(String vendorId, {required String stage, required String note}) async {
-    final r = await _api.rpc('vetting_advance', {'p_vendor_id': vendorId, 'p_to_stage': stage, 'p_note': note});
-    return r.asMap['stage'] as String;
+  /// Ask for something first: a request the vendor sees on their Vetting
+  /// status page; the stage stays. Returns the request id.
+  Future<String> ask(String vendorId, {required String note}) async {
+    final r = await _api.rpc('request_vetting_info', {
+      'p_vendor_id': vendorId,
+      'p_kind': 'other',
+      'p_title': askTitle,
+      'p_body': note,
+    });
+    return r.asMap['request_id'] as String;
+  }
+
+  /// The vendor's saved test login. Needs a recent sign-in: call inside
+  /// `withReauth`. Never store the answer.
+  Future<String> revealTestLogin(String vendorId) async {
+    final r = await _api.rpc('reveal_vendor_test_login', {'p_vendor_id': vendorId});
+    return r.asMap['value'] as String;
+  }
+
+  Future<BankCheckStatus> bankCheckStatus(String vendorId) async =>
+      BankCheckStatus.fromJson((await _api.rpc('vendor_bank_check_status', {'p_vendor_id': vendorId})).asMap);
+
+  /// Bank details for the check. Needs a recent sign-in: call inside
+  /// `withReauth`. The vendor is told; at most 3 views per bank account.
+  Future<RevealedBank> revealBankForCheck(String vendorId) async =>
+      RevealedBank.fromJson((await _api.rpc('reveal_vendor_bank_for_check', {'p_vendor_id': vendorId})).asMap);
+
+  /// Records what the bank said. A money action: call inside `withReauth`.
+  Future<BankCheckRecorded> recordBankCheck(
+    String checkId, {
+    required BankCheckResult result,
+    String? nameReturned,
+    String? note,
+  }) async {
+    final r = (await _api.rpc('record_vendor_bank_check', {
+      'p_check_id': checkId,
+      'p_result': result.code,
+      'p_name_returned': nameReturned,
+      'p_note': note,
+    })).asMap;
+    return BankCheckRecorded(
+      result: BankCheckResult.fromJson(r['result']),
+      payoutsAllowed: r['payouts_allowed'] == true,
+    );
   }
 }
 
