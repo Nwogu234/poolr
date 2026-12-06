@@ -1927,5 +1927,86 @@
   "vendorEmailHint": "name@company.com",
   "vendorInviteThanks": "Thanks, we'll let them know.",
   "vendorInviteBadEmail": "Check the email address.",
-  "vendorInviteRateLimited": "You've sent today's invites. Try again tomorrow."
+  "vendorInviteRateLimited": "You've sent today's invites. Try again tomorrow.",
+  "billingTitle": "Payments and invoices",
+  "billingSpentIn": "Spent in {year}",
+  "@billingSpentIn": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "billingSavedVsFull": "Saved vs full price",
+  "billingDownloadYear": "Download all {year} invoices for my accountant",
+  "@billingDownloadYear": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "billingComingUp": "Coming up",
+  "billingPaid": "Paid",
+  "billingInvoiceDetails": "Invoice details",
+  "billingDueOnCard": "{date} · {card}",
+  "@billingDueOnCard": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "billingCard": "{brand} ·· {last4}",
+  "@billingCard": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      },
+      "last4": {
+        "type": "String"
+      }
+    }
+  },
+  "billingWhenPoolStarts": "When the pool starts",
+  "billingVatInvoice": "{date} · VAT invoice {invoice}",
+  "@billingVatInvoice": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "invoice": {
+        "type": "String"
+      }
+    }
+  },
+  "billingFinalPayment": "{date} · final payment",
+  "@billingFinalPayment": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "billingPriceDropped": "{date} · price dropped to {price}",
+  "@billingPriceDropped": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "billingInvoice": "Invoice",
+  "billingInvoicesSentTo": "Invoices sent to",
+  "billingVatNumber": "VAT number",
+  "billingSave": "Save",
+  "billingCancel": "Cancel",
+  "billingEmailInvalid": "Enter a valid email address",
+  "billingChangeFailed": "That didn't save. Try again."
 }

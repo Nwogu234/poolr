@@ -2859,6 +2859,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'ve sent today\'s invites. Try again tomorrow.'**
   String get vendorInviteRateLimited;
+
+  /// No description provided for @billingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments and invoices'**
+  String get billingTitle;
+
+  /// No description provided for @billingSpentIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent in {year}'**
+  String billingSpentIn(int year);
+
+  /// No description provided for @billingSavedVsFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved vs full price'**
+  String get billingSavedVsFull;
+
+  /// No description provided for @billingDownloadYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Download all {year} invoices for my accountant'**
+  String billingDownloadYear(int year);
+
+  /// No description provided for @billingComingUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming up'**
+  String get billingComingUp;
+
+  /// No description provided for @billingPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get billingPaid;
+
+  /// No description provided for @billingInvoiceDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice details'**
+  String get billingInvoiceDetails;
+
+  /// No description provided for @billingDueOnCard.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · {card}'**
+  String billingDueOnCard(String date, String card);
+
+  /// No description provided for @billingCard.
+  ///
+  /// In en, this message translates to:
+  /// **'{brand} ·· {last4}'**
+  String billingCard(String brand, String last4);
+
+  /// No description provided for @billingWhenPoolStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'When the pool starts'**
+  String get billingWhenPoolStarts;
+
+  /// No description provided for @billingVatInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · VAT invoice {invoice}'**
+  String billingVatInvoice(String date, String invoice);
+
+  /// No description provided for @billingFinalPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · final payment'**
+  String billingFinalPayment(String date);
+
+  /// No description provided for @billingPriceDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · price dropped to {price}'**
+  String billingPriceDropped(String date, String price);
+
+  /// No description provided for @billingInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get billingInvoice;
+
+  /// No description provided for @billingInvoicesSentTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices sent to'**
+  String get billingInvoicesSentTo;
+
+  /// No description provided for @billingVatNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT number'**
+  String get billingVatNumber;
+
+  /// No description provided for @billingSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get billingSave;
+
+  /// No description provided for @billingCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get billingCancel;
+
+  /// No description provided for @billingEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address'**
+  String get billingEmailInvalid;
+
+  /// No description provided for @billingChangeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t save. Try again.'**
+  String get billingChangeFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

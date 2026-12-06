@@ -1846,4 +1846,78 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vendorInviteRateLimited => 'You\'ve sent today\'s invites. Try again tomorrow.';
+
+  @override
+  String get billingTitle => 'Payments and invoices';
+
+  @override
+  String billingSpentIn(int year) {
+    return 'Spent in $year';
+  }
+
+  @override
+  String get billingSavedVsFull => 'Saved vs full price';
+
+  @override
+  String billingDownloadYear(int year) {
+    return 'Download all $year invoices for my accountant';
+  }
+
+  @override
+  String get billingComingUp => 'Coming up';
+
+  @override
+  String get billingPaid => 'Paid';
+
+  @override
+  String get billingInvoiceDetails => 'Invoice details';
+
+  @override
+  String billingDueOnCard(String date, String card) {
+    return '$date · $card';
+  }
+
+  @override
+  String billingCard(String brand, String last4) {
+    return '$brand ·· $last4';
+  }
+
+  @override
+  String get billingWhenPoolStarts => 'When the pool starts';
+
+  @override
+  String billingVatInvoice(String date, String invoice) {
+    return '$date · VAT invoice $invoice';
+  }
+
+  @override
+  String billingFinalPayment(String date) {
+    return '$date · final payment';
+  }
+
+  @override
+  String billingPriceDropped(String date, String price) {
+    return '$date · price dropped to $price';
+  }
+
+  @override
+  String get billingInvoice => 'Invoice';
+
+  @override
+  String get billingInvoicesSentTo => 'Invoices sent to';
+
+  @override
+  String get billingVatNumber => 'VAT number';
+
+  @override
+  String get billingSave => 'Save';
+
+  @override
+  String get billingCancel => 'Cancel';
+
+  @override
+  String get billingEmailInvalid => 'Enter a valid email address';
+
+  @override
+  String get billingChangeFailed => 'That didn\'t save. Try again.';
 }
