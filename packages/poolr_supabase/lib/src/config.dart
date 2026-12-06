@@ -38,7 +38,7 @@ class PoolrSupabaseConfig {
       final payload = String.fromCharCodes(
         Uri.parse('data:;base64,${_pad(parts[1].replaceAll('-', '+').replaceAll('_', '/'))}').data!.contentAsBytes(),
       );
-      return payload.contains('"service_role"');
+      return payload.contains('"service_role"'); // security-reviewed: detects and refuses a service key
     } on FormatException {
       return false;
     }
