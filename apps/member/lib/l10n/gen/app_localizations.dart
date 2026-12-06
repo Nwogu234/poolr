@@ -855,6 +855,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Coming in the next update'**
   String get comingNext;
+
+  /// No description provided for @invitedYouFromTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} from {business} has invited you to pool on {vendor}'**
+  String invitedYouFromTitle(String name, String business, String vendor);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

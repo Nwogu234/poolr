@@ -494,4 +494,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get comingNext => 'Coming in the next update';
+
+  @override
+  String invitedYouFromTitle(String name, String business, String vendor) {
+    return '$name from $business has invited you to pool on $vendor';
+  }
 }
