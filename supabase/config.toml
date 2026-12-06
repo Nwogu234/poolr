@@ -71,3 +71,6 @@ verify_jwt = false
 
 [functions.charge-runner]
 verify_jwt = false
+
+[functions.payout-runner]
+verify_jwt = false

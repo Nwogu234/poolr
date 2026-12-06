@@ -35,7 +35,7 @@ What the apps call and what comes back. Backend owns this file; changes go throu
 | `log_search` | `p_query`, `p_category_id?`, `p_results int` | `{ok}` |
 | `join_pool` | `p_product_id`, `p_business_id`, `p_payment_method_id`, `p_pool_id?` (join a specific pool, e.g. from an invite), `p_accept_terms bool` | `{seat_id, pool_id, pool_number, status: 'pledged'\|'active', seats_now, start_at, seats_to_start, price_now_minor, kicked_off bool}` |
 | `join_by_link` | `p_share_slug`, `p_business_id`, `p_payment_method_id`, `p_accept_terms` | same as `join_pool` |
-| `pool_preview` | `p_share_slug` | `{pool_id, pool_number, status, seats_now, start_at, max_seats, price_now_minor, product{id, name, summary, deal_type, term, term_months, normal_price_minor, currency, includes, lifetime_terms, notice_days, ends_after_months, price_after_minor}, tiers[{seats, price_minor}], inviter{full_name, business_name, town}, members[{business_name, joined_at}], vendor{id, name, logo_path, about, grade, score}}` (works signed out) |
+| `pool_preview` | `p_share_slug` | `{pool_id, pool_number, status, seats_now, start_at, max_seats, member_count, price_now_minor, product{…}, tiers[], inviter{full_name (signed in only), initials, business_name, town}, members[{business_name (signed in only), business_initials, joined_at}], vendor{id, name, logo_path, about, grade, score}}` (works signed out; decision C1) |
 | `my_pools` | `p_business_id` | `[{seat_id, seat_status, pool_id, pool_number, pool_status, share_slug, product_id, product_name, deal_type, vendor_name, vendor_logo_path, grade, seats_now, start_at, price_now_minor, next_tier{seats, price_minor}, normal_price_minor, currency, next_bill_at, leaves_at, committed_until}]` |
 | `pool_members` | `p_pool_id` | `[{seat_id, business_name, business_logo_path, first_name, standing, status, joined_at, is_mine}]` |
 | `cancel_pledge` | `p_seat_id` | `{ok}` (only while pledged) |
@@ -87,6 +87,7 @@ Kickstart: when the seat that reaches `start_at` joins, `join_pool` marks the po
 | `rsvp_event` / `cancel_rsvp` | `p_post_id` | `{ok}` |
 | `mark_notifications_read` | `p_ids uuid[]?` (null = all) | `{count}` |
 | `register_push_token` | `p_token`, `p_platform` | `{ok}` |
+| `register_device` | `p_device_id` (stable per install), `p_label?` | `{new_device}`; call after every sign-in; a new device emails the member (C5) |
 | `set_notification_pref` | `p_kind`, `p_push bool`, `p_email bool` | `{ok}` |
 
 ### Edge functions (member)
@@ -148,7 +149,8 @@ All admin RPCs check `staff.role`. Every call is audited.
 | `decide_rule_change` | admin (not the requester) | `p_request_id`, `p_approve bool` | `{status}` |
 | `set_staff` | admin | `p_user_id`, `p_role`, `p_active` | `{ok}` |
 | `freeze_member` / `unfreeze_member` | admin | `p_user_id`, `p_reason` | `{ok}` |
-| `hold_payout` / `release_payout` | finance | `p_payout_id`, `p_reason` | `{status}` |
+| `hold_payout` / `release_payout` | finance | `p_payout_id`, `p_reason` | `{status, held, approval_needed}` (releases over £500 need a second person, C4) |
+| `decide_approval` | admin or finance, not the requester | `p_request_id`, `p_approve` | `{status}` (refunds and payout releases over the threshold) |
 
 | Edge function | Body | Returns |
 | --- | --- | --- |
@@ -210,3 +212,5 @@ Realtime respects RLS, so subscribe with `postgres_changes` filtered by the id.
 | `TIERS_INVALID` | Tiers not decreasing, outside 2-5, or above normal price |
 | `SECOND_ADMIN_REQUIRED` | Rule change decided by the requester |
 | `RATE_LIMITED` | Too many calls |
+| `REAUTH_REQUIRED` | Sign in again (email code) and retry: card add/remove, team invites/removals, payout bank (C5) |
+| `COMMENT_HAS_PAYMENT_DETAILS` | A comment contains a card number or bank details (C5) |

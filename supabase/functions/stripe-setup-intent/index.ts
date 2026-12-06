@@ -1,12 +1,13 @@
 // Save a card for a business without charging it (a pledge needs a saved card).
 // Body: { business_id }. Returns what Stripe's payment sheet needs.
 import { db } from "../_shared/db.ts";
-import { requireUser } from "../_shared/auth.ts";
+import { requireRecentAuth, requireUser } from "../_shared/auth.ts";
 import { handler, HttpError, json, requireUuid } from "../_shared/http.ts";
 import { idem, stripe, STRIPE_API_VERSION } from "../_shared/stripe.ts";
 
 Deno.serve(handler(async (req) => {
   const user = await requireUser(req);
+  requireRecentAuth(req); // C5: adding a card needs a recent sign-in
   const body = await req.json().catch(() => ({}));
   const businessId = requireUuid(body.business_id, "business_id");
   const sql = db();
