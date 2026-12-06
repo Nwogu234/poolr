@@ -1,0 +1,32 @@
+{
+  "board": "VSettings",
+  "title": "V8. Settings and countries",
+  "items": [
+    {"text": "The first grey note breaks its lines in a slightly different place (\"anywhere\" moves to the second line) because the letters render a touch wider in the app.",
+     "image": "build.png", "rect": [294, 616, 542, 62]},
+    {"text": "The UK and Ireland flags are small drawn flags instead of emoji, so they look the same on every phone and computer.",
+     "image": "build.png", "rect": [380, 410, 30, 22]},
+    {"text": "The flags in the product table are the same small drawn flags.",
+     "image": "build.png", "rect": [795, 484, 80, 58]},
+    {"text": "The tick boxes use Poolr blue (a little darker than the browser's blue on the board), and the always-on 'Dispute opened' box is light grey. Tapping a row turns that notification on or off; 'Dispute opened' cannot be turned off.",
+     "image": "build.png", "rect": [980, 770, 30, 106]},
+    {"text": "The three 'Edit' links do nothing yet: there is no designed screen for editing a product.",
+     "image": "build.png", "rect": [1300, 480, 87, 112]},
+    {"text": "'Find an accountant' does nothing yet: there is no designed screen for it.",
+     "image": "build.png", "rect": [1062, 643, 138, 27]},
+    {"text": "'Leaving Poolr' is shown as on the board; there is no designed leaving screen, so nothing in it can be tapped.",
+     "image": "build.png", "rect": [274, 992, 366, 137]},
+    {"text": "The shared menu on the left is slightly more spaced out than the board, and its bottom line wraps 'GBP' onto a second line (this is the shared menu, not this page).",
+     "image": "build.png", "rect": [16, 100, 216, 1120]},
+    {"text": "Added (owner-approved security step, not on the board): '+ Invite someone' first opens a 'Confirm it's you' box asking for the 6-digit code sent to tom@payflow.co.uk.",
+     "image": "build.png", "rect": [290, 932, 128, 26]},
+    {"text": "The 'Confirm it's you' box, styled like the member app's email-code screen: title, the line about the code, six code boxes and a Confirm button that turns on once all six digits are in.",
+     "image": "build_confirm.png", "rect": [510, 462, 420, 316]},
+    {"text": "Added: a close (X) button so the box can be dismissed without a code.",
+     "image": "build_confirm.png", "rect": [866, 474, 52, 52]},
+    {"text": "After a full 6-digit code the box closes and nothing else happens yet: the invite form itself (email and role) is not designed. The bank row has no change action on the board, so no code step was added there.",
+     "image": "build_confirm.png", "rect": [534, 620, 372, 136]},
+    {"text": "The phone layout is not on the board (on a phone this page is the 'More' tab): the cards stack in one column and the product table scrolls sideways.",
+     "image": "build_phone.png", "rect": [0, 0, 390, 768]}
+  ]
+}
