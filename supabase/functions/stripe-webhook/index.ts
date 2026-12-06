@@ -86,8 +86,8 @@ async function handle(event: Stripe.Event): Promise<void> {
     case "account.updated": {
       if (!event.account) return; // Connect events only
       const account = await s.accounts.retrieve(id);
-      const interval = account.settings?.payouts?.schedule?.interval ?? "unknown";
-      if (interval !== "manual") {
+      const interval = account.settings?.payouts?.schedule?.interval;
+      if (interval && interval !== "manual") { // no schedule given: the nightly sweep handles it
         // Payouts stay manual: money reaches a bank only after the bank check.
         await s.accounts.update(account.id, { settings: { payouts: { schedule: { interval: "manual" } } } });
         await sql`select private.payout_schedule_reset(${account.id}, ${interval})`;

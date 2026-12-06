@@ -422,7 +422,7 @@ void main() {
     );
     await tester.tap(find.text('Approve'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('sam@poolr.co.uk'), findsOneWidget);
+    expect(find.textContaining('sam@example.com'), findsOneWidget);
     await confirmCode(tester);
     expect(callsTo(api, 'decide_approval'), [
       {'p_request_id': 'apr_harlow', 'p_approve': true},

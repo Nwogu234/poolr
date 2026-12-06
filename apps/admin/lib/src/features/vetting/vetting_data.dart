@@ -236,6 +236,38 @@ class BankCheckStatus {
   bool get canReveal => hasBank && status != 'match' && numberOnFile;
 }
 
+/// The open (unsaved) check for the vendor's current bank account, from
+/// `bank_checks_needed` (finance and admin only). Lets staff see how often the
+/// details were shown and save a result without showing them again.
+class OpenBankCheck {
+  const OpenBankCheck({required this.checkId, required this.revealCount, this.revealedBy});
+
+  /// The row for [vendorId], or null when no check is open for it.
+  static OpenBankCheck? fromRows(Object? rows, String vendorId) {
+    if (rows is! List) return null;
+    for (final r in rows) {
+      if (r is Map && r['vendor_id'] == vendorId && r['open_check_id'] is String) {
+        return OpenBankCheck(
+          checkId: r['open_check_id'] as String,
+          revealCount: (r['reveal_count'] as num?)?.toInt() ?? 0,
+          revealedBy: r['revealed_by'] as String?,
+        );
+      }
+    }
+    return null;
+  }
+
+  final String checkId;
+  final int revealCount;
+
+  /// Staff display name of whoever last showed the details. Plain Text.
+  final String? revealedBy;
+}
+
+/// Times the details of one bank account can be shown (rule
+/// vendor.bank_check_reveals_per_account).
+const bankCheckMaxViews = 3;
+
 /// The vendor's bank details for one check, from
 /// `reveal_vendor_bank_for_check`. Kept only in the bank check card's state
 /// while it is on screen; never in a provider.
@@ -383,6 +415,16 @@ class VettingRepository {
 
   Future<BankCheckStatus> bankCheckStatus(String vendorId) async =>
       BankCheckStatus.fromJson((await _api.rpc('vendor_bank_check_status', {'p_vendor_id': vendorId})).asMap);
+
+  /// The open check for this vendor, if any. Never fails the card: a missing
+  /// answer just hides the extras.
+  Future<OpenBankCheck?> openBankCheck(String vendorId) async {
+    try {
+      return OpenBankCheck.fromRows(await _api.rpc('bank_checks_needed', const {}), vendorId);
+    } on AdminApiException {
+      return null;
+    }
+  }
 
   /// Bank details for the check. Needs a recent sign-in: call inside
   /// `withReauth`. The vendor is told; at most 3 views per bank account.

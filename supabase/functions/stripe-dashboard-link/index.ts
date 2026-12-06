@@ -36,6 +36,10 @@ Deno.serve(handler(async (req) => {
     }
     throw e;
   }
-  await sql`select private.audit_as(${user.id}, 'vendor.stripe_dashboard_opened', 'vendor', ${vendorId})`;
+  const url = new URL(link.url);
+  if (url.protocol !== "https:" || !(url.hostname === "stripe.com" || url.hostname.endsWith(".stripe.com"))) {
+    throw new Error("unexpected Stripe login link host");
+  }
+  await sql`select private.audit_for(${user.id}, 'vendor.stripe_dashboard_opened', 'vendor', ${vendorId})`;
   return json({ url: link.url });
 }));

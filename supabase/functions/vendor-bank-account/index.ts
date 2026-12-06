@@ -88,7 +88,7 @@ Deno.serve(handler(async (req) => {
     await sql`select private.store_bank_check_number(${vendorId}, ${current.fingerprint},
                                                      ${
       current.routing_number.replace(/\D/g, "")
-    }, ${accountNumber})`;
+    }, ${accountNumber}, ${user.id})`;
   }
   const [{ until }] = await sql`select private.payouts_paused_until(${vendorId}) as until`;
   const [{ check }] = await sql`select private.bank_check_state(${vendorId}) as check`;
@@ -121,17 +121,15 @@ async function sameAccount(
       account_number: accountNumber,
     },
   };
-  let token;
-  try {
-    // Same scope as the external account when Stripe allows it.
-    token = await stripe().tokens.create(params, { stripeAccount: account });
-  } catch {
+  // Either scope proves the same number: try the account's, then the platform's.
+  for (const opts of [{ stripeAccount: account }, undefined]) {
     try {
-      token = await stripe().tokens.create(params);
+      const token = await stripe().tokens.create(params, opts);
+      const fp = token.bank_account?.fingerprint ?? null;
+      if (fp !== null && fp === bank.fingerprint) return true;
     } catch {
-      return false;
+      // try the other scope
     }
   }
-  const fp = token.bank_account?.fingerprint ?? null;
-  return fp !== null && fp === bank.fingerprint;
+  return false;
 }

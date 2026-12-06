@@ -18,13 +18,25 @@ void main() {
     expect(find.text('For Poolr staff only.'), findsOneWidget);
   });
 
-  testWidgets('password, then email code, then the risk queue', (tester) async {
-    final app = await pumpAdminApp(tester, staff: null);
-    await tester.enterText(find.widgetWithText(TextField, 'Work email'), 'sam@poolr.co.uk');
+  testWidgets('the password is cleared once the password step succeeds', (tester) async {
+    await pumpAdminApp(tester, staff: null);
+    await tester.enterText(find.widgetWithText(TextField, 'Work email'), 'sam@example.com');
     await tester.enterText(find.widgetWithText(TextField, 'Password'), 'correct horse');
     await tester.tap(find.text('Sign in').last);
     await tester.pumpAndSettle();
-    expect(find.textContaining("We've sent a code to sam@poolr.co.uk"), findsOneWidget);
+    await tester.tap(find.text('Use a different email'));
+    await tester.pumpAndSettle();
+    final password = tester.widget<TextField>(find.widgetWithText(TextField, 'Password'));
+    expect(password.controller!.text, isEmpty);
+  });
+
+  testWidgets('password, then email code, then the risk queue', (tester) async {
+    final app = await pumpAdminApp(tester, staff: null);
+    await tester.enterText(find.widgetWithText(TextField, 'Work email'), 'sam@example.com');
+    await tester.enterText(find.widgetWithText(TextField, 'Password'), 'correct horse');
+    await tester.tap(find.text('Sign in').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining("We've sent a code to sam@example.com"), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, '6-digit code'), '123456');
     await tester.pump();
     await tester.tap(find.text('Confirm'));
@@ -35,7 +47,7 @@ void main() {
 
   testWidgets('wrong password shows a plain message', (tester) async {
     await pumpAdminApp(tester, staff: null);
-    await tester.enterText(find.widgetWithText(TextField, 'Work email'), 'sam@poolr.co.uk');
+    await tester.enterText(find.widgetWithText(TextField, 'Work email'), 'sam@example.com');
     await tester.enterText(find.widgetWithText(TextField, 'Password'), 'short');
     await tester.tap(find.text('Sign in').last);
     await tester.pumpAndSettle();
@@ -112,7 +124,7 @@ void main() {
     await tester.tap(find.text('Refund'));
     await tester.pumpAndSettle();
     expect(find.text("Confirm it's you"), findsOneWidget);
-    expect(find.textContaining('sam@poolr.co.uk'), findsOneWidget);
+    expect(find.textContaining('sam@example.com'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, '6-digit code'), '654321');
     await tester.pump();
     await tester.tap(find.text('Confirm'));

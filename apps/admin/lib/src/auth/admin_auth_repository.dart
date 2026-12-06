@@ -29,7 +29,7 @@ abstract interface class AdminAuthRepository {
 }
 
 /// Sample-data sign-in (debug, tests, or a POOLR_SAMPLE_DATA build): any password of
-/// 8+ characters and any 6-digit code work; sam@poolr.co.uk is an
+/// 8+ characters and any 6-digit code work; sam@example.com is an
 /// Inspector, ada@example.com an Admin, anyone else is not staff.
 class FakeAdminAuthRepository implements AdminAuthRepository {
   FakeAdminAuthRepository({StaffSession? signedIn, DateTime Function()? clock})
@@ -37,7 +37,7 @@ class FakeAdminAuthRepository implements AdminAuthRepository {
       _clock = clock ?? DateTime.now;
 
   static const staff = {
-    'sam@poolr.co.uk': ('staff_sam', 'Sam Okafor', StaffRole.inspector),
+    'sam@example.com': ('staff_sam', 'Sam Okafor', StaffRole.inspector),
     'ada@example.com': ('staff_ada', 'Ada Admin', StaffRole.admin),
   };
 

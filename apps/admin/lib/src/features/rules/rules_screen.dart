@@ -165,7 +165,12 @@ class _RulesScreenState extends ConsumerState<RulesScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           text,
-          Text('Someone else must approve this.', style: _k),
+          Text(
+            e.noTarget && !e.mine
+                ? "Can't be approved: the account it's for wasn't found. Ask for it again."
+                : 'Someone else must approve this.',
+            style: _k,
+          ),
         ],
       );
     }

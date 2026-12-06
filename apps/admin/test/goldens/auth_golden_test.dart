@@ -12,7 +12,7 @@ void main() {
 
   testWidgets('staff sign-in, email code step', (tester) async {
     await pumpAdminApp(tester, staff: null);
-    await tester.enterText(find.widgetWithText(TextField, 'Work email'), 'sam@poolr.co.uk');
+    await tester.enterText(find.widgetWithText(TextField, 'Work email'), 'sam@example.com');
     await tester.enterText(find.widgetWithText(TextField, 'Password'), 'correct horse');
     await tester.tap(find.text('Sign in').last);
     await tester.pumpAndSettle();
