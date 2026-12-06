@@ -1846,4 +1846,93 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vendorInviteRateLimited => 'You\'ve sent today\'s invites. Try again tomorrow.';
+
+  @override
+  String get standingTitle => 'Your standing';
+
+  @override
+  String get standingLevelMember => 'Member';
+
+  @override
+  String get standingLevelTrusted => 'Trusted member';
+
+  @override
+  String get standingLevelLongStanding => 'Long-standing member';
+
+  @override
+  String get standingBadgeNote => 'Vendors and other members see this badge next to your business name.';
+
+  @override
+  String standingToTrusted(int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months more months of on-time payments to Trusted',
+      one: '1 more month of on-time payments to Trusted',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String standingToLongStanding(int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months more months of on-time payments to Long-standing',
+      one: '1 more month of on-time payments to Long-standing',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get standingBasedOn => 'What it\'s based on';
+
+  @override
+  String get standingPaymentsOnTime => 'Payments on time';
+
+  @override
+  String get standingPoolsCompleted => 'Pools completed or still in';
+
+  @override
+  String get standingLeftWithReplacement => 'Left a pool with a replacement';
+
+  @override
+  String get standingProblemsRaised => 'Problems raised fairly';
+
+  @override
+  String get standingLostChargebacks => 'Lost chargebacks';
+
+  @override
+  String standingOf(int n, int total) {
+    return '$n of $total';
+  }
+
+  @override
+  String get standingNone => 'None';
+
+  @override
+  String standingProblemsAllUpheld(int count) {
+    return '$count, upheld';
+  }
+
+  @override
+  String standingProblemsSomeUpheld(int count, int upheld) {
+    return '$count, $upheld upheld';
+  }
+
+  @override
+  String get standingLevels => 'The levels';
+
+  @override
+  String get standingLevelMemberRule => ' · when you join';
+
+  @override
+  String get standingLevelTrustedRule => ' · 6 months of on-time payments';
+
+  @override
+  String get standingLevelLongStandingRule => ' · 12 months, no missed payments';
+
+  @override
+  String get standingDropsNote =>
+      'Standing only drops for missed payments or a lost chargeback. Leaving a pool the fair way never counts against you.';
 }

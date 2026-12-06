@@ -2859,6 +2859,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'ve sent today\'s invites. Try again tomorrow.'**
   String get vendorInviteRateLimited;
+
+  /// No description provided for @standingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your standing'**
+  String get standingTitle;
+
+  /// No description provided for @standingLevelMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get standingLevelMember;
+
+  /// No description provided for @standingLevelTrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted member'**
+  String get standingLevelTrusted;
+
+  /// No description provided for @standingLevelLongStanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-standing member'**
+  String get standingLevelLongStanding;
+
+  /// No description provided for @standingBadgeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendors and other members see this badge next to your business name.'**
+  String get standingBadgeNote;
+
+  /// No description provided for @standingToTrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'{months, plural, =1{1 more month of on-time payments to Trusted} other{{months} more months of on-time payments to Trusted}}'**
+  String standingToTrusted(int months);
+
+  /// No description provided for @standingToLongStanding.
+  ///
+  /// In en, this message translates to:
+  /// **'{months, plural, =1{1 more month of on-time payments to Long-standing} other{{months} more months of on-time payments to Long-standing}}'**
+  String standingToLongStanding(int months);
+
+  /// No description provided for @standingBasedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'What it\'s based on'**
+  String get standingBasedOn;
+
+  /// No description provided for @standingPaymentsOnTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments on time'**
+  String get standingPaymentsOnTime;
+
+  /// No description provided for @standingPoolsCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Pools completed or still in'**
+  String get standingPoolsCompleted;
+
+  /// No description provided for @standingLeftWithReplacement.
+  ///
+  /// In en, this message translates to:
+  /// **'Left a pool with a replacement'**
+  String get standingLeftWithReplacement;
+
+  /// No description provided for @standingProblemsRaised.
+  ///
+  /// In en, this message translates to:
+  /// **'Problems raised fairly'**
+  String get standingProblemsRaised;
+
+  /// No description provided for @standingLostChargebacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost chargebacks'**
+  String get standingLostChargebacks;
+
+  /// No description provided for @standingOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {total}'**
+  String standingOf(int n, int total);
+
+  /// No description provided for @standingNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get standingNone;
+
+  /// No description provided for @standingProblemsAllUpheld.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}, upheld'**
+  String standingProblemsAllUpheld(int count);
+
+  /// No description provided for @standingProblemsSomeUpheld.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}, {upheld} upheld'**
+  String standingProblemsSomeUpheld(int count, int upheld);
+
+  /// No description provided for @standingLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'The levels'**
+  String get standingLevels;
+
+  /// No description provided for @standingLevelMemberRule.
+  ///
+  /// In en, this message translates to:
+  /// **' · when you join'**
+  String get standingLevelMemberRule;
+
+  /// No description provided for @standingLevelTrustedRule.
+  ///
+  /// In en, this message translates to:
+  /// **' · 6 months of on-time payments'**
+  String get standingLevelTrustedRule;
+
+  /// No description provided for @standingLevelLongStandingRule.
+  ///
+  /// In en, this message translates to:
+  /// **' · 12 months, no missed payments'**
+  String get standingLevelLongStandingRule;
+
+  /// No description provided for @standingDropsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Standing only drops for missed payments or a lost chargeback. Leaving a pool the fair way never counts against you.'**
+  String get standingDropsNote;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

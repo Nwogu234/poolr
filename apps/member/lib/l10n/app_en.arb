@@ -1927,5 +1927,68 @@
   "vendorEmailHint": "name@company.com",
   "vendorInviteThanks": "Thanks, we'll let them know.",
   "vendorInviteBadEmail": "Check the email address.",
-  "vendorInviteRateLimited": "You've sent today's invites. Try again tomorrow."
+  "vendorInviteRateLimited": "You've sent today's invites. Try again tomorrow.",
+  "standingTitle": "Your standing",
+  "standingLevelMember": "Member",
+  "standingLevelTrusted": "Trusted member",
+  "standingLevelLongStanding": "Long-standing member",
+  "standingBadgeNote": "Vendors and other members see this badge next to your business name.",
+  "standingToTrusted": "{months, plural, =1{1 more month of on-time payments to Trusted} other{{months} more months of on-time payments to Trusted}}",
+  "@standingToTrusted": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "standingToLongStanding": "{months, plural, =1{1 more month of on-time payments to Long-standing} other{{months} more months of on-time payments to Long-standing}}",
+  "@standingToLongStanding": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "standingBasedOn": "What it's based on",
+  "standingPaymentsOnTime": "Payments on time",
+  "standingPoolsCompleted": "Pools completed or still in",
+  "standingLeftWithReplacement": "Left a pool with a replacement",
+  "standingProblemsRaised": "Problems raised fairly",
+  "standingLostChargebacks": "Lost chargebacks",
+  "standingOf": "{n} of {total}",
+  "@standingOf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "standingNone": "None",
+  "standingProblemsAllUpheld": "{count}, upheld",
+  "@standingProblemsAllUpheld": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "standingProblemsSomeUpheld": "{count}, {upheld} upheld",
+  "@standingProblemsSomeUpheld": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "upheld": {
+        "type": "int"
+      }
+    }
+  },
+  "standingLevels": "The levels",
+  "standingLevelMemberRule": " · when you join",
+  "standingLevelTrustedRule": " · 6 months of on-time payments",
+  "standingLevelLongStandingRule": " · 12 months, no missed payments",
+  "standingDropsNote": "Standing only drops for missed payments or a lost chargeback. Leaving a pool the fair way never counts against you."
 }
