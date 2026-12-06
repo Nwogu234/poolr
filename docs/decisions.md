@@ -68,3 +68,9 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 
 - Business names and Connect vendor names can't contain links, "www." or email addresses. A bare domain is allowed, since real names contain them ("Monday.com Ltd"); emails show it as "monday[.]com" so it is never a live link.
 - An address gets at most 3 pool invite emails a week, plus one vendor invite per 30 days; every invite email has "Don't email me again".
+
+## Companies House and bank checks (backend choices to check)
+
+- Company lookups use Companies House (UK) and are reused for 24 hours. Members see the public company details; only staff see the directors (for "director matches ID").
+- "Company name matches" ignores case, punctuation and endings like Ltd/Limited.
+- The V0 bank check (account name matches the company, Confirmation of Payee) needs a CoP provider; Stripe's onboarding collects and verifies the bank account but doesn't return a name match. To add / to go over: pick a CoP provider (or rely on Stripe's checks for launch).
