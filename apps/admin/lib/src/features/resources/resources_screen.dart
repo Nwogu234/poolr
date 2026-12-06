@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:poolr_core/poolr_core.dart';
+import 'package:poolr_core/poolr_core.dart' hide ResourceKind;
 import 'package:poolr_ui/poolr_ui.dart';
 
 import '../../providers.dart';
