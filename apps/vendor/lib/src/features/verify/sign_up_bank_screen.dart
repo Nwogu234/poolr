@@ -282,6 +282,7 @@ class _BankField extends StatelessWidget {
             // Bank details are never suggested, corrected or remembered.
             autocorrect: false,
             enableSuggestions: false,
+            autofillHints: const <String>[],
             enableIMEPersonalizedLearning: false,
             textAlignVertical: TextAlignVertical.center,
             style: PoolrType.strong.copyWith(fontSize: 15),
