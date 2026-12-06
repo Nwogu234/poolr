@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:poolr_core/poolr_core.dart';
 
+import 'common/speech.dart';
+
 /// The one place the app chooses data sources. Mock repositories serve the
 /// board sample data until the Supabase implementations land; tests
 /// override these providers.
@@ -29,6 +31,9 @@ final walletRepositoryProvider = Provider<WalletRepository>((ref) => MockWalletR
 /// Where share links point (board 1 address bar).
 final shareBaseUrlProvider = Provider<String>((ref) => 'https://poolr.co.uk/p/');
 
+/// Where a vendor invited from a Connect pool applies to join Poolr.
+final vendorApplyUrlProvider = Provider<String>((ref) => 'https://poolr.co.uk/vendors/apply');
+
 final poolPreviewRepositoryProvider = Provider<PoolPreviewRepository>((ref) => MockPoolPreviewRepository());
 
 /// The signed-in user, or null.
@@ -36,6 +41,9 @@ final currentUserProvider = StreamProvider<AppUser?>((ref) => ref.watch(accountR
 
 /// Money formatting for the member's country. UK only until the US launches.
 final moneyFormatProvider = Provider<MoneyFormat>((ref) => const MoneyFormat(locale: 'en_GB'));
+
+/// Speech to text for "What do you need?" (board 10).
+final speechServiceProvider = Provider<SpeechService>((ref) => DeviceSpeechService());
 
 /// Clock, overridable in tests (greeting, countdowns, closing dates).
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);

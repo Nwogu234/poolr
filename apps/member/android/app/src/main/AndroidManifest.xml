@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Start a pool: "say what you need" uses the phone's speech recognition. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
         android:label="poolr_member"
         android:name="${applicationName}"
@@ -40,6 +42,9 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
         </intent>
     </queries>
 </manifest>

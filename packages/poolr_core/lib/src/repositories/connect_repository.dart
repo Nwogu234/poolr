@@ -15,8 +15,9 @@ abstract interface class ConnectRepository {
 
   Future<void> join(String id);
 
-  /// `invite_vendor_to_poolr`: ask Poolr to invite the vendor.
-  Future<void> askToInvite(String id);
+  /// `invite_vendor_to_poolr`: ask Poolr to invite the vendor, by email
+  /// when given. Members only.
+  Future<void> askToInvite(String id, {String? email});
 }
 
 /// Pro: `businesses.pro_until`.

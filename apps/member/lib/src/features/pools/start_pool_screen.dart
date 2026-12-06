@@ -8,16 +8,15 @@ import 'package:poolr_core/poolr_core.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
 import '../../common/grade.dart';
+import '../../common/speech.dart';
 import '../../l10n.dart';
 import '../../providers.dart';
 import '../../routes.dart';
 import '../deals/deal_providers.dart';
 
-enum _Choice { connect, invite }
-
 /// Board 10. Say what you need, see pools you could join now, or start
-/// your own: a free pool for a Poolr vendor, or a Connect pool (Pro) or an
-/// invite for a vendor that isn't on Poolr.
+/// your own: a free pool for a Poolr vendor, or a Connect pool (Pro) for a
+/// vendor that isn't on Poolr.
 class StartPoolScreen extends ConsumerStatefulWidget {
   const StartPoolScreen({super.key});
 
@@ -28,20 +27,62 @@ class StartPoolScreen extends ConsumerStatefulWidget {
 class _StartPoolScreenState extends ConsumerState<StartPoolScreen> {
   final _need = TextEditingController();
   final _vendor = TextEditingController();
+  final _needFocus = FocusNode();
   List<PoolSuggestion> _suggestions = const [];
   VendorLookup? _lookup;
-  _Choice _choice = _Choice.connect;
   Timer? _debounce;
+  bool _listening = false;
+  // Read once here, because ref can't be used in dispose.
+  late final SpeechService _speech;
+
+  @override
+  void initState() {
+    super.initState();
+    _speech = ref.read(speechServiceProvider);
+  }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    if (_listening) unawaited(_speech.stop());
     _need.dispose();
+    _needFocus.dispose();
     _vendor.dispose();
     super.dispose();
   }
 
-  void _notYet() => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.notAvailableYet)));
+  Future<void> _toggleMic() async {
+    final speech = _speech;
+    if (_listening) {
+      await speech.stop();
+      if (mounted) setState(() => _listening = false);
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    final unavailable = context.l10n.micUnavailable;
+    setState(() => _listening = true);
+    final ok = await speech.start(
+      onWords: (words, done) {
+        if (!mounted) return;
+        _need.text = words;
+        if (done) {
+          setState(() => _listening = false);
+          unawaited(_search(words));
+        }
+      },
+    );
+    if (!ok && mounted) {
+      setState(() => _listening = false);
+      messenger.showSnackBar(SnackBar(content: Text(unavailable)));
+    }
+  }
+
+  Future<void> _typeInstead() async {
+    await _speech.stop();
+    if (!mounted) return;
+    setState(() => _listening = false);
+    _needFocus.requestFocus();
+  }
 
   Future<void> _search(String need) async {
     final found = await ref.read(connectRepositoryProvider).suggest(need);
@@ -126,9 +167,10 @@ class _StartPoolScreenState extends ConsumerState<StartPoolScreen> {
                                 shape: const CircleBorder(),
                                 child: IconButton(
                                   tooltip: l10n.speakTooltip,
+                                  isSelected: _listening,
                                   iconSize: 22,
                                   padding: const EdgeInsets.all(15),
-                                  onPressed: _notYet,
+                                  onPressed: _toggleMic,
                                   icon: const Icon(LucideIcons.mic, color: PoolrColors.white),
                                 ),
                               ),
@@ -137,6 +179,7 @@ class _StartPoolScreenState extends ConsumerState<StartPoolScreen> {
                             Expanded(
                               child: TextField(
                                 controller: _need,
+                                focusNode: _needFocus,
                                 minLines: 1,
                                 maxLines: 3,
                                 textInputAction: TextInputAction.search,
@@ -157,7 +200,28 @@ class _StartPoolScreenState extends ConsumerState<StartPoolScreen> {
                           ],
                         ),
                         const SizedBox(height: 10),
-                        Text(l10n.typeOrSpeak, style: PoolrType.small),
+                        if (_listening)
+                          Text.rich(
+                            TextSpan(
+                              text: l10n.listeningOr,
+                              children: [
+                                WidgetSpan(
+                                  alignment: PlaceholderAlignment.baseline,
+                                  baseline: TextBaseline.alphabetic,
+                                  child: InkWell(
+                                    onTap: _typeInstead,
+                                    child: Text(
+                                      l10n.typeInstead,
+                                      style: PoolrType.strong.copyWith(fontSize: 12, color: PoolrColors.blue),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            style: PoolrType.small,
+                          )
+                        else
+                          Text(l10n.typeOrSpeak, style: PoolrType.small),
                       ],
                     ),
                   ),
@@ -183,20 +247,13 @@ class _StartPoolScreenState extends ConsumerState<StartPoolScreen> {
                         ),
                         if (notOnPoolr) ...[
                           const SizedBox(height: 10),
-                          Text(l10n.notOnPoolrYet(lookup.name), style: PoolrType.caption),
+                          Text(l10n.notOnPoolrConnect(lookup.name), style: PoolrType.caption.copyWith(height: 1.45)),
                           _ChoiceCard(
-                            selected: _choice == _Choice.connect,
-                            onTap: () => setState(() => _choice = _Choice.connect),
+                            selected: true,
+                            onTap: _startConnect,
                             title: l10n.startConnectPool,
                             trailing: const _ProPill(),
                             body: l10n.connectOptionBody(lookup.name),
-                          ),
-                          _ChoiceCard(
-                            selected: _choice == _Choice.invite,
-                            onTap: () => setState(() => _choice = _Choice.invite),
-                            title: l10n.inviteVendorToPoolr(lookup.name),
-                            badge: l10n.leaveFree,
-                            body: l10n.inviteOptionBody,
                           ),
                         ],
                         if (lookup != null && lookup.onPoolr) ...[
@@ -207,7 +264,7 @@ class _StartPoolScreenState extends ConsumerState<StartPoolScreen> {
                             child: Text.rich(
                               TextSpan(
                                 children: [
-                                  TextSpan(text: l10n.forPoolrVendorLead),
+                                  TextSpan(text: l10n.onPoolrLead(lookup.name)),
                                   WidgetSpan(
                                     alignment: PlaceholderAlignment.baseline,
                                     baseline: TextBaseline.alphabetic,
@@ -236,12 +293,9 @@ class _StartPoolScreenState extends ConsumerState<StartPoolScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    PoolrButton(
-                      label: _choice == _Choice.connect ? l10n.startConnectPool : l10n.inviteVendorToPoolr(lookup.name),
-                      // Inviting a vendor on its own needs a backend call
-                      // that doesn't exist yet; a Connect pool can ask.
-                      onPressed: _choice == _Choice.connect ? _startConnect : _notYet,
-                    ),
+                    // The vendor is invited from inside the Connect pool once it
+                    // exists (CLEMENCE, 6 Dec).
+                    PoolrButton(label: l10n.startConnectPool, onPressed: _startConnect),
                     const SizedBox(height: 7),
                     Text(l10n.connectFreeToJoin, textAlign: TextAlign.center, style: PoolrType.small),
                   ],
@@ -348,7 +402,6 @@ class _ChoiceCard extends StatelessWidget {
     required this.title,
     required this.body,
     this.trailing,
-    this.badge,
   });
 
   final bool selected;
@@ -356,7 +409,6 @@ class _ChoiceCard extends StatelessWidget {
   final String title;
   final String body;
   final Widget? trailing;
-  final String? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -385,10 +437,6 @@ class _ChoiceCard extends StatelessWidget {
                         fit: FlexFit.tight,
                         child: Text(title, style: PoolrType.strong.copyWith(fontSize: 15)),
                       ),
-                      if (badge != null) ...[
-                        const SizedBox(width: 6),
-                        Text(badge!, style: PoolrType.strong.copyWith(fontSize: 12, color: PoolrColors.green)),
-                      ],
                       ?trailing,
                     ],
                   ),

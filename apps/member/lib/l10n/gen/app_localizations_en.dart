@@ -1787,4 +1787,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get proCancelNote => 'Cancel any time. Price shown is an example.';
+
+  @override
+  String get listeningOr => 'Listening… or ';
+
+  @override
+  String get typeInstead => 'type instead';
+
+  @override
+  String get micUnavailable => 'Speech isn\'t available on this phone. Type what you need instead.';
+
+  @override
+  String notOnPoolrConnect(String vendor) {
+    return '$vendor isn\'t a Poolr vendor yet. Start a Connect pool to find other businesses who want it. Once it\'s set up, you can invite $vendor to Poolr from there.';
+  }
+
+  @override
+  String onPoolrLead(String vendor) {
+    return '$vendor is on Poolr, so starting a pool is free and your payments are protected. ';
+  }
+
+  @override
+  String fillSeatBodyQueue(String vendor) {
+    return 'Poolr is offering it to businesses in the queue for $vendor. You can share it too.';
+  }
+
+  @override
+  String joinToInvite(String vendor) {
+    return 'Join this Connect pool to invite $vendor to Poolr.';
+  }
+
+  @override
+  String inviteVendorSub(String vendor) {
+    return 'Share this with someone you know at $vendor, or let Poolr email them.';
+  }
+
+  @override
+  String vendorShareMessage(String vendor, int count) {
+    return 'Hi $vendor team. $count businesses want to use $vendor together through Poolr. You can apply to join Poolr here:';
+  }
+
+  @override
+  String vendorEmailSubject(int count, String vendor) {
+    return '$count businesses want $vendor on Poolr';
+  }
+
+  @override
+  String get orPoolrEmails => 'Or Poolr emails them';
+
+  @override
+  String get vendorEmailHint => 'name@company.com';
 }

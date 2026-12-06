@@ -2769,6 +2769,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel any time. Price shown is an example.'**
   String get proCancelNote;
+
+  /// No description provided for @listeningOr.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening… or '**
+  String get listeningOr;
+
+  /// No description provided for @typeInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'type instead'**
+  String get typeInstead;
+
+  /// No description provided for @micUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech isn\'t available on this phone. Type what you need instead.'**
+  String get micUnavailable;
+
+  /// No description provided for @notOnPoolrConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'{vendor} isn\'t a Poolr vendor yet. Start a Connect pool to find other businesses who want it. Once it\'s set up, you can invite {vendor} to Poolr from there.'**
+  String notOnPoolrConnect(String vendor);
+
+  /// No description provided for @onPoolrLead.
+  ///
+  /// In en, this message translates to:
+  /// **'{vendor} is on Poolr, so starting a pool is free and your payments are protected. '**
+  String onPoolrLead(String vendor);
+
+  /// No description provided for @fillSeatBodyQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Poolr is offering it to businesses in the queue for {vendor}. You can share it too.'**
+  String fillSeatBodyQueue(String vendor);
+
+  /// No description provided for @joinToInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Join this Connect pool to invite {vendor} to Poolr.'**
+  String joinToInvite(String vendor);
+
+  /// No description provided for @inviteVendorSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this with someone you know at {vendor}, or let Poolr email them.'**
+  String inviteVendorSub(String vendor);
+
+  /// No description provided for @vendorShareMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi {vendor} team. {count} businesses want to use {vendor} together through Poolr. You can apply to join Poolr here:'**
+  String vendorShareMessage(String vendor, int count);
+
+  /// No description provided for @vendorEmailSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} businesses want {vendor} on Poolr'**
+  String vendorEmailSubject(int count, String vendor);
+
+  /// No description provided for @orPoolrEmails.
+  ///
+  /// In en, this message translates to:
+  /// **'Or Poolr emails them'**
+  String get orPoolrEmails;
+
+  /// No description provided for @vendorEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'name@company.com'**
+  String get vendorEmailHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

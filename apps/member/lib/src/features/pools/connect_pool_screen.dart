@@ -8,6 +8,9 @@ import '../../common/async_page.dart';
 import '../../l10n.dart';
 import '../../providers.dart';
 import '../../routes.dart';
+import '../onboarding/onboarding_controller.dart' show looksLikeEmail;
+import 'pledge_sheet.dart';
+import 'share.dart';
 
 final connectPoolProvider = StreamProvider.autoDispose.family<ConnectPool, String>(
   (ref, id) => ref.watch(connectRepositoryProvider).watch(id),
@@ -114,18 +117,24 @@ class _ConnectBody extends ConsumerWidget {
                           style: PoolrType.caption.copyWith(color: PoolrColors.ink, height: 1.45),
                         ),
                         const SizedBox(height: 12),
-                        PoolrButton(
-                          label: l10n.inviteVendorToPoolr(c.vendorName),
-                          height: 44,
-                          onPressed: c.askedByMe ? null : () => repo.askToInvite(c.id),
-                        ),
-                        const SizedBox(height: 8),
-                        Center(
-                          child: Text(
-                            c.askedByMe ? l10n.youAsked(c.vendorName) : l10n.inviteAsks(c.inviteAsks, c.memberCount),
-                            style: PoolrType.small,
+                        if (c.isMember) ...[
+                          PoolrButton(
+                            label: l10n.inviteVendorToPoolr(c.vendorName),
+                            height: 44,
+                            onPressed: () => showVendorInviteSheet(context, c),
                           ),
-                        ),
+                          const SizedBox(height: 8),
+                          Center(
+                            child: Text(
+                              c.askedByMe ? l10n.youAsked(c.vendorName) : l10n.inviteAsks(c.inviteAsks, c.memberCount),
+                              style: PoolrType.small,
+                            ),
+                          ),
+                        ] else
+                          Text(
+                            l10n.joinToInvite(c.vendorName),
+                            style: PoolrType.strong.copyWith(fontSize: 13, color: PoolrColors.blue),
+                          ),
                       ],
                     ),
                   ),
@@ -183,6 +192,134 @@ class _ConnectBody extends ConsumerWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Invite the vendor to Poolr from a Connect pool: share a link with
+/// someone you know there, or let Poolr email them.
+Future<void> showVendorInviteSheet(BuildContext context, ConnectPool pool) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    barrierColor: sheetScrim,
+    backgroundColor: PoolrColors.white,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (_) => FractionallySizedBox(
+      heightFactor: (844 - 250) / 844,
+      child: VendorInviteSheet(pool: pool),
+    ),
+  );
+}
+
+class VendorInviteSheet extends ConsumerStatefulWidget {
+  const VendorInviteSheet({super.key, required this.pool});
+
+  final ConnectPool pool;
+
+  @override
+  ConsumerState<VendorInviteSheet> createState() => _VendorInviteSheetState();
+}
+
+class _VendorInviteSheetState extends ConsumerState<VendorInviteSheet> {
+  TextEditingController? _message;
+  final _email = TextEditingController();
+  var _sending = false;
+
+  @override
+  void dispose() {
+    _message?.dispose();
+    _email.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final email = _email.text.trim();
+    if (!looksLikeEmail(email)) return;
+    setState(() => _sending = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final l10n = context.l10n;
+    try {
+      await ref.read(connectRepositoryProvider).askToInvite(widget.pool.id, email: email);
+      navigator.pop();
+      messenger.showSnackBar(SnackBar(content: Text(l10n.youAsked(widget.pool.vendorName))));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final c = widget.pool;
+    _message ??= TextEditingController(text: l10n.vendorShareMessage(c.vendorName, c.memberCount));
+    final link = '${ref.watch(vendorApplyUrlProvider)}?connect=${Uri.encodeQueryComponent(c.id)}';
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 10, 20, 24 + MediaQuery.viewInsetsOf(context).bottom),
+      child: ListView(
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 5,
+              decoration: BoxDecoration(color: PoolrColors.field, borderRadius: BorderRadius.circular(3)),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(l10n.inviteVendorToPoolr(c.vendorName), style: PoolrType.heading),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.inviteVendorSub(c.vendorName),
+                      style: PoolrType.bodySm.copyWith(color: PoolrColors.slate),
+                    ),
+                  ],
+                ),
+              ),
+              SheetCloseButton(onPressed: () => Navigator.of(context).pop()),
+            ],
+          ),
+          const SizedBox(height: 16),
+          ShareMessageBox(controller: _message!),
+          const SizedBox(height: 20),
+          ShareButtons(
+            message: _message!,
+            slug: c.id,
+            vendorName: c.vendorName,
+            link: link,
+            emailSubject: l10n.vendorEmailSubject(c.memberCount, c.vendorName),
+          ),
+          const SizedBox(height: 20),
+          Text(l10n.orPoolrEmails, style: PoolrType.strong.copyWith(fontSize: 13, color: PoolrColors.ink)),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  style: PoolrType.bodyMd,
+                  decoration: InputDecoration(hintText: l10n.vendorEmailHint),
+                  onSubmitted: (_) => _send(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              PoolrButton(label: l10n.send, height: 48, expand: false, onPressed: _sending ? null : _send),
+            ],
+          ),
+        ],
       ),
     );
   }

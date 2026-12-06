@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,14 +39,23 @@ class TestApp {
 
 /// Pumps the member app on a 390x844 phone (the boards' size) with mock
 /// data and the board clock, at [location].
-Future<TestApp> pumpMemberApp(WidgetTester tester, {AppUser? user, String location = '/'}) async {
+Future<TestApp> pumpMemberApp(
+  WidgetTester tester, {
+  AppUser? user,
+  String location = '/',
+  List<Override> overrides = const [],
+}) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
   final account = MockAccountRepository(signedIn: user);
   final container = ProviderContainer(
-    overrides: [accountRepositoryProvider.overrideWithValue(account), clockProvider.overrideWithValue(() => boardTime)],
+    overrides: [
+      accountRepositoryProvider.overrideWithValue(account),
+      clockProvider.overrideWithValue(() => boardTime),
+      ...overrides,
+    ],
   );
   addTearDown(container.dispose);
 

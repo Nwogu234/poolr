@@ -12,6 +12,9 @@ class MockConnectRepository implements ConnectRepository {
   final _pools = <String, ConnectPool>{SampleData.tallyrollConnect.id: SampleData.tallyrollConnect};
   final _changes = StreamController<ConnectPool>.broadcast();
 
+  /// Vendor emails given to Poolr (for tests).
+  final vendorEmails = <String>[];
+
   static const _onPoolr = {'payflow': 'd_payflow', 'shieldbox': 'd_shieldbox', 'tidybooks': 'd_tidybooks'};
 
   @override
@@ -91,7 +94,8 @@ class MockConnectRepository implements ConnectRepository {
   }
 
   @override
-  Future<void> askToInvite(String id) async {
+  Future<void> askToInvite(String id, {String? email}) async {
+    if (email != null) vendorEmails.add(email);
     final p = _pools[id]!;
     if (p.askedByMe) return;
     _put(

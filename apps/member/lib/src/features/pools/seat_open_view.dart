@@ -135,7 +135,9 @@ class SeatOpenView extends ConsumerWidget {
                         Text(l10n.fillSeatTitle, style: PoolrType.strong.copyWith(fontSize: 15)),
                         const SizedBox(height: 4),
                         Text(
-                          l10n.fillSeatBody(outlook.waitingCount, d.vendor.name),
+                          outlook.waitingCount > 0
+                              ? l10n.fillSeatBodyQueue(d.vendor.name)
+                              : l10n.fillSeatBody(0, d.vendor.name),
                           style: PoolrType.bodySm.copyWith(color: PoolrColors.ink, height: 1.45),
                         ),
                         const SizedBox(height: 12),
