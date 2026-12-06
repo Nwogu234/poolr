@@ -42,7 +42,9 @@ Exception mapBackendError(Object error) {
     _ when error.runtimeType.toString().contains('ClientException') => (PoolrRpcException.network, null, null),
     _ => (PoolrRpcException.unknown, null, null),
   };
-  return ReauthRequiredException.fromCode(code) ?? PoolrRpcException(code, hint: hint, status: status);
+  // An unrecognised failure's hint may carry raw database text: drop it.
+  final safeHint = code == PoolrRpcException.unknown ? null : hint;
+  return ReauthRequiredException.fromCode(code) ?? PoolrRpcException(code, hint: safeHint, status: status);
 }
 
 (String, String?, int?) _fromFunction(int status, Object? details) {

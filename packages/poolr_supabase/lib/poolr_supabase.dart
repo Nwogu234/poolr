@@ -12,5 +12,6 @@ export 'src/errors.dart';
 export 'src/fake_api.dart';
 export 'src/fake_auth.dart';
 export 'src/init.dart';
+export 'src/secure_storage.dart';
 export 'src/supabase_api.dart';
 export 'src/supabase_auth.dart';

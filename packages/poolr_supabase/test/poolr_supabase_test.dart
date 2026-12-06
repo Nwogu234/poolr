@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poolr_core/poolr_core.dart';
 import 'package:poolr_supabase/poolr_supabase.dart';
@@ -166,5 +166,17 @@ void main() {
       expect(() => auth.signInWithPassword('sam@poolr.co.uk', 'nope'), throwsA(isA<PoolrRpcException>()));
       expect((await auth.signInWithPassword('sam@poolr.co.uk', 'password')).email, 'sam@poolr.co.uk');
     });
+  });
+
+  test('an unknown database error keeps no hint', () {
+    final e = mapBackendError(const PostgrestException(message: 'relation "x" does not exist', hint: 'raw sql detail'));
+    expect(e, isA<PoolrRpcException>().having((e) => e.code, 'code', 'UNKNOWN').having((e) => e.hint, 'hint', isNull));
+  });
+
+  test('sessions use secure storage on phones and the browser default on the web', () {
+    expect(defaultSessionStorage(platform: TargetPlatform.iOS, isWeb: false), isA<SecureSessionStorage>());
+    expect(defaultSessionStorage(platform: TargetPlatform.android, isWeb: false), isA<SecureSessionStorage>());
+    expect(defaultSessionStorage(platform: TargetPlatform.android, isWeb: true), isNull);
+    expect(defaultSessionStorage(platform: TargetPlatform.macOS, isWeb: false), isNull);
   });
 }

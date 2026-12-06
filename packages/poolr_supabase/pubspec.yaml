@@ -11,6 +11,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_secure_storage: ^11.2.0
   poolr_core:
     path: ../poolr_core
   supabase_flutter: ^2.18.3
