@@ -1,103 +1,155 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/admin_api.dart';
+import '../../providers.dart';
+
 /// What kind of post it is (`resource_posts.kind`). The label is the pill
 /// on the post card.
 enum ResourceKind {
-  freebie('Freebie'),
-  newVendor('New vendor'),
-  guide('Guide'),
-  memberGuide('Member guide'),
-  event('Event'),
-  sponsored('Sponsored');
+  freebie('freebie', 'Freebie'),
+  newVendor('new_vendor', 'New vendor'),
+  guide('guide', 'Guide'),
+  memberGuide('member_guide', 'Member guide'),
+  event('event', 'Event'),
+  sponsored('sponsored', 'Sponsored');
 
-  const ResourceKind(this.label);
+  const ResourceKind(this.wire, this.label);
 
+  /// The contract's value.
+  final String wire;
   final String label;
+
+  static ResourceKind fromWire(String? value) =>
+      values.firstWhere((k) => k.wire == value, orElse: () => ResourceKind.guide);
 }
 
-/// What staff do with a post (`moderate_post` p_action).
-enum ModerationAction { publish, reject, ask }
+/// What staff do with a post (`review_resource_post` p_action).
+enum ModerationAction {
+  publish('publish'),
+  question('question'),
+  reject('reject');
 
-/// One post waiting for a person to check it (board A6). Title, body and
-/// Claude's check are untrusted text: shown as plain text only.
+  const ModerationAction(this.wire);
+
+  final String wire;
+
+  /// The contract needs a note for question and reject.
+  bool get needsNote => this != ModerationAction.publish;
+}
+
+/// Claude's check on a post (`ai_check {notes, suggestion}`). Untrusted text.
+class AiCheck {
+  const AiCheck({required this.notes, this.suggestion});
+
+  factory AiCheck.fromJson(Map<String, Object?> json) =>
+      AiCheck(notes: json['notes'] as String? ?? '', suggestion: json['suggestion'] as String?);
+
+  final String notes;
+
+  /// What Claude suggests doing (e.g. publish/question/reject).
+  final String? suggestion;
+}
+
+/// One post waiting for a person to check it (board A6), from
+/// `resource_review_queue`. Title, body and Claude's check are untrusted
+/// text: shown as plain text only.
 class ResourcePost {
   const ResourcePost({
     required this.id,
     required this.kind,
-    required this.from,
+    required this.authorName,
     required this.country,
     required this.title,
     required this.body,
-    this.vendorName,
+    this.status = 'pending',
+    this.vendorId,
+    this.businessId,
+    this.createdAt,
+    this.aiCheck,
     this.sponsorPriceMinor,
     this.currency = 'GBP',
     this.sponsorWeeks,
-    this.submitted,
-    this.aiCheck,
   });
+
+  factory ResourcePost.fromJson(Map<String, Object?> json) {
+    final ai = json['ai_check'];
+    final created = json['created_at'] as String?;
+    return ResourcePost(
+      id: json['id'] as String,
+      kind: ResourceKind.fromWire(json['kind'] as String?),
+      authorName: json['author_name'] as String? ?? '',
+      country: json['country_code'] as String?,
+      title: json['title'] as String? ?? '',
+      body: json['body'] as String? ?? '',
+      status: json['status'] as String? ?? 'pending',
+      vendorId: json['vendor_id'] as String?,
+      businessId: json['business_id'] as String?,
+      createdAt: created == null ? null : DateTime.parse(created).toLocal(),
+      aiCheck: ai is Map ? AiCheck.fromJson(ai.asMap) : null,
+      // Contract gap: the queue does not return the sponsored price or
+      // length yet; only the fixtures fill these.
+      sponsorPriceMinor: (json['fixture_sponsor_price_minor'] as num?)?.toInt(),
+      currency: json['fixture_sponsor_currency'] as String? ?? 'GBP',
+      sponsorWeeks: (json['fixture_sponsor_weeks'] as num?)?.toInt(),
+    );
+  }
 
   final String id;
   final ResourceKind kind;
 
-  /// Who posted it, as the meta line shows it ("Ledgerly", "Member: Cut & Co").
-  final String from;
+  /// `author_name`: the vendor or member business that posted it.
+  final String authorName;
 
-  /// Two-letter code, e.g. 'UK'.
-  final String country;
+  /// `country_code`, e.g. 'UK'; null = all countries.
+  final String? country;
   final String title;
   final String body;
+  final String status;
 
   /// Set when a vendor posted it; staff can ask that vendor a question.
-  final String? vendorName;
+  final String? vendorId;
 
-  /// What the vendor pays for a sponsored post, and for how long.
+  /// Set when a member business posted it.
+  final String? businessId;
+  final DateTime? createdAt;
+  final AiCheck? aiCheck;
+
+  /// What the vendor pays for a sponsored post, and for how long (fixture only).
   final int? sponsorPriceMinor;
   final String currency;
   final int? sponsorWeeks;
 
+  /// The vendor to ask a question, or null when no vendor posted it.
+  String? get vendorName => vendorId == null ? null : authorName;
+
+  /// Who posted it, as the meta line shows it ("Ledgerly", "Member: Cut & Co").
+  String get from => businessId != null && vendorId == null ? 'Member: $authorName' : authorName;
+
   /// "Submitted 2 Dec", as the board shows it.
-  final String? submitted;
+  String? get submitted => createdAt == null ? null : 'Submitted ${createdAt!.day} ${_months[createdAt!.month - 1]}';
 
-  /// Claude's check, already starting "Claude:".
-  final String? aiCheck;
+  /// Claude's check as the card shows it, starting "Claude:".
+  String? get aiCheckText => aiCheck == null || aiCheck!.notes.isEmpty ? null : 'Claude: ${aiCheck!.notes}';
+
+  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 }
 
-/// "This month" figures beside the posts.
-class ResourcesMonth {
-  const ResourcesMonth({required this.sponsoredRevenueMinor, required this.currency, required this.postsPublished});
+/// "This month" figures beside the posts, from `resources_stats`.
+class ResourcesStats {
+  const ResourcesStats({required this.postsPublished, required this.waiting, this.sponsoredRevenueMinor});
 
-  final int sponsoredRevenueMinor;
-  final String currency;
+  factory ResourcesStats.fromJson(Map<String, Object?> json) => ResourcesStats(
+    postsPublished: (json['posts_published'] as num?)?.toInt() ?? 0,
+    waiting: (json['waiting'] as num?)?.toInt() ?? 0,
+    sponsoredRevenueMinor: (json['sponsored_revenue_minor'] as num?)?.toInt(),
+  );
+
   final int postsPublished;
+  final int waiting;
+
+  /// null until the backend counts it (the contract returns null for now).
+  final int? sponsoredRevenueMinor;
 }
-
-/// Sample posts from board A6 until the admin views are wired.
-const samplePosts = [
-  ResourcePost(
-    id: 'post_gdpr_pack',
-    kind: ResourceKind.sponsored,
-    from: 'Ledgerly',
-    vendorName: 'Ledgerly',
-    sponsorPriceMinor: 35000,
-    sponsorWeeks: 2,
-    country: 'UK',
-    submitted: 'Submitted 2 Dec',
-    title: 'Free GDPR template pack for small firms',
-    body: 'Five ready-to-use templates, checked by a solicitor. Download free, no sign-up needed.',
-    aiCheck:
-        'Claude: claims "checked by a solicitor". Ask for the name of the firm. Link works, no sign-up wall found.',
-  ),
-  ResourcePost(
-    id: 'post_card_fees',
-    kind: ResourceKind.guide,
-    from: 'Member: Cut & Co',
-    country: 'UK',
-    title: 'How we cut our card fees by a third',
-    body: 'What we asked our bank, and the three questions that worked.',
-  ),
-];
-
-const sampleResourcesMonth = ResourcesMonth(sponsoredRevenueMinor: 420000, currency: 'GBP', postsPublished: 86);
 
 /// The feed rules shown on A6.
 const feedRules = [
@@ -107,30 +159,43 @@ const feedRules = [
   'Paying never changes a grade.',
 ];
 
-/// Posts waiting for a check. Replaced by the admin resources view and the
-/// `moderate_post` RPC when wiring lands.
-final resourcePostsProvider = NotifierProvider<ResourcePostsNotifier, List<ResourcePost>>(ResourcePostsNotifier.new);
+/// Reads and writes for A6, through the admin API only.
+class ResourcesRepository {
+  const ResourcesRepository(this._api);
 
-class ResourcePostsNotifier extends Notifier<List<ResourcePost>> {
-  @override
-  List<ResourcePost> build() => samplePosts;
+  final AdminApi _api;
 
-  /// Mirrors `moderate_post(p_post_id, p_action, p_note?)`. Publish and
-  /// reject take the post off the list; ask keeps it waiting.
-  String moderate(String postId, ModerationAction action, {String? note}) {
-    switch (action) {
-      case ModerationAction.publish:
-      case ModerationAction.reject:
-        state = [
-          for (final p in state)
-            if (p.id != postId) p,
-        ];
-        return action == ModerationAction.publish ? 'published' : 'rejected';
-      case ModerationAction.ask:
-        return 'pending';
-    }
+  /// `resource_review_queue(p_status?, p_limit?)`.
+  Future<List<ResourcePost>> reviewQueue({String status = 'pending', int? limit}) async {
+    final res = await _api.rpc('resource_review_queue', {'p_status': status, 'p_limit': ?limit});
+    return res.asMapList.map(ResourcePost.fromJson).toList();
+  }
+
+  /// `resources_stats(p_country_code?)`.
+  Future<ResourcesStats> stats({String? countryCode}) async {
+    final res = await _api.rpc('resources_stats', {'p_country_code': countryCode});
+    return ResourcesStats.fromJson(res.asMap);
+  }
+
+  /// `review_resource_post(p_post_id, p_action, p_note)`; returns the new `status`.
+  Future<String?> review(String postId, ModerationAction action, {String? note}) async {
+    final res = await _api.rpc('review_resource_post', {'p_post_id': postId, 'p_action': action.wire, 'p_note': note});
+    return res.asMap['status'] as String?;
   }
 }
 
-/// "This month" figures. Replaced by the admin resources view when wiring lands.
-final resourcesMonthProvider = Provider<ResourcesMonth>((ref) => sampleResourcesMonth);
+final resourcesRepositoryProvider = Provider<ResourcesRepository>(
+  (ref) => ResourcesRepository(ref.watch(adminApiProvider)),
+);
+
+/// Posts waiting for a check. The queue is not filtered by country on the
+/// server, so the screen filters by `country_code`.
+final resourcePostsProvider = FutureProvider<List<ResourcePost>>(
+  (ref) => ref.watch(resourcesRepositoryProvider).reviewQueue(),
+);
+
+/// "This month" figures for the chosen country (null = all).
+final resourcesStatsProvider = FutureProvider<ResourcesStats>((ref) {
+  final country = ref.watch(countryFilterProvider);
+  return ref.watch(resourcesRepositoryProvider).stats(countryCode: country?.code);
+});
