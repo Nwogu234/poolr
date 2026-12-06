@@ -96,6 +96,8 @@ create table public.businesses (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+create unique index businesses_verified_company on public.businesses (country_code, company_number)
+  where verified_at is not null;
 create trigger businesses_updated before update on public.businesses
   for each row execute function private.set_updated_at();
 
@@ -135,9 +137,12 @@ create table public.vendors (
   approved_at timestamptz,
   created_by uuid not null references auth.users (id),
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  unique (country_code, company_number)
+  updated_at timestamptz not null default now()
 );
+-- One vendor per company once it is in vetting or beyond, so nobody can lock a
+-- real company out by typing its number into an application left unsubmitted.
+create unique index vendors_company_once on public.vendors (country_code, company_number)
+  where status in ('vetting', 'approved', 'suspended');
 create trigger vendors_updated before update on public.vendors
   for each row execute function private.set_updated_at();
 
@@ -338,7 +343,7 @@ create policy category_slots_staff on public.category_slots for select to authen
 
 grant select on public.profiles to authenticated;
 create policy profiles_self on public.profiles for select to authenticated
-  using (id = auth.uid() or private.is_staff());
+  using (id = auth.uid() or private.is_staff('admin'));
 
 grant select on public.businesses to authenticated;
 create policy businesses_member on public.businesses for select to authenticated
@@ -352,7 +357,11 @@ grant select on public.member_interests to authenticated;
 create policy interests_self on public.member_interests for select to authenticated
   using (user_id = auth.uid());
 
-grant select on public.vendors to anon, authenticated; -- security-reviewed: approved vendor profiles are public (invite pages)
+-- Column list leaves out created_by (a user id).
+-- security-reviewed: approved vendor profiles are public (invite pages)
+grant select (id, business_name, trading_name, country_code, company_number, website, logo_path, about,
+              category_id, status, grade, score, approved_at, created_at, updated_at)
+  on public.vendors to anon, authenticated; -- security-reviewed: approved vendor profiles are public (invite pages)
 create policy vendors_read on public.vendors for select to anon, authenticated
   using (status = 'approved' or private.is_vendor_member(id) or private.is_staff());
 
@@ -430,6 +439,10 @@ declare v public.businesses;
 begin
   perform private.uid();
   if not private.is_business_member(p_business_id, '{owner}') then perform private.err('NOT_ALLOWED'); end if;
+  if p_company_number is not null and exists (select 1 from public.businesses where id = p_business_id
+      and verified_at is not null and company_number is distinct from nullif(btrim(p_company_number), '')) then
+    perform private.err('WRONG_STATE', 'A verified business cannot change its company number. Contact Poolr support.');
+  end if;
   if p_logo_path is not null and p_logo_path not like 'business/' || p_business_id || '/%' then
     perform private.err('INVALID_INPUT', 'Logo must be uploaded to this business''s folder.');
   end if;
@@ -521,7 +534,8 @@ begin
   if not exists (select 1 from public.countries where code = p_country_code and status = 'live') then
     perform private.err('INVALID_INPUT', 'Poolr is not open in that country yet.');
   end if;
-  if exists (select 1 from public.vendors where country_code = p_country_code and company_number = upper(btrim(p_company_number))) then
+  if exists (select 1 from public.vendors where country_code = p_country_code and company_number = upper(btrim(p_company_number))
+             and status in ('vetting', 'approved', 'suspended')) then
     perform private.err('INVALID_INPUT', 'This company already has a vendor account. Ask its owner for an invite.');
   end if;
   insert into public.vendors (business_name, country_code, company_number, website, category_id, status, created_by)
@@ -557,7 +571,11 @@ returns jsonb language plpgsql security definer set search_path = '' as $$
 begin
   perform private.uid();
   if not private.is_vendor_member(p_vendor_id, '{owner}') then perform private.err('NOT_ALLOWED'); end if;
-  update public.vendors set status = 'vetting' where id = p_vendor_id and status = 'applying';
+  begin
+    update public.vendors set status = 'vetting' where id = p_vendor_id and status = 'applying';
+  exception when unique_violation then
+    perform private.err('INVALID_INPUT', 'Another application for this company is already being checked.');
+  end;
   if not found then perform private.err('WRONG_STATE'); end if;
   update public.vetting_applications set submitted_at = now(), stage = 'identity_company' where vendor_id = p_vendor_id;
   perform private.audit('vendor.submit', 'vendor', p_vendor_id::text);
@@ -763,7 +781,7 @@ create or replace function public.vetting_advance(p_vendor_id uuid, p_to_stage p
 returns jsonb language plpgsql security definer set search_path = '' as $$
 begin
   perform private.uid();
-  if not private.is_staff('admin') then perform private.err('NOT_ALLOWED'); end if;
+  if not private.is_staff('admin') or private.is_vendor_member(p_vendor_id) then perform private.err('NOT_ALLOWED'); end if;
   if p_to_stage = 'approved' then perform private.err('INVALID_INPUT', 'Use vetting_decide to approve.'); end if;
   update public.vetting_applications set stage = p_to_stage, updated_at = now()
    where vendor_id = p_vendor_id and decided_at is null;
@@ -778,7 +796,7 @@ returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_status public.vendor_status := case when p_approve then 'approved' else 'declined' end;
 begin
   perform private.uid();
-  if not private.is_staff('admin') then perform private.err('NOT_ALLOWED'); end if;
+  if not private.is_staff('admin') or private.is_vendor_member(p_vendor_id) then perform private.err('NOT_ALLOWED'); end if;
   update public.vendors set status = v_status, approved_at = case when p_approve then now() end
    where id = p_vendor_id and status = 'vetting';
   if not found then perform private.err('WRONG_STATE'); end if;
@@ -795,7 +813,10 @@ returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_status public.product_status := case when p_approve then 'live' else 'draft' end;
 begin
   perform private.uid();
-  if not private.is_staff('admin') then perform private.err('NOT_ALLOWED'); end if;
+  if not private.is_staff('admin')
+     or private.is_vendor_member((select vendor_id from public.products where id = p_product_id)) then
+    perform private.err('NOT_ALLOWED');
+  end if;
   if p_approve and exists (select 1 from public.products p join public.vendors v on v.id = p.vendor_id
                            where p.id = p_product_id and v.status <> 'approved') then
     perform private.err('VENDOR_NOT_APPROVED');
@@ -881,3 +902,16 @@ returns void language sql security definer set search_path = '' as $$
   values (auth.uid(), p_action, p_entity, p_entity_id, coalesce(p_detail, '{}') || jsonb_build_object('system', p_actor_label));
 $$;
 grant execute on function private.audit_as(text, text, text, text, jsonb) to service_role;
+
+-- Applications never submitted expire after 30 days (run daily by the scheduler).
+create or replace function private.expire_stale_applications() returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  update public.vendors set status = 'left'
+   where status = 'applying' and created_at < now() - interval '30 days';
+  get diagnostics n = row_count;
+  if n > 0 then perform private.audit_as('scheduler', 'vendor.expire_applications', 'vendor', null, jsonb_build_object('count', n)); end if;
+  return n;
+end $$;
+grant execute on function private.expire_stale_applications() to service_role;

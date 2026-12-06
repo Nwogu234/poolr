@@ -1,7 +1,7 @@
 -- Businesses, teams, vendor vetting and deals.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(30);
 
 -- Test users: owner (o), teammate (t), stranger (s), vendor owner (v), admin (a).
 insert into auth.users (id, email) values
@@ -78,6 +78,43 @@ select lives_ok($$ select public.vetting_decide((select vendor_id from ids), tru
 set local role anon;
 select set_config('request.jwt.claims', '', true);
 select is((select count(*) from public.products where status = 'live'), 1::bigint, 'a live deal is visible on invite pages');
+
+-- Security review fixes ------------------------------------------------------
+select throws_ok($$ select created_by from public.vendors $$, '42501', null, 'signed-out visitors cannot read who created a vendor');
+
+reset role;
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-0000000000f1', 'squatter@test.local'),
+  ('00000000-0000-0000-0000-0000000000f2', 'real@test.local');
+set local role authenticated;
+select pg_temp.login('00000000-0000-0000-0000-0000000000f1', 'squatter@test.local');
+select public.vendor_apply('Real Co Ltd', 'GB', 'RC000001');
+select pg_temp.login('00000000-0000-0000-0000-0000000000f2', 'real@test.local');
+select lives_ok($$ select public.vendor_apply('Real Co Ltd', 'GB', 'RC000001') $$,
+  'an unsubmitted application does not lock the real company out');
+select lives_ok($$ select public.submit_application((select id from public.vendors where company_number = 'RC000001')) $$,
+  'the real company submits');
+select pg_temp.login('00000000-0000-0000-0000-0000000000f1', 'squatter@test.local');
+select throws_ok($$ select public.submit_application((select id from public.vendors where company_number = 'RC000001')) $$,
+  'P0001', 'INVALID_INPUT', 'a second application for the same company cannot enter vetting');
+
+-- An admin on a vendor's team cannot decide about that vendor.
+reset role;
+insert into public.vendor_members (vendor_id, user_id, role)
+  select id, '00000000-0000-0000-0000-00000000000e', 'support' from public.vendors
+   where company_number = 'RC000001' and created_by = '00000000-0000-0000-0000-0000000000f2';
+set local role authenticated;
+select pg_temp.login('00000000-0000-0000-0000-00000000000e', 'admin@test.local');
+select throws_ok($$ select public.vetting_decide((select id from public.vendors where company_number = 'RC000001' and status = 'vetting'), true, 'mine') $$,
+  'P0001', 'NOT_ALLOWED', 'staff cannot approve a vendor they work for');
+
+-- A verified business cannot switch to another company number.
+reset role;
+update public.businesses set verified_at = now();
+set local role authenticated;
+select pg_temp.login('00000000-0000-0000-0000-00000000000a', 'owner@test.local');
+select throws_ok($$ select public.update_business((select business_id from ids), p_company_number => '99999999') $$,
+  'P0001', 'WRONG_STATE', 'a verified business keeps its company number');
 
 select * from finish();
 rollback;
