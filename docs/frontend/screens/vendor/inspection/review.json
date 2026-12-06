@@ -1,0 +1,17 @@
+{
+  "board": "VInspection",
+  "title": "V6. Draft inspection, right to reply",
+  "items": [
+    {"text": "The board says 'Friday 19 December', but 19 December 2026 is a Saturday. We kept the board's words; please confirm the right day or date.", "image": "build.png", "rect": [795, 88, 160, 22]},
+    {"text": "The letters come out very slightly wider than in the design, so a few lines break at a different word (the intro, the summary, the reply text, 'To improve' and 'How this was made').", "image": "build.png", "rect": [273, 88, 700, 44]},
+    {"text": "The same slightly wider letters make the summary paragraph break 'would / likely' instead of 'likely / reach'.", "image": "build.png", "rect": [434, 211, 519, 72]},
+    {"text": "The first 'To improve' point breaks after 'Members' instead of before '4.'.", "image": "build.png", "rect": [652, 778, 301, 48]},
+    {"text": "'How this was made' breaks its lines at different words than the design.", "image": "build.png", "rect": [1015, 791, 372, 66]},
+    {"text": "The reply box has no small resize grip in its bottom-right corner (that grip is a web-browser drawing).", "image": "build.png", "rect": [1360, 484, 27, 24]},
+    {"text": "The paperclip in 'Add evidence' is a simple line drawing instead of the paperclip emoji. Tapping this row does nothing yet, because no file picker has been designed.", "image": "build.png", "rect": [1015, 522, 372, 38]},
+    {"text": "The tick box is drawn to look like the design's browser tick box (blue square with a white tick).", "image": "build.png", "rect": [1015, 572, 24, 20]},
+    {"text": "The right-hand cards sit about 5 pixels higher than in the design.", "image": "build.png", "rect": [995, 723, 413, 330]},
+    {"text": "Added (not on the design): after 'Send reply' is pressed, both buttons fade and the reply can no longer be changed. Nothing else changes, and the page does not move to the Dashboard as the design's link would. The same happens after 'No changes, publish as it is'.", "image": "build_sent.png", "rect": [1015, 606, 372, 97]},
+    {"text": "Evidence links such as '41 setups' point back to this same page, as in the design, so tapping them does nothing visible yet. 'Listing check' opens Deals and pricing.", "image": "build.png", "rect": [806, 430, 147, 258]}
+  ]
+}
