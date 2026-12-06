@@ -6,6 +6,7 @@ import '../features/inspections/inspection_fixtures.dart';
 import '../features/payouts/payouts_fixtures.dart';
 import '../features/pools/pools_fixtures.dart';
 import '../features/settings/settings_fixtures.dart';
+import '../features/verify/verify_fixtures.dart';
 import '../features/vetting/vetting_fixtures.dart';
 
 /// Payflow Ltd's vendor id in the sample data.
@@ -30,6 +31,7 @@ const sampleUser = PoolrSession(userId: 'u_tom_payflow', email: 'tom@payflow.co.
   registerPoolsFixtures(api);
   registerInspectionFixtures(api);
   registerSettingsFixtures(api);
+  registerVerifyFixtures(api);
   return (api: api, auth: FakeAuthRepository(signedIn: signedIn ? sampleUser : null));
 }
 
