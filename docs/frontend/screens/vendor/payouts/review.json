@@ -2,16 +2,115 @@
   "board": "VPayouts",
   "title": "V5. Payouts",
   "items": [
-    {"text": "The board's payout dates (Tue 9 Dec, Tue 16 Dec, Tue 23 Dec, Tue 25 Nov) are kept as drawn, but in December 2026 these days are Wednesdays; the real Tuesdays would be 8, 15, 22 December and 24 November. Please decide which to use.", "image": "build.png", "rect": [294, 400, 90, 200]},
-    {"text": "The table is wider than its card, exactly as on the board, so the Status column is cut off at the right and you scroll sideways to see it. Our text is slightly wider, so a little less of the Status column shows.", "image": "build.png", "rect": [930, 370, 30, 220]},
-    {"text": "Text renders slightly wider than on the board, so a few lines wrap at a different word (the paragraph under 'Why £122.40 is held' and the 'How holds work' list) and those cards are a little taller.", "image": "build.png", "rect": [995, 318, 412, 340]},
-    {"text": "'Mark setup done' and 'Message Glow Studio' are 44 pixels tall instead of about 40, so they are easy to tap.", "image": "build.png", "rect": [294, 766, 344, 44]},
-    {"text": "'Mark setup done' releases the held £122.40 on this screen only for now: the row changes from 'Held until delivery' to 'Scheduled', the Held tile shows £0.00 with 'Nothing held right now', and the button greys out. The board does not show this after-state.", "image": "build.png", "rect": [849, 155, 270, 140]},
-    {"text": "'Download statement (CSV)' and 'Download November invoice' look the same as on the board but do nothing yet, because there is no download service behind them.", "image": "build.png", "rect": [761, 332, 192, 24]},
-    {"text": "Added (approved security rule): a new vendor in its first 90 days has 10% of each payout held back. The 'Poolr Protection Reserve' tile is replaced by 'New vendor reserve £266.76 · 10% held for your first 90 days · released 29 December'.", "image": "build_new_vendor.png", "rect": [1137, 155, 270, 134]},
-    {"text": "Added (approved security rule): in the new vendor case each row in 'You receive' shows the amount after the reserve, with a small grey line under it such as '£102.60 reserve'. The tiles and 'Why £110.16 is held' use the amounts after the reserve.", "image": "build_new_vendor.png", "rect": [843, 400, 115, 245]},
-    {"text": "Added (approved security rule): after a bank account change, an amber notice at the top reads 'Payouts paused until Tue 8 December while we check your new bank account.'", "image": "build_bank_paused.png", "rect": [273, 155, 1135, 46]},
-    {"text": "Added (approved security rule): while paused, the Next payout tile says 'Paused until Tue 8 December' in amber, and the 9 December row's status is 'Paused' instead of 'Sent' (that column is cut off at this width). Because the board's dates are kept, 'Tue 8' and 'Tue 9' appear next to each other here; this goes away once the dates question above is settled.", "image": "build_bank_paused.png", "rect": [273, 222, 272, 135]},
-    {"text": "Added (approved security rule): while paused, the Bank account card shows the new account (sample: Lloyds ••2093) with 'Checking with Stripe. One business, one bank account.' Only the bank name and last 4 digits are ever shown.", "image": "build_bank_paused.png", "rect": [995, 950, 412, 60]}
+    {
+      "text": "The board's payout dates (Tue 9 Dec, Tue 16 Dec, Tue 23 Dec, Tue 25 Nov) are kept as drawn, but in December 2026 these days are Wednesdays; the real Tuesdays would be 8, 15, 22 December and 24 November. Please decide which to use.",
+      "image": "build.png",
+      "rect": [
+        294,
+        400,
+        90,
+        200
+      ]
+    },
+    {
+      "text": "The table is wider than its card, exactly as on the board, so the Status column is cut off at the right and you scroll sideways to see it. Our text is slightly wider, so a little less of the Status column shows.",
+      "image": "build.png",
+      "rect": [
+        930,
+        370,
+        30,
+        220
+      ]
+    },
+    {
+      "text": "Text renders slightly wider than on the board, so a few lines wrap at a different word (the paragraph under 'Why \u00a3122.40 is held' and the 'How holds work' list) and those cards are a little taller.",
+      "image": "build.png",
+      "rect": [
+        995,
+        318,
+        412,
+        340
+      ]
+    },
+    {
+      "text": "'Mark setup done' and 'Message Glow Studio' are 44 pixels tall instead of about 40, so they are easy to tap.",
+      "image": "build.png",
+      "rect": [
+        294,
+        766,
+        344,
+        44
+      ]
+    },
+    {
+      "text": "'Mark setup done' releases the held \u00a3122.40 on this screen only for now: the row changes from 'Held until delivery' to 'Scheduled', the Held tile shows \u00a30.00 with 'Nothing held right now', and the button greys out. The board does not show this after-state.",
+      "image": "build.png",
+      "rect": [
+        849,
+        155,
+        270,
+        140
+      ]
+    },
+    {
+      "text": "'Download statement (CSV)' and 'Download November invoice' look the same as on the board but do nothing yet, because there is no download service behind them.",
+      "image": "build.png",
+      "rect": [
+        761,
+        332,
+        192,
+        24
+      ]
+    },
+    {
+      "text": "Added (approved security rule): a new vendor in its first 90 days has 10% of each payout held back. The 'Poolr Protection Reserve' tile is replaced by 'New vendor reserve \u00a3266.76 \u00b7 10% held for your first 90 days \u00b7 released 29 December'.",
+      "image": "build_new_vendor.png",
+      "rect": [
+        1137,
+        155,
+        270,
+        134
+      ]
+    },
+    {
+      "text": "Added (approved security rule): in the new vendor case each row in 'You receive' shows the amount after the reserve, with a small grey line under it such as '\u00a3102.60 reserve'. The tiles and 'Why \u00a3110.16 is held' use the amounts after the reserve.",
+      "image": "build_new_vendor.png",
+      "rect": [
+        843,
+        400,
+        115,
+        245
+      ]
+    },
+    {
+      "text": "Added (approved security rule): after a bank account change, an amber notice at the top reads 'Payouts paused until Tue 8 December while we check your new bank account.'",
+      "image": "build_bank_paused.png",
+      "rect": [
+        273,
+        155,
+        1135,
+        46
+      ]
+    },
+    {
+      "text": "Added (approved security rule): while paused, the Next payout tile says 'Paused until Tue 8 December' in amber, and the 9 December row's status is 'Paused' instead of 'Sent' (that column is cut off at this width). Because the board's dates are kept, 'Tue 8' and 'Tue 9' appear next to each other here; this goes away once the dates question above is settled.",
+      "image": "build_bank_paused.png",
+      "rect": [
+        273,
+        222,
+        272,
+        135
+      ]
+    },
+    {
+      "text": "Added (approved security rule): while paused, the Bank account card shows the new account (sample: Lloyds \u2022\u20222093) with 'Checking with Stripe. One business, one bank account.' Only the bank name and last 4 digits are ever shown.",
+      "image": "build_bank_paused.png",
+      "rect": [
+        995,
+        950,
+        412,
+        60
+      ]
+    }
   ]
 }
