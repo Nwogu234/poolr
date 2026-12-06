@@ -35,3 +35,11 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 - Vetting queue shows the identity checks (director matches ID, bank name matches company) first, so applications using another company's number are declined fast.
 - Inspection draft (Claude): quote the vendor's actual replies behind `answered_at` so the inspector judges answer quality, not just speed; pass comment text as untrusted data blocks in the prompt.
 - Pool access: since #10, members whose seat left or was removed lose live pool access (member list, events, comments); leavers keep comment history up to `left_at`. Pinning (CLEMENCE 2026-12-06): vendors pin/unpin their own comments; staff pin/unpin anything, and only staff touch Poolr notices.
+
+## Disputes (backend choices to check)
+
+- Who bears a refund: the vendor, up to its share of the charge (from the pending payout, or from its reserve if the money already left; a negative reserve comes off the next payout). Poolr bears any part above the vendor's share (its fee and tax).
+- Strikes: Poolr's reviewer ticks "give strike" on upheld or partly upheld cases; the board shows the upheld rate beside it. A new strike restarts the 12 clean months for all active strikes.
+- Leaving free for an upheld problem (rule 6): the others keep their price for `leave.leaver_months`, paid by the vendor through the leaver fund.
+- Working days skip weekends only; bank holidays are not counted yet.
+- Decisions can be made by inspectors (the Dispute decision board shows an inspector signed in) or admins.

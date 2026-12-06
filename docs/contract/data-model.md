@@ -75,7 +75,7 @@ Cross-business reads are RPCs, not views: `my_pools(p_business_id)`, `pool_membe
 
 | Table | Key fields | Read by |
 | --- | --- | --- |
-| `disputes` | `id`, `seat_id`, `pool_id`, `vendor_id`, `opened_by`, `category`, `details`, `wanted_fix`, `evidence` (storage paths), `status`, `vendor_reply_due`, `escalate_at`, `decide_by`, `outcome`, `decided_fix`, `refund_minor`, `strike_given`, `decided_by`, `decided_at`, `kind` (member_problem/vendor_removal) | opener's biz, vendor, staff |
+| `disputes` | `id`, `case_number`, `seat_id`, `pool_id`, `vendor_id`, `opened_by`, `category`, `details`, `wanted_fix`, `evidence` (storage paths), `status`, `vendor_reply_due`, `escalate_at`, `decide_by`, `outcome`, `decided_fix`, `refund_minor`, `strike_given`, `decided_by`, `decided_at`, `kind` (member_problem/vendor_removal), `business_id`, `vendor_offer`, `vendor_offer_fix`, `vendor_offer_refund_minor`, `held_charge_ids`, `resolved_by_vendor`, `decision_note` | opener's biz, vendor, staff |
 | `dispute_events` | `dispute_id`, `actor_role` (member/vendor/staff/system/ai), `body`, `created_at` | as disputes, except `ai` events: staff only |
 | `strikes` | `vendor_id`, `dispute_id`, `given_at`, `expires_at`, `active` | vendor, staff |
 | `inspections` | `id`, `vendor_id`, `quarter`, `status` (drafting/in_review/sent_to_vendor/published), `area_scores jsonb` ({area: {ai, inspector}}), `score`, `grade`, `report_md`, `vendor_reply`, `vendor_reply_due`, `signed_off_by`, `published_at` | vendor (from sent_to_vendor), public sees published via `inspections_public_v`, staff |

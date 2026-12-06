@@ -72,12 +72,14 @@ New comments add a `pool_events` row with kind `comment`; re-fetch `pool_comment
 
 | RPC | Params | Returns |
 | --- | --- | --- |
-| `report_problem` | `p_seat_id`, `p_category`, `p_details`, `p_wanted_fix`, `p_evidence_paths text[]` | `{dispute_id, vendor_reply_due}`; freezes that seat's unreleased payout |
-| `add_dispute_message` | `p_dispute_id`, `p_body`, `p_evidence_paths?` | `{event}` |
-| `escalate_dispute` | `p_dispute_id` | `{status: 'escalated'}` (allowed after vendor reply or once `escalate_at` passes) |
-| `withdraw_dispute` | `p_dispute_id` | `{status: 'withdrawn'}` |
-| `accept_vendor_offer` | `p_dispute_id` | `{status: 'decided'}` |
-| `give_feedback` | `p_seat_id`, `p_ratings jsonb`, `p_comment?` | `{ok}` (private; double-blind) |
+| `report_problem` | `p_seat_id`, `p_category` (not_as_described/not_delivered/charged_wrongly/poor_support/something_else), `p_details`, `p_wanted_fix` (give_what_promised/refund_this_month/leave_free), `p_evidence_paths text[]` (own uploads in the `evidence` bucket: `<user id>/<file>`) | `{dispute_id, case_number, vendor_reply_due, held_minor}`; holds that seat's paid charges not yet paid out; active/notice seats or left in the last 90 days; one open case per seat; 5 a day; `COMMENT_HAS_PAYMENT_DETAILS` |
+| `add_dispute_message` | `p_dispute_id`, `p_body`, `p_evidence_paths?` | `{ok}` (member, vendor or staff on the case) |
+| `escalate_dispute` | `p_dispute_id` | `{status: 'escalated'}` after the vendor replies, or once the reply due date / `escalate_at` passes; a job also escalates on time |
+| `withdraw_dispute` | `p_dispute_id` | `{status: 'withdrawn'}`; releases the hold |
+| `accept_vendor_offer` | `p_dispute_id` | `{status: 'decided'}`; applies the vendor's offer (refund or leave free); resolved by the vendor |
+| `give_feedback` | `p_seat_id`, `p_ratings jsonb` (1-8 keys, values 1-5), `p_comment?` | `{ok}` (private; vendors never see rows) |
+
+Members read `disputes` (own business) and `dispute_events` directly (Claude's `ai` events are staff only). Case statuses: open, vendor_replied, escalated, decided, withdrawn.
 
 ### Connect pools (vendor not on Poolr)
 
@@ -127,8 +129,9 @@ New comments add a `pool_events` row with kind `comment`; re-fetch `pool_comment
 | `confirm_setup` | `p_seat_id` | `{ok}` (vendor says this business is set up) |
 | `vendor_post_comment` | `p_pool_id`, `p_body`, `p_parent_id?` | `{comment}` (badged as vendor; answering a question sets `answered_at`) |
 | `pin_comment` | `p_comment_id`, `p_pinned bool` | `{ok}` |
-| `respond_dispute` | `p_dispute_id`, `p_body`, `p_offer_fix?` | `{status: 'vendor_replied'}` |
-| `request_member_removal` | `p_seat_id`, `p_reason` | `{dispute_id}` (only route to remove a member) |
+| `respond_dispute` | `p_dispute_id`, `p_action` (refund_and_close/offer/ask_poolr), `p_body`, `p_refund_minor?`, `p_offer_fix?`, `p_evidence_paths?` | `{status}`: refund_and_close settles at once (resolved by you, never a strike); offer → vendor_replied; ask_poolr → escalated |
+| `vendor_dispute_record` | `p_vendor_id` | `{strikes, upheld, pools, upheld_rate_pct, resolved_by_you, median_days_to_fix, penalty_until}` |
+| `request_member_removal` | `p_seat_id`, `p_reason` | `{dispute_id}` (owner only; goes straight to Poolr; upheld = member treated as a leaver and removed) |
 | `reply_inspection` | `p_inspection_id`, `p_reply` | `{ok}` |
 
 | Edge function | Body | Returns |
@@ -148,7 +151,8 @@ All admin RPCs check `staff.role`. Every call is audited.
 | `vetting_decide` | admin | `p_vendor_id`, `p_approve bool`, `p_note` | `{status}` |
 | `review_product` | admin | `p_product_id`, `p_approve bool`, `p_note?` | `{status}` |
 | `set_category_slots` | admin | `p_category_id`, `p_country_code`, `p_max_vendors`, `p_waitlist_open` | `{ok}` |
-| `decide_dispute` | admin | `p_dispute_id`, `p_outcome`, `p_fix`, `p_refund_minor`, `p_give_strike bool`, `p_note` | `{dispute}`; moves refunds, strikes, seat changes |
+| `dispute_decision_preview` | staff | `p_dispute_id`, `p_outcome`, `p_refund_minor`, `p_give_strike` | `{held_minor, refund_minor, released_minor, upheld, pools, strike_number, is_warning, penalty_fee_bps, suspends}` (the Money and Vendor record lines) |
+| `decide_dispute` | inspector or admin, not involved in the case | `p_dispute_id`, `p_outcome`, `p_fix`, `p_refund_minor`, `p_give_strike bool`, `p_note` | `{status, outcome, refund_minor, strikes}`; refunds from the hold (over £500 waits for a second approver, C4), releases the rest, strikes, leave free, removal |
 | `schedule_inspection` | inspector | `p_vendor_id`, `p_quarter` | `{inspection_id}`; triggers `inspection-draft` |
 | `save_inspection` | inspector | `p_inspection_id`, `p_area_scores jsonb`, `p_report_md` | `{score, grade}` |
 | `send_inspection_to_vendor` | inspector | `p_inspection_id` | `{vendor_reply_due}` |
