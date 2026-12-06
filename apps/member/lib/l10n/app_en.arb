@@ -2023,5 +2023,86 @@
   "addCardDefaultBody": "New pools will use it. Live pools stay on their card.",
   "addCardSave": "Save card",
   "addCardHoldNote": "We'll check the card with a £0 hold. Nothing is charged.",
-  "addCardFailed": "We couldn't save this card. Check the details and try again."
+  "addCardFailed": "We couldn't save this card. Check the details and try again.",
+  "billingTitle": "Payments and invoices",
+  "billingSpentIn": "Spent in {year}",
+  "@billingSpentIn": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "billingSavedVsFull": "Saved vs full price",
+  "billingDownloadYear": "Download all {year} invoices for my accountant",
+  "@billingDownloadYear": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "billingComingUp": "Coming up",
+  "billingPaid": "Paid",
+  "billingInvoiceDetails": "Invoice details",
+  "billingDueOnCard": "{date} · {card}",
+  "@billingDueOnCard": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "billingCard": "{brand} ·· {last4}",
+  "@billingCard": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      },
+      "last4": {
+        "type": "String"
+      }
+    }
+  },
+  "billingWhenPoolStarts": "When the pool starts",
+  "billingVatInvoice": "{date} · VAT invoice {invoice}",
+  "@billingVatInvoice": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "invoice": {
+        "type": "String"
+      }
+    }
+  },
+  "billingFinalPayment": "{date} · final payment",
+  "@billingFinalPayment": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "billingPriceDropped": "{date} · price dropped to {price}",
+  "@billingPriceDropped": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "billingInvoice": "Invoice",
+  "billingInvoicesSentTo": "Invoices sent to",
+  "billingVatNumber": "VAT number",
+  "billingSave": "Save",
+  "billingCancel": "Cancel",
+  "billingEmailInvalid": "Enter a valid email address",
+  "billingChangeFailed": "That didn't save. Try again."
 }
