@@ -3,8 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../../auth/reauth.dart';
+import '../../auth/staff_session.dart';
 import '../../data/admin_api.dart';
 import '../../data/admin_errors.dart';
+import '../../providers.dart';
 import '../../routes.dart';
 import '../../widgets/admin_ui.dart';
 import 'vetting_data.dart';
@@ -51,10 +54,43 @@ class _VettingReviewState extends ConsumerState<_VettingReview> {
   }
 
   void _openEvidence(Evidence e) {
-    // No real URLs here: once wired, this asks for a short-lived signed link.
+    if (e.isTestLogin) {
+      _showTestLogin();
+      return;
+    }
+    // Claude's own references have no file behind them. Files (storage
+    // paths) are shown as names only, never as links.
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Opens a short-lived secure link once connected')));
+      ..showSnackBar(const SnackBar(content: Text("This is Claude's note. There is no file to open.")));
+  }
+
+  /// Reveals the vendor's test login (fresh sign-in) in a dialog. The value
+  /// lives only in this call and the dialog, and is gone once it closes.
+  Future<void> _showTestLogin() async {
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    final repo = ref.read(vettingRepositoryProvider);
+    String value;
+    try {
+      value = await withReauth(context, ref, () => repo.revealTestLogin(_review.vendorId));
+    } on AdminApiException catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            e.code == 'RATE_LIMITED'
+                ? "You've seen the most test logins allowed this hour. Try again later."
+                : adminErrorMessage(e),
+          ),
+        ),
+      );
+      return;
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _TestLoginDialog(value: value),
+    );
+    value = '';
   }
 
   Future<void> _send() async {
@@ -62,6 +98,10 @@ class _VettingReviewState extends ConsumerState<_VettingReview> {
     final note = _note.text.trim();
     if (_decision != VettingDecision.approve && note.isEmpty) {
       messenger.showSnackBar(SnackBar(content: Text('Add a note for ${_review.shortName} first.')));
+      return;
+    }
+    if (_decision == VettingDecision.ask && note.length > 1000) {
+      messenger.showSnackBar(const SnackBar(content: Text('Keep the note under 1,000 characters.')));
       return;
     }
     final repo = ref.read(vettingRepositoryProvider);
@@ -72,7 +112,7 @@ class _VettingReviewState extends ConsumerState<_VettingReview> {
         case VettingDecision.approve || VettingDecision.decline:
           await repo.decide(_review.vendorId, approve: decision == VettingDecision.approve, note: note);
         case VettingDecision.ask:
-          await repo.ask(_review.vendorId, stage: _review.stage, note: note);
+          await repo.ask(_review.vendorId, note: note);
       }
     } on AdminApiException catch (e) {
       if (mounted) setState(() => _sending = false);
@@ -89,6 +129,11 @@ class _VettingReviewState extends ConsumerState<_VettingReview> {
   @override
   Widget build(BuildContext context) {
     final r = _review;
+    final role = ref.watch(staffRoleProvider);
+    final showBankCheck = role == StaffRole.finance || role == StaffRole.admin;
+    // A saved test login that Claude's findings do not point to still gets
+    // its own control under the checklist.
+    final testLoginInChecks = r.checks.any((c) => c.evidence.any((e) => e.isTestLogin));
     return AdminPage(
       children: [
         AdminPageHeader(
@@ -107,10 +152,16 @@ class _VettingReviewState extends ConsumerState<_VettingReview> {
                 columns: const ['Check', 'Result', 'Evidence'],
                 rows: [
                   for (final c in r.checks)
-                    [Text(c.check), _ResultPill(c.result), _EvidenceCell(check: c, onOpen: _openEvidence)],
+                    [
+                      Text(c.check),
+                      _ResultPill(c.result),
+                      _EvidenceCell(check: c, testLoginSaved: r.testLoginSaved, onOpen: _openEvidence),
+                    ],
                 ],
               ),
             ),
+            if (r.testLoginSaved && !testLoginInChecks)
+              AdminCard(child: AdminLink('Show test login', onPressed: _showTestLogin)),
             AdminCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -124,6 +175,7 @@ class _VettingReviewState extends ConsumerState<_VettingReview> {
                 ],
               ),
             ),
+            if (showBankCheck) _BankCheckCard(vendorId: r.vendorId),
           ],
           right: [
             switch (r.category) {
@@ -203,10 +255,13 @@ class _ResultPill extends StatelessWidget {
 }
 
 /// Evidence links joined by " · ", or plain text when there are none.
+/// Files (storage paths) and a test login that is not saved show as plain
+/// names: no link is built from a path.
 class _EvidenceCell extends StatelessWidget {
-  const _EvidenceCell({required this.check, required this.onOpen});
+  const _EvidenceCell({required this.check, required this.testLoginSaved, required this.onOpen});
 
   final VettingCheck check;
+  final bool testLoginSaved;
   final ValueChanged<Evidence> onOpen;
 
   @override
@@ -218,7 +273,10 @@ class _EvidenceCell extends StatelessWidget {
       children: [
         for (var i = 0; i < check.evidence.length; i++) ...[
           if (i > 0) Text(' · ', style: link),
-          _EvidenceLink(evidence: check.evidence[i], check: check.check, onOpen: onOpen, style: link),
+          if (check.evidence[i].path != null || (check.evidence[i].isTestLogin && !testLoginSaved))
+            Text(check.evidence[i].label, style: PoolrType.bodySm.copyWith(color: PoolrColors.ink))
+          else
+            _EvidenceLink(evidence: check.evidence[i], check: check.check, onOpen: onOpen, style: link),
         ],
       ],
     );
@@ -239,7 +297,7 @@ class _EvidenceLink extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       link: true,
-      label: '${evidence.label}, evidence for $check',
+      label: evidence.isTestLogin ? 'Show test login, evidence for $check' : '${evidence.label}, evidence for $check',
       excludeSemantics: true,
       child: InkWell(
         onTap: () => onOpen(evidence),
@@ -292,6 +350,251 @@ class _FlexColumns extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// The vendor's test login, shown once. Untrusted text: plain, selectable.
+class _TestLoginDialog extends StatelessWidget {
+  const _TestLoginDialog({required this.value});
+
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Test login', style: AdminText.h2),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SelectableText(value, style: AdminText.body),
+          const SizedBox(height: 12),
+          Text("Use it to try the product. Don't copy it into notes or messages.", style: AdminText.k),
+        ],
+      ),
+      actions: [AdminLink('Close', onPressed: () => Navigator.of(context).pop())],
+    );
+  }
+}
+
+/// Bank name check (Confirmation of Payee), for finance and admin. Not on
+/// the locked boards: kept small, in the cards' style. The revealed details
+/// live only in this widget's state and are gone when the page closes.
+class _BankCheckCard extends ConsumerStatefulWidget {
+  const _BankCheckCard({required this.vendorId});
+
+  final String vendorId;
+
+  @override
+  ConsumerState<_BankCheckCard> createState() => _BankCheckCardState();
+}
+
+class _BankCheckCardState extends ConsumerState<_BankCheckCard> {
+  BankCheckStatus? _status;
+  bool _statusFailed = false;
+  RevealedBank? _details;
+  BankCheckResult? _result;
+  BankCheckRecorded? _saved;
+  String? _savedName;
+  String? _message;
+  bool _busy = false;
+  final _nameReturned = TextEditingController();
+  final _note = TextEditingController();
+
+  VettingRepository get _repo => ref.read(vettingRepositoryProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStatus();
+  }
+
+  @override
+  void dispose() {
+    _details = null;
+    _nameReturned.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadStatus() async {
+    try {
+      final s = await _repo.bankCheckStatus(widget.vendorId);
+      if (!mounted) return;
+      setState(() {
+        _status = s;
+        _statusFailed = false;
+      });
+    } on AdminApiException {
+      if (mounted) setState(() => _statusFailed = true);
+    }
+  }
+
+  void _clearDetails() {
+    _details = null;
+    _result = null;
+    _nameReturned.clear();
+    _note.clear();
+  }
+
+  Future<void> _reveal() async {
+    setState(() {
+      _busy = true;
+      _message = null;
+      _saved = null;
+    });
+    try {
+      final d = await withReauth(context, ref, () => _repo.revealBankForCheck(widget.vendorId));
+      if (mounted) setState(() => _details = d);
+    } on AdminApiException catch (e) {
+      if (mounted) {
+        setState(
+          () => _message = switch (e.code) {
+            'RATE_LIMITED' =>
+              'These bank details have been shown the most times allowed. Ask another admin, or try again later.',
+            'NOT_FOUND' || 'WRONG_STATE' => e.message ?? adminErrorMessage(e),
+            _ => adminErrorMessage(e),
+          },
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _save() async {
+    final details = _details;
+    final result = _result;
+    if (details == null || result == null) return;
+    final name = result == BankCheckResult.closeMatch ? _nameReturned.text.trim() : '';
+    final note = _note.text.trim();
+    if (name.length > 140 || note.length > 1000) {
+      setState(() => _message = 'Keep the name under 140 characters and the note under 1,000.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    try {
+      final saved = await withReauth(
+        context,
+        ref,
+        () => _repo.recordBankCheck(
+          details.checkId,
+          result: result,
+          nameReturned: name.isEmpty ? null : name,
+          note: note.isEmpty ? null : note,
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _saved = saved;
+        _savedName = name.isEmpty ? null : name;
+        _clearDetails();
+      });
+      await _loadStatus();
+    } on AdminApiException catch (e) {
+      if (!mounted) return;
+      if (e.code == 'BANK_CHANGED' || e.code == 'WRONG_STATE') {
+        setState(() {
+          _message = e.code == 'BANK_CHANGED'
+              ? 'The bank details changed. Start again.'
+              : e.message ?? adminErrorMessage(e);
+          _clearDetails();
+        });
+        await _loadStatus();
+      } else {
+        setState(() => _message = adminErrorMessage(e));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status = _status;
+    final details = _details;
+    final saved = _saved;
+    final body = AdminText.body;
+    return AdminCard(
+      title: 'Bank name check',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (status == null)
+            Text(_statusFailed ? "Couldn't load the bank check." : 'Loading…', style: AdminText.k)
+          else ...[
+            Text(
+              status.status == 'close_match' && _savedName != null ? 'Close match: $_savedName' : status.label,
+              style: body.copyWith(fontWeight: FontWeight.w700),
+            ),
+            if (status.hasBank)
+              Text(
+                [
+                  if (status.bankName != null) status.bankName!,
+                  if (status.last4 != null) 'account ending ${status.last4}',
+                  if (status.holderName != null) 'in the name of ${status.holderName}',
+                ].join(', '),
+                style: AdminText.k,
+              ),
+          ],
+          if (saved != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Saved: ${saved.result?.label ?? 'result recorded'}${_savedName == null ? '' : ' ($_savedName)'}. '
+              '${saved.payoutsAllowed ? 'Payouts are allowed.' : 'Payouts stay paused until the name matches.'}',
+              style: body,
+            ),
+          ],
+          if (details == null && status != null && status.hasBank && status.status != 'match') ...[
+            const SizedBox(height: 8),
+            if (status.canReveal)
+              AdminLink('Show bank details to check', onPressed: _busy ? null : _reveal)
+            else
+              Text('Ask the vendor to enter their bank details again.', style: body),
+          ],
+          if (details != null) ...[
+            const SizedBox(height: 12),
+            Text('Sort code: ${details.sortCodeShown}', style: body),
+            Text('Account number: ${details.accountNumber}', style: body),
+            Text('Payee name: ${details.payeeName}', style: body),
+            const SizedBox(height: 8),
+            Text(
+              "Add this as a payee in Poolr's banking app and note what it says about the name.",
+              style: AdminText.k,
+            ),
+            const SizedBox(height: 12),
+            for (final r in BankCheckResult.values) ...[
+              if (r != BankCheckResult.values.first) const SizedBox(height: 8),
+              ChoiceTile<BankCheckResult>(
+                value: r,
+                groupValue: _result,
+                label: r.label,
+                onChanged: (v) => setState(() => _result = v),
+              ),
+            ],
+            if (_result == BankCheckResult.closeMatch) ...[
+              const SizedBox(height: 12),
+              Text('Name the bank returned', style: AdminText.k),
+              const SizedBox(height: 4),
+              AdminTextArea(controller: _nameReturned, label: 'Name the bank returned', height: 48),
+            ],
+            const SizedBox(height: 12),
+            Text('Note (optional)', style: AdminText.k),
+            const SizedBox(height: 4),
+            AdminTextArea(controller: _note, label: 'Note about the bank check', height: 64),
+            const SizedBox(height: 12),
+            AdminPrimaryButton(label: 'Save result', onPressed: _busy || _result == null ? null : _save),
+          ],
+          if (_message != null) ...[
+            const SizedBox(height: 8),
+            Text(_message!, style: body.copyWith(color: PoolrColors.red)),
+          ],
+        ],
+      ),
     );
   }
 }
