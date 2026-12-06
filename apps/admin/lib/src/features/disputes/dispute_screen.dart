@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:poolr_core/poolr_core.dart';
+import 'package:poolr_core/poolr_core.dart' hide DisputeEvent;
 import 'package:poolr_ui/poolr_ui.dart';
 
 import '../../auth/reauth.dart';

@@ -4,6 +4,7 @@ import 'package:poolr_member/src/features/deals/deal_screen.dart';
 import 'package:poolr_member/src/features/deals/report_screen.dart';
 import 'package:poolr_member/src/features/deals/vendor_screen.dart';
 import 'package:poolr_member/src/features/inbox/inbox_screen.dart';
+import 'package:poolr_member/src/features/pools/next_pool_screen.dart';
 
 import 'helpers.dart';
 
@@ -41,7 +42,7 @@ void main() {
 
   testWidgets('a full pool offers the next pool', (tester) async {
     await pumpMemberApp(tester, user: aisha, location: '/deal/d_shieldbox');
-    expect(find.byType(NextPoolView), findsOneWidget);
+    expect(find.byType(NextPoolPage), findsOneWidget);
     expect(find.text('Join Pool 4 for free'), findsOneWidget);
   });
 
