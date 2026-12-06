@@ -1,7 +1,7 @@
 -- Payouts, reserves, bank-change pause, second approvals, and security choices C1-C5.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(26);
 
 -- Fixture: an approved vendor with a live monthly deal (starts at 3: £24, 4: £22.50, 5: £20).
 insert into auth.users (id, email)
@@ -56,7 +56,8 @@ select is(public.pool_preview((select share_slug from slug)) -> 'members' -> 0 -
   'signed out: no business names');
 select is(public.pool_preview((select share_slug from slug)) -> 'members' -> 0 ->> 'business_initials', 'BD', 'signed out: initials');
 select is(public.pool_preview((select share_slug from slug)) ->> 'member_count', '3', 'signed out: a member count');
-select is(public.pool_preview((select share_slug from slug)) -> 'inviter' ->> 'full_name', null, 'signed out: inviter''s name hidden');
+select is(public.pool_preview((select share_slug from slug)) -> 'inviter' ->> 'full_name', null, 'signed out: inviter''s full name hidden');
+select is(public.pool_preview((select share_slug from slug)) -> 'inviter' ->> 'first_name', 'Aisha', 'signed out: inviter''s first name on the invite page');
 set local role authenticated;
 select pg_temp.as_user(7);
 select is(public.pool_preview((select share_slug from slug)) -> 'members' -> 0 ->> 'business_name', 'Bright Dental Ltd',
