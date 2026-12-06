@@ -1846,4 +1846,109 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vendorInviteRateLimited => 'You\'ve sent today\'s invites. Try again tomorrow.';
+
+  @override
+  String get resourcesSubtitle => 'Freebies, new products and ideas for your business';
+
+  @override
+  String get resourcesFilterForYou => 'For you';
+
+  @override
+  String get resourcesFilterFreebies => 'Freebies';
+
+  @override
+  String get resourcesFilterNew => 'New on Poolr';
+
+  @override
+  String get resourcesFilterGuides => 'Guides';
+
+  @override
+  String get resourcesFilterEvents => 'Events';
+
+  @override
+  String resourcesCommunityTitle(String place) {
+    return 'Your community · $place';
+  }
+
+  @override
+  String resourcesCommunitySaved(String amount) {
+    return '$amount saved this year';
+  }
+
+  @override
+  String resourcesCommunityByPractices(int count, String amount) {
+    return 'by $count practices pooling on Poolr · you saved $amount';
+  }
+
+  @override
+  String resourcesCommunityByBusinesses(int count, String amount) {
+    return 'by $count businesses pooling on Poolr · you saved $amount';
+  }
+
+  @override
+  String resourcesCommunityYouSaved(String amount) {
+    return 'You saved $amount this year';
+  }
+
+  @override
+  String resourcesTopPool(String name) {
+    return 'Top pool: $name';
+  }
+
+  @override
+  String resourcesFormingNearYou(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pools forming near you',
+      one: '1 pool forming near you',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get resourcesVettedVendor => 'vetted vendor';
+
+  @override
+  String get resourcesJustJoined => 'just joined Poolr';
+
+  @override
+  String get resourcesKindFreebie => 'Freebie';
+
+  @override
+  String get resourcesKindSponsored => 'Sponsored';
+
+  @override
+  String get resourcesKindGuide => 'Guide';
+
+  @override
+  String resourcesKindGuideRead(int n) {
+    return 'Guide · $n min read';
+  }
+
+  @override
+  String resourcesKindEvent(String when) {
+    return 'Event · $when';
+  }
+
+  @override
+  String get resourcesGetItFree => 'Get it free';
+
+  @override
+  String get resourcesSeeVendor => 'See the vendor';
+
+  @override
+  String get resourcesReadGuide => 'Read the guide';
+
+  @override
+  String get resourcesGoing => 'I\'m going';
+
+  @override
+  String get resourcesYouAreGoing => 'You\'re going';
+
+  @override
+  String get resourcesEmpty => 'Nothing here yet. Check back soon.';
+
+  @override
+  String get resourcesAdvertImage => 'Advert image';
 }
