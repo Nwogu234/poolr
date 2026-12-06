@@ -111,3 +111,5 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 
 - Pro is a monthly Stripe subscription per person, at the price set in Stripe (the UI's £9 is an example). Pro switches on when the first payment is confirmed.
 - If a renewal payment fails, Pro stays on while Stripe retries, and the member is told; when Stripe stops retrying, Pro ends. Cancelling keeps Pro to the end of the paid month. Deleting the account stops Pro at once.
+
+- **Vendor bank check (6 Dec, CLEMENCE + Gilfoyle):** payouts to a bank need a staff-recorded Confirmation of Payee "match" for the current bank account; close match, no match and "unavailable" all block until staff sort it out (what staff do next for those is CLEMENCE's call). Applies to every vendor, including non-UK ones, until an automatic provider is added.

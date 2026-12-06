@@ -111,6 +111,24 @@ async function handle(event: Stripe.Event): Promise<void> {
                                                 ${current.last4}, ${current.account_holder_name})`;
       return;
     }
+    case "payout.paid":
+    case "payout.failed":
+    case "payout.canceled": {
+      // Vendor bank payouts (Connect events only); re-read from Stripe.
+      if (!event.account) return;
+      const payout = await s.payouts.retrieve(id, {}, { stripeAccount: event.account });
+      const status = payout.status === "paid"
+        ? "paid"
+        : payout.status === "failed"
+        ? "failed"
+        : payout.status === "canceled"
+        ? "canceled"
+        : null;
+      if (status) {
+        await sql`select private.bank_payout_status(${payout.id}, ${status}, ${payout.failure_code ?? null})`;
+      }
+      return;
+    }
     case "customer.subscription.created":
     case "customer.subscription.updated":
     case "customer.subscription.deleted": {

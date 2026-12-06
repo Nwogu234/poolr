@@ -1,14 +1,24 @@
 // Vendor business bank account (V0 step 2 and Settings). The browser turns the
 // bank fields into a Stripe.js bank_account token; only the token reaches us.
-// Body: { vendor_id, bank_token }. Owner only, recent sign-in.
-// Returns { bank_name, last4, name_matches, payouts_paused_until }.
+// Body: { vendor_id, bank_token, account_number }. Owner only, recent sign-in.
+// account_number (UK, 8 digits) is for the staff bank check (Confirmation of
+// Payee): accepted only with bank_token, kept only after a fresh Stripe token
+// made from it has the same fingerprint as the account's default bank, stored
+// only in Vault, and never logged or echoed.
+// Returns { bank_name, last4, name_matches, payouts_paused_until, bank_check }.
 import { db } from "../_shared/db.ts";
 import { requireRecentAuth, requireUser } from "../_shared/auth.ts";
 import { handler, HttpError, json, requireUuid } from "../_shared/http.ts";
 import { stripe } from "../_shared/stripe.ts";
-import { connectAccountParams, currentDefaultBank, requireVendorOwner } from "../_shared/vendor.ts";
+import {
+  connectAccountParams,
+  currentDefaultBank,
+  type DefaultBank,
+  requireVendorOwner,
+} from "../_shared/vendor.ts";
 
 const TOKEN = /^btok_[A-Za-z0-9]{8,64}$/;
+const UK_ACCOUNT = /^[0-9]{8}$/;
 
 Deno.serve(handler(async (req) => {
   const user = await requireUser(req);
@@ -18,7 +28,16 @@ Deno.serve(handler(async (req) => {
   if (typeof body.bank_token !== "string" || !TOKEN.test(body.bank_token)) {
     throw new HttpError(400, "INVALID_INPUT", "bank_token must be a Stripe bank account token");
   }
+  const accountNumber = typeof body.account_number === "string"
+    ? body.account_number.replace(/[\s-]/g, "")
+    : null;
+  if (accountNumber !== null && !UK_ACCOUNT.test(accountNumber)) {
+    throw new HttpError(400, "INVALID_INPUT", "Please enter the 8-digit account number.");
+  }
   const vendor = await requireVendorOwner(user.id, vendorId);
+  if (vendor.country_code === "GB" && accountNumber === null) {
+    throw new HttpError(400, "INVALID_INPUT", "Please enter the 8-digit account number for the bank check.");
+  }
   const sql = db();
 
   const [{ ok }] = await sql`
@@ -58,12 +77,51 @@ Deno.serve(handler(async (req) => {
     ? await sql`select private.vendor_bank_seen(${account}, ${current.fingerprint}, ${current.bank_name},
                                                 ${current.last4}, ${current.account_holder_name}) as result`
     : [{ result: null }];
+  // Bank check: prove the number is this exact account (a shared sort code
+  // makes sort code + last 4 a weak match), then keep it in Vault only.
+  if (accountNumber && current?.fingerprint && current.routing_number) {
+    if (!(await sameAccount(current, accountNumber, vendor.country_code))) {
+      throw new HttpError(
+        400,
+        "INVALID_INPUT",
+        "The account number doesn't match the bank details. Please check and try again.",
+      );
+    }
+    await sql`select private.store_bank_check_number(${vendorId}, ${current.fingerprint},
+                                                     ${
+      current.routing_number.replace(/\D/g, "")
+    }, ${accountNumber})`;
+  }
   const [{ until }] = await sql`select private.payouts_paused_until(${vendorId}) as until`;
+  const [{ check }] = await sql`select private.bank_check_state(${vendorId}) as check`;
 
   return json({
     bank_name: current?.bank_name ?? bank.bank_name ?? null,
     last4: current?.last4 ?? bank.last4,
     name_matches: result?.name_matches ?? false,
     payouts_paused_until: until,
+    bank_check: check?.status ?? "needed",
   });
 }));
+
+/** True when a token made from the number has the default bank's fingerprint
+ * (falls back to sort code + last 4 if Stripe gives no fingerprint). The
+ * number never appears in an error or log. */
+async function sameAccount(bank: DefaultBank, accountNumber: string, country: string): Promise<boolean> {
+  if (!accountNumber.endsWith(bank.last4)) return false;
+  let token;
+  try {
+    token = await stripe().tokens.create({
+      bank_account: {
+        country,
+        currency: country === "GB" ? "gbp" : "usd",
+        routing_number: bank.routing_number ?? "",
+        account_number: accountNumber,
+      },
+    });
+  } catch {
+    return false;
+  }
+  const fp = token.bank_account?.fingerprint ?? null;
+  return fp && !bank.fingerprint?.startsWith("id:") ? fp === bank.fingerprint : true;
+}

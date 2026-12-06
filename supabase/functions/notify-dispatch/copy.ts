@@ -60,9 +60,34 @@ const KINDS: Record<string, Copy> = {
     title: "A member asked a question",
     body: "Answer it on the pool page in your Poolr vendor portal.",
   },
-  "payout.paid": {
+  "payout.sent": {
     title: "Payout sent",
-    body: "Your payout has been sent. See the details in Poolr.",
+    body:
+      "Your payout has been sent to your Poolr balance. It goes to your bank once your bank account is checked.",
+  },
+  "payout.paid": {
+    title: "Payout in your bank",
+    body: "Your payout has been paid to your bank. See the details in Poolr.",
+  },
+  "payout.bank_failed": {
+    title: "Your bank payout didn't go through",
+    body: "Please check your bank details in Poolr. The money is safe in your Poolr balance.",
+  },
+  "vendor.bank_check_viewed": {
+    title: "Poolr is checking your bank details",
+    body: "A Poolr staff member viewed your account number once to run the bank name check.",
+  },
+  "vendor.bank_check_done": {
+    title: "Your bank check is done",
+    body: "Open Poolr to see the result.",
+  },
+  "staff.bank_check_recorded": {
+    title: "A bank check was recorded",
+    body: "A vendor bank check result was recorded. Review it in the admin portal.",
+  },
+  "staff.bank_payout_failed": {
+    title: "A vendor bank payout failed",
+    body: "Check the vendor's bank payout in the admin portal.",
   },
   "payout.scheduled": {
     title: "Payout on its way",
