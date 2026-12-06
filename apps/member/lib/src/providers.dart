@@ -12,6 +12,17 @@ final vendorRepositoryProvider = Provider<VendorRepository>((ref) => MockVendorR
 
 final inboxRepositoryProvider = Provider<InboxRepository>((ref) => MockInboxRepository());
 
+final poolsRepositoryProvider = Provider<PoolsRepository>(
+  (ref) => MockPoolsRepository(deals: ref.watch(dealsRepositoryProvider)),
+);
+
+final commentsRepositoryProvider = Provider<CommentsRepository>((ref) => MockCommentsRepository());
+
+final walletRepositoryProvider = Provider<WalletRepository>((ref) => MockWalletRepository());
+
+/// Where share links point (board 1 address bar).
+final shareBaseUrlProvider = Provider<String>((ref) => 'https://poolr.co.uk/p/');
+
 final poolPreviewRepositoryProvider = Provider<PoolPreviewRepository>((ref) => MockPoolPreviewRepository());
 
 /// The signed-in user, or null.

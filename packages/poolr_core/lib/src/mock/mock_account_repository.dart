@@ -76,6 +76,7 @@ class MockAccountRepository implements AccountRepository {
       fullName: fullName,
       businessId: 'b_${company.companyNumber}',
       businessName: company.name,
+      companyNumber: company.companyNumber,
     );
     _set(u);
     return u;

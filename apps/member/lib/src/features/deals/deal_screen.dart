@@ -11,6 +11,7 @@ import '../../common/grade.dart';
 import '../../l10n.dart';
 import '../../providers.dart';
 import '../../routes.dart';
+import '../pools/pledge_sheet.dart';
 import 'deal_providers.dart';
 
 /// Opens a deal: the deal page (board 3), the lifetime deal page, or the
@@ -221,11 +222,10 @@ class DealView extends ConsumerWidget {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    // Pledge (6) arrives with the joining screens.
                     child: PoolrButton(
                       label: l10n.joinThePool,
                       subtitle: l10n.freeUntilStarts,
-                      onPressed: () => _notYet(context),
+                      onPressed: () => showPledgeSheet(context, listing),
                     ),
                   ),
                 ],
@@ -346,12 +346,19 @@ class _SmallHeader extends StatelessWidget {
 
 /// White page with a scrolling body and a pinned action with a caption.
 class _WhitePage extends StatelessWidget {
-  const _WhitePage({required this.title, required this.children, required this.action, required this.caption});
+  const _WhitePage({
+    required this.title,
+    required this.children,
+    required this.action,
+    required this.caption,
+    required this.onAction,
+  });
 
   final String title;
   final List<Widget> children;
   final String action;
   final String caption;
+  final VoidCallback onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -375,8 +382,7 @@ class _WhitePage extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Pledge (6) arrives with the joining screens.
-                  PoolrButton(label: action, onPressed: () => _notYet(context)),
+                  PoolrButton(label: action, onPressed: onAction),
                   const SizedBox(height: 7),
                   Text(caption, textAlign: TextAlign.center, style: PoolrType.small),
                 ],
@@ -434,6 +440,7 @@ class LifetimeDealView extends ConsumerWidget {
     return _WhitePage(
       title: l10n.lifetimeDealTitle,
       action: l10n.joinForFree,
+      onAction: () => showPledgeSheet(context, listing),
       caption: l10n.lifetimeCharge(money.format(price), PoolrDates.ordinal(d.startAt)),
       children: [
         Row(
@@ -591,6 +598,7 @@ class NextPoolView extends ConsumerWidget {
     return _WhitePage(
       title: d.vendor.name,
       action: l10n.joinPoolNumber(pool.number),
+      onAction: () => showPledgeSheet(context, listing),
       caption: l10n.nobodyCharged(d.startAt),
       children: [
         Container(

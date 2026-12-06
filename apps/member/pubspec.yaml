@@ -22,6 +22,7 @@ dependencies:
     path: ../../packages/poolr_core
   poolr_ui:
     path: ../../packages/poolr_ui
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

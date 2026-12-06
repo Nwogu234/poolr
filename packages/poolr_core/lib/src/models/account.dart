@@ -3,7 +3,14 @@ import 'package:meta/meta.dart';
 /// The signed-in person (`auth.users` + `profiles`).
 @immutable
 class AppUser {
-  const AppUser({required this.id, required this.email, this.fullName, this.businessId, this.businessName});
+  const AppUser({
+    required this.id,
+    required this.email,
+    this.fullName,
+    this.businessId,
+    this.businessName,
+    this.companyNumber,
+  });
 
   final String id;
   final String email;
@@ -11,17 +18,21 @@ class AppUser {
   final String? businessId;
   final String? businessName;
 
+  /// Companies House number of the business.
+  final String? companyNumber;
+
   String get firstName => (fullName ?? '').split(' ').first;
 
   /// True once onboarding has created the profile and business.
   bool get isOnboarded => fullName != null && businessId != null;
 
-  AppUser copyWith({String? fullName, String? businessId, String? businessName}) => AppUser(
+  AppUser copyWith({String? fullName, String? businessId, String? businessName, String? companyNumber}) => AppUser(
     id: id,
     email: email,
     fullName: fullName ?? this.fullName,
     businessId: businessId ?? this.businessId,
     businessName: businessName ?? this.businessName,
+    companyNumber: companyNumber ?? this.companyNumber,
   );
 }
 

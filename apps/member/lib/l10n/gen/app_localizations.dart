@@ -1462,11 +1462,779 @@ abstract class AppLocalizations {
   /// **'Nothing here yet.'**
   String get inboxEmpty;
 
+  /// No description provided for @pledgeJoiningAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining the {vendor} pool as'**
+  String pledgeJoiningAs(String vendor);
+
+  /// No description provided for @pledgeBusinessLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{business} · {number}'**
+  String pledgeBusinessLine(String business, String number);
+
+  /// No description provided for @closeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get closeTooltip;
+
+  /// No description provided for @pledgeYouPay.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll pay, per month, all in'**
+  String get pledgeYouPay;
+
+  /// No description provided for @pledgeYouPayOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll pay once, all in'**
+  String get pledgeYouPayOnce;
+
+  /// No description provided for @orLess.
+  ///
+  /// In en, this message translates to:
+  /// **'or less'**
+  String get orLess;
+
+  /// No description provided for @tierChip.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} in: {price}'**
+  String tierChip(int n, String price);
+
+  /// No description provided for @pledgeNothingTodayLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is charged today.'**
+  String get pledgeNothingTodayLead;
+
+  /// No description provided for @pledgeNothingTodayBody.
+  ///
+  /// In en, this message translates to:
+  /// **' You\'ll be charged when the {nth} business joins. We\'ll tell you first.'**
+  String pledgeNothingTodayBody(String nth);
+
+  /// No description provided for @pledgeChangeMindLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Change your mind?'**
+  String get pledgeChangeMindLead;
+
+  /// No description provided for @pledgeChangeMindBody.
+  ///
+  /// In en, this message translates to:
+  /// **' Cancel any time before the pool starts.'**
+  String get pledgeChangeMindBody;
+
+  /// No description provided for @pledgeFixedLead.
+  ///
+  /// In en, this message translates to:
+  /// **'{months}-month pool.'**
+  String pledgeFixedLead(int months);
+
+  /// No description provided for @pledgeFixedBody.
+  ///
+  /// In en, this message translates to:
+  /// **' Leave early only if someone takes your seat. Then {price}, or join a new pool. If someone else leaves, your price is protected for up to {protected} months.'**
+  String pledgeFixedBody(String price, int protected);
+
+  /// No description provided for @pledgeRollingLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Rolling pool.'**
+  String get pledgeRollingLead;
+
+  /// No description provided for @pledgeRollingBody.
+  ///
+  /// In en, this message translates to:
+  /// **' Leave with {days} days\' notice. If someone else leaves, your price is protected for up to {protected} months.'**
+  String pledgeRollingBody(int days, int protected);
+
+  /// No description provided for @cardLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Business card ·· {last4}'**
+  String cardLine(String last4);
+
+  /// No description provided for @vatInvoiceTo.
+  ///
+  /// In en, this message translates to:
+  /// **'VAT invoice to {email}'**
+  String vatInvoiceTo(String email);
+
+  /// No description provided for @change.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get change;
+
+  /// No description provided for @joinPayNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the pool, pay nothing today'**
+  String get joinPayNothing;
+
+  /// No description provided for @agreePoolTermsLead.
+  ///
+  /// In en, this message translates to:
+  /// **'By joining you agree to the '**
+  String get agreePoolTermsLead;
+
+  /// No description provided for @poolTermsLink.
+  ///
+  /// In en, this message translates to:
+  /// **'pool terms'**
+  String get poolTermsLink;
+
+  /// No description provided for @noCardYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a card to join'**
+  String get noCardYet;
+
+  /// No description provided for @youreIn.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re in'**
+  String get youreIn;
+
+  /// No description provided for @joinedMoreToStart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more business and the {vendor} pool starts. Nothing has been charged.} other{{count} more businesses and the {vendor} pool starts. Nothing has been charged.}}'**
+  String joinedMoreToStart(int count, String vendor);
+
+  /// No description provided for @joinedStartedNow.
+  ///
+  /// In en, this message translates to:
+  /// **'The {vendor} pool has started. Everyone is charged {price} today.'**
+  String joinedStartedNow(String vendor, String price);
+
+  /// No description provided for @joinedSeatsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You are the highlighted seat. {start} businesses start the pool, {max} is the most.'**
+  String joinedSeatsNote(int start, int max);
+
+  /// No description provided for @knowSomeone.
+  ///
+  /// In en, this message translates to:
+  /// **'Know someone who\'d want this?'**
+  String get knowSomeone;
+
+  /// No description provided for @knowSomeoneSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Each business that joins lowers everyone\'s price. At {max}, you\'d all pay {price} a month.'**
+  String knowSomeoneSub(int max, String price);
+
+  /// No description provided for @shareWhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get shareWhatsApp;
+
+  /// No description provided for @shareLinkedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'LinkedIn'**
+  String get shareLinkedIn;
+
+  /// No description provided for @shareEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get shareEmail;
+
+  /// No description provided for @shareCopyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get shareCopyLink;
+
+  /// No description provided for @linkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get linkCopied;
+
+  /// No description provided for @shareMessageMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m pooling with a few businesses to get {vendor} for {price} a month instead of {usual}. Want in? Nobody pays until {n} of us join.'**
+  String shareMessageMonthly(String vendor, String price, String usual, int n);
+
+  /// No description provided for @shareMessageOneOff.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m pooling with a few businesses to get {vendor} for {price} instead of {usual}. Want in? Nobody pays until {n} of us join.'**
+  String shareMessageOneOff(String vendor, String price, String usual, int n);
+
+  /// No description provided for @shareEmailSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Join our {vendor} pool on Poolr'**
+  String shareEmailSubject(String vendor);
+
+  /// No description provided for @editMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit message'**
+  String get editMessage;
+
+  /// No description provided for @doneEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get doneEditing;
+
+  /// No description provided for @goToMyPool.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to my pool'**
+  String get goToMyPool;
+
+  /// No description provided for @followOnWebLead.
+  ///
+  /// In en, this message translates to:
+  /// **'You can follow your pool on the web. Want alerts on your phone? '**
+  String get followOnWebLead;
+
+  /// No description provided for @getTheApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the app'**
+  String get getTheApp;
+
+  /// No description provided for @followOnWebTail.
+  ///
+  /// In en, this message translates to:
+  /// **' and sign in with the same email.'**
+  String get followOnWebTail;
+
+  /// No description provided for @myPoolsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My Pools'**
+  String get myPoolsTitle;
+
+  /// No description provided for @startAPool.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a pool'**
+  String get startAPool;
+
+  /// No description provided for @youPayMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'You pay each month'**
+  String get youPayMonthly;
+
+  /// No description provided for @savedThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved so far this year'**
+  String get savedThisYear;
+
+  /// No description provided for @nextPaymentLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Next payment {amount} to {vendor} on {date}'**
+  String nextPaymentLine(String amount, String vendor, String date);
+
+  /// No description provided for @groupNeedsYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs you'**
+  String get groupNeedsYou;
+
+  /// No description provided for @groupLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live pools'**
+  String get groupLive;
+
+  /// No description provided for @groupFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get groupFinished;
+
+  /// No description provided for @poolOfToStart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{joined} of {start} · 1 more to start} other{{joined} of {start} · {count} more to start}}'**
+  String poolOfToStart(int count, int joined, int start);
+
+  /// No description provided for @livePoolLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{price}/month · {count} businesses'**
+  String livePoolLine(String price, int count);
+
+  /// No description provided for @livePoolFull.
+  ///
+  /// In en, this message translates to:
+  /// **'{price}/month · {count} businesses · full'**
+  String livePoolFull(String price, int count);
+
+  /// No description provided for @endedPoolLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{months}-month pool ended {date}'**
+  String endedPoolLine(int months, String date);
+
+  /// No description provided for @endedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended {date}'**
+  String endedLine(String date);
+
+  /// No description provided for @statusShareIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Share it'**
+  String get statusShareIt;
+
+  /// No description provided for @statusLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get statusLive;
+
+  /// No description provided for @statusEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get statusEnded;
+
+  /// No description provided for @noPoolsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re not in any pools yet. Join one from Poolr Deals.'**
+  String get noPoolsYet;
+
+  /// No description provided for @poolTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{vendor} pool'**
+  String poolTitle(String vendor);
+
+  /// No description provided for @startedByLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Started by {who}'**
+  String startedByLine(String who);
+
+  /// No description provided for @backToMyPools.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to My Pools'**
+  String get backToMyPools;
+
+  /// No description provided for @waitingToStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to start'**
+  String get waitingToStart;
+
+  /// No description provided for @poolLiveHero.
+  ///
+  /// In en, this message translates to:
+  /// **'Live · {count} businesses'**
+  String poolLiveHero(int count);
+
+  /// No description provided for @heroToUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more to unlock {price}, {pct}% off} other{{count} more to unlock {price}, {pct}% off}}'**
+  String heroToUnlock(int count, String price, int pct);
+
+  /// No description provided for @heroPaying.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re paying {price} a month'**
+  String heroPaying(String price);
+
+  /// No description provided for @heroJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} joined'**
+  String heroJoined(int count);
+
+  /// No description provided for @heroStartsAt.
+  ///
+  /// In en, this message translates to:
+  /// **'starts at {n}'**
+  String heroStartsAt(int n);
+
+  /// No description provided for @heroFullAt.
+  ///
+  /// In en, this message translates to:
+  /// **'full at {n}'**
+  String heroFullAt(int n);
+
+  /// No description provided for @inviteABusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite a business'**
+  String get inviteABusiness;
+
+  /// No description provided for @yourPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your price'**
+  String get yourPrice;
+
+  /// No description provided for @tierAt.
+  ///
+  /// In en, this message translates to:
+  /// **'At {n}'**
+  String tierAt(int n);
+
+  /// No description provided for @chargedWhenStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll be charged {price} when the {nth} business joins, then monthly. Your card ·· {last4} is saved, not charged.'**
+  String chargedWhenStarts(String price, String nth, String last4);
+
+  /// No description provided for @whosIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Who\'s in'**
+  String get whosIn;
+
+  /// No description provided for @startedThePool.
+  ///
+  /// In en, this message translates to:
+  /// **'Started the pool · {date}'**
+  String startedThePool(String date);
+
+  /// No description provided for @joinedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined today'**
+  String get joinedToday;
+
+  /// No description provided for @joinedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined {date}'**
+  String joinedOn(String date);
+
+  /// No description provided for @openSeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Open seat'**
+  String get openSeat;
+
+  /// No description provided for @membersPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Members see business names only, never card or contact details.'**
+  String get membersPrivacy;
+
+  /// No description provided for @commentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments'**
+  String get commentsTitle;
+
+  /// No description provided for @seeAllCount.
+  ///
+  /// In en, this message translates to:
+  /// **'See all {count}'**
+  String seeAllCount(int count);
+
+  /// No description provided for @replyCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Reply · 1 reply} other{Reply · {count} replies}}'**
+  String replyCount(int count);
+
+  /// No description provided for @replyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get replyLabel;
+
+  /// No description provided for @addAComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a comment'**
+  String get addAComment;
+
+  /// No description provided for @dictateComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Dictate a comment'**
+  String get dictateComment;
+
+  /// No description provided for @paymentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get paymentsTitle;
+
+  /// No description provided for @noPaymentsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments yet. Your first one will show here with its VAT invoice.'**
+  String get noPaymentsYet;
+
+  /// No description provided for @poolTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Pool terms'**
+  String get poolTerms;
+
+  /// No description provided for @cancelMyPledge.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel my pledge'**
+  String get cancelMyPledge;
+
+  /// No description provided for @freeUntilPoolStarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Free until the pool starts'**
+  String get freeUntilPoolStarts;
+
+  /// No description provided for @cancelPledgeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel your pledge?'**
+  String get cancelPledgeTitle;
+
+  /// No description provided for @cancelPledgeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your seat in the {vendor} pool will be freed. You won\'t be charged.'**
+  String cancelPledgeBody(String vendor);
+
+  /// No description provided for @keepMyPledge.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my pledge'**
+  String get keepMyPledge;
+
+  /// No description provided for @commentsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'{vendor} pool · Comments'**
+  String commentsHeader(String vendor);
+
+  /// No description provided for @filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAll;
+
+  /// No description provided for @filterQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions for {vendor}'**
+  String filterQuestions(String vendor);
+
+  /// No description provided for @filterPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get filterPinned;
+
+  /// No description provided for @pinnedLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned by Poolr:'**
+  String get pinnedLead;
+
+  /// No description provided for @pinnedBody.
+  ///
+  /// In en, this message translates to:
+  /// **' Comments are visible to everyone in this pool and to {vendor}. Never share card or bank details here.'**
+  String pinnedBody(String vendor);
+
+  /// No description provided for @badgeTrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted'**
+  String get badgeTrusted;
+
+  /// No description provided for @badgeLongStanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-standing'**
+  String get badgeLongStanding;
+
+  /// No description provided for @badgeVendor.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor'**
+  String get badgeVendor;
+
+  /// No description provided for @questionFor.
+  ///
+  /// In en, this message translates to:
+  /// **'QUESTION FOR {vendor}'**
+  String questionFor(String vendor);
+
+  /// No description provided for @waitingForVendor.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {vendor} · they usually reply within {within}'**
+  String waitingForVendor(String vendor, String within);
+
+  /// No description provided for @withinADay.
+  ///
+  /// In en, this message translates to:
+  /// **'a day'**
+  String get withinADay;
+
+  /// No description provided for @withinHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{an hour} other{{count} hours}}'**
+  String withinHours(int count);
+
+  /// No description provided for @withinDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days'**
+  String withinDays(int count);
+
+  /// No description provided for @commentsFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments stay with the pool. Replies go into threads, so nothing gets lost.'**
+  String get commentsFooter;
+
+  /// No description provided for @askVendor.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask {vendor}'**
+  String askVendor(String vendor);
+
+  /// No description provided for @sendComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get sendComment;
+
+  /// No description provided for @replyingTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Replying to {name}'**
+  String replyingTo(String name);
+
+  /// No description provided for @cancelReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancelReply;
+
+  /// No description provided for @commentHasPaymentDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'For your safety, comments can\'t include card or bank details.'**
+  String get commentHasPaymentDetails;
+
+  /// No description provided for @commentRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re posting quickly. Wait a moment and try again.'**
+  String get commentRateLimited;
+
+  /// No description provided for @likeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Like, {count}'**
+  String likeCount(int count);
+
+  /// No description provided for @timeYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'yesterday'**
+  String get timeYesterday;
+
+  /// No description provided for @timeDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days ago'**
+  String timeDaysAgo(int count);
+
+  /// No description provided for @inviteBusinesses.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite businesses'**
+  String get inviteBusinesses;
+
+  /// No description provided for @shareSheetSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{{vendor} pool. Each extra business lowers everyone\'s price.} =1{{vendor} pool · 1 more starts it. Each extra business lowers everyone\'s price.} other{{vendor} pool · {count} more start it. Each extra business lowers everyone\'s price.}}'**
+  String shareSheetSub(int count, String vendor);
+
+  /// No description provided for @orInviteByEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Or invite by email'**
+  String get orInviteByEmail;
+
+  /// No description provided for @businessEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Business email'**
+  String get businessEmailLabel;
+
+  /// No description provided for @businessEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'name@business.co.uk'**
+  String get businessEmailHint;
+
+  /// No description provided for @send.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get send;
+
+  /// No description provided for @inviteSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite sent to {email}'**
+  String inviteSent(String email);
+
+  /// No description provided for @sharePrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'People you invite see the deal, the vendor\'s grade and who\'s in. They don\'t see your card or contact details.'**
+  String get sharePrivacy;
+
   /// No description provided for @invitedYouFromTitle.
   ///
   /// In en, this message translates to:
   /// **'{name} from {business} has invited you to pool on {vendor}'**
   String invitedYouFromTitle(String name, String business, String vendor);
+
+  /// No description provided for @shareMessageLifetime.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m pooling with a few businesses to get {vendor} for life for {price}, instead of {usual} a month. Want in? Nobody pays until {n} of us join.'**
+  String shareMessageLifetime(String vendor, String price, String usual, int n);
+
+  /// No description provided for @knowSomeoneSubOneOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Each business that joins lowers everyone\'s price. At {max}, you\'d all pay {price}.'**
+  String knowSomeoneSubOneOff(int max, String price);
+
+  /// No description provided for @knowSomeoneSubSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'The {price} price unlocks when {n} businesses are in.'**
+  String knowSomeoneSubSingle(String price, int n);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

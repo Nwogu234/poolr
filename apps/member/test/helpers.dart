@@ -15,6 +15,7 @@ const aisha = AppUser(
   fullName: 'Aisha Okafor',
   businessId: 'b_bright',
   businessName: 'Bright Dental Ltd',
+  companyNumber: '09876543',
 );
 
 /// 7pm on 6 December 2026, so greetings and countdowns match the boards.
