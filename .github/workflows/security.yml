@@ -33,8 +33,17 @@ jobs:
           curl -sSfL -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           echo "${GITLEAKS_SHA256}  gitleaks.tgz" | sha256sum -c -
           tar -xzf gitleaks.tgz gitleaks && rm gitleaks.tgz
-      - name: Scan full history
-        run: ./gitleaks git --config .gitleaks.toml --redact --verbose --exit-code 1 .
+      # Scan only this ref's own history. gitleaks' default is every fetched
+      # branch (git log --all), so one branch's finding would fail every PR.
+      - name: Scan this PR's commits
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: ./gitleaks git --config .gitleaks.toml --redact --verbose --exit-code 1 --log-opts="--full-history ${BASE_SHA}..${HEAD_SHA}" .
+      - name: Scan main's full history
+        if: github.event_name != 'pull_request'
+        run: ./gitleaks git --config .gitleaks.toml --redact --verbose --exit-code 1 --log-opts="--full-history HEAD" .
 
   dependencies:
     name: Dependency vulnerabilities (OSV)
