@@ -39,6 +39,9 @@ Deno.test("live keys are refused unless ALLOW_LIVE_STRIPE is exactly true", () =
   assertEquals(checkStripeKey("rk_live_abc", true), "rk_live_abc");
   assertEquals(checkStripeKey("sk_test_abc", false), "sk_test_abc");
   assertEquals(checkStripeKey("rk_test_abc", false), "rk_test_abc");
+  for (const k of [" sk_live_abc", "\tsk_live_abc", "xsk_test_abc", "pk_test_abc", "sk_abc", ""]) {
+    assertThrows(() => checkStripeKey(k, false), Error, "LIVE_STRIPE_NOT_ALLOWED", JSON.stringify(k));
+  }
 });
 
 Deno.test("only the exact string true allows live", () => {

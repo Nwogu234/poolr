@@ -69,6 +69,7 @@ select throws_ok($$ select public.staff_session_start((select v from tok where k
 
 -- Forgot password: a staff password change ends staff sessions and pauses sign-in.
 reset role;
+update auth.users set email_confirmed_at = now() where id = '00000000-0000-0000-0000-0000000000a1';  -- staff addresses are proven
 update auth.users set encrypted_password = 'new-hash' where id = '00000000-0000-0000-0000-0000000000a1';
 set local role authenticated;
 select pg_temp.as_('otp', 's-reauth');
