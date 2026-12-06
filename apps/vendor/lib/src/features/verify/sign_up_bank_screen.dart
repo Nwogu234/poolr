@@ -3,13 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:poolr_supabase/poolr_supabase.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
 import '../../common/portal_widgets.dart';
+import '../../common/reauth.dart';
+import '../../data/backend.dart';
 import '../../routes.dart';
 import '../../shell/portal_shell.dart';
+import 'bank_tokenizer.dart';
 import 'sign_up_sidebar.dart';
 import 'verify_data.dart';
+import 'verify_repository.dart';
 
 /// Outline of the "Later" step circle on board V0 (#C7D0E2, no token).
 const _laterRing = Color(0xFFC7D0E2);
@@ -25,10 +30,10 @@ class SignUpBankScreen extends ConsumerStatefulWidget {
 
 class _SignUpBankScreenState extends ConsumerState<SignUpBankScreen> {
   // SECURITY: bank details stay in these controllers only. They are never
-  // stored, logged, put in a provider or sent anywhere by our app. At wiring
-  // time they are turned into a Stripe.js bank token in the browser (the
-  // backend contract may add the account number for Poolr's own
-  // Confirmation of Payee check during vetting).
+  // stored, logged or put in a provider. On Continue they are turned into a
+  // Stripe.js bank token in the browser; only that token and the 8-digit
+  // account number (for Poolr's own Confirmation of Payee check) go to
+  // `vendor-bank-account`. The controllers are cleared after success.
   final _name = TextEditingController();
   final _sortCode = TextEditingController();
   final _account = TextEditingController();
@@ -40,6 +45,12 @@ class _SignUpBankScreenState extends ConsumerState<SignUpBankScreen> {
       c.addListener(_changed);
     }
   }
+
+  /// True while the details are being tokenized and saved.
+  bool _busy = false;
+
+  /// The inline refusal under the form, if any. Never contains the details.
+  String? _error;
 
   void _changed() => setState(() {});
 
@@ -53,6 +64,68 @@ class _SignUpBankScreenState extends ConsumerState<SignUpBankScreen> {
 
   bool get _valid =>
       _name.text.trim().isNotEmpty && _sortCode.text.replaceAll('-', '').length == 6 && _account.text.length == 8;
+
+  Future<void> _continue() async {
+    if (!_valid || _busy) return;
+    final vendor = ref.read(currentVendorProvider);
+    if (vendor == null) {
+      context.go(Routes.vetting);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final tokenizer = ref.read(bankTokenizerProvider);
+    final repo = VerifyRepository(ref.read(poolrApiProvider));
+    try {
+      // A fresh single-use token for each try (the retry after "Confirm it's
+      // you" included). The details are read from the controllers here and
+      // go nowhere else.
+      final saved = await withReauth(context, ref, () async {
+        final token = await tokenizer.tokenize(
+          accountHolderName: _name.text.trim(),
+          sortCode: _sortCode.text,
+          accountNumber: _account.text,
+        );
+        return repo.saveBankAccount(vendor.vendorId, bankToken: token, accountNumber: _account.text);
+      });
+      if (!mounted) return;
+      if (saved == null) {
+        // They closed "Confirm it's you": nothing changed.
+        setState(() => _busy = false);
+        return;
+      }
+      for (final c in [_name, _sortCode, _account]) {
+        c.clear();
+      }
+      setState(() => _busy = false);
+      context.go(Routes.vetting);
+    } on BankTokenException catch (e) {
+      _fail(e.message ?? 'Check the sort code and account number.');
+    } on PoolrRpcException catch (e) {
+      _fail(_refusal(e));
+    } on Exception {
+      _fail(_otherError);
+    }
+  }
+
+  void _fail(String message) {
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = message;
+    });
+  }
+
+  static const _otherError = "We couldn't save the bank account. Please try again.";
+
+  static String _refusal(PoolrRpcException e) => switch (e.code) {
+    'INVALID_INPUT' => e.hint ?? "The account number doesn't match the bank details.",
+    'RATE_LIMITED' => "You've changed your bank details too many times today. Try again tomorrow.",
+    'NOT_ALLOWED' => 'Only the owner can add the bank account.',
+    _ => _otherError,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -182,10 +255,17 @@ class _SignUpBankScreenState extends ConsumerState<SignUpBankScreen> {
             'We confirm this account with your bank (Confirmation of Payee) before your first payout.',
             style: PoolrType.caption.copyWith(height: 1.5),
           ),
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            Semantics(
+              liveRegion: true,
+              child: Text(_error!, style: PoolrType.caption.copyWith(color: PoolrColors.red, height: 1.5)),
+            ),
+          ],
           const SizedBox(height: 14),
           Align(
             alignment: Alignment.centerLeft,
-            child: _ContinueButton(onPressed: _valid ? () => context.go(Routes.vetting) : null),
+            child: _ContinueButton(onPressed: _valid && !_busy ? _continue : null),
           ),
         ],
       ),

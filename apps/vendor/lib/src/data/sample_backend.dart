@@ -8,6 +8,7 @@ import '../features/payouts/bank_check_fixtures.dart';
 import '../features/payouts/payouts_fixtures.dart';
 import '../features/pools/pools_fixtures.dart';
 import '../features/settings/settings_fixtures.dart';
+import '../features/verify/verify_fixtures.dart';
 import '../features/vetting/test_login_fixtures.dart';
 import '../features/vetting/vetting_fixtures.dart';
 
@@ -37,6 +38,7 @@ const sampleUser = PoolrSession(userId: 'u_tom_payflow', email: 'tom@payflow.co.
   registerInspectionFixtures(api);
   registerDisputesFixtures(api);
   registerSettingsFixtures(api);
+  registerVerifyFixtures(api);
   return (api: api, auth: FakeAuthRepository(signedIn: signedIn ? sampleUser : null));
 }
 
