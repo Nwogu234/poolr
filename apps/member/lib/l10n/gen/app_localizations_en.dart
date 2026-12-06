@@ -2857,4 +2857,109 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resourcesAdvertImage => 'Advert image';
+
+  @override
+  String get connectNameInvalid => 'Names can\'t contain web or email addresses.';
+
+  @override
+  String get connectVendorOnPoolr => 'This vendor is already on Poolr. Start a normal pool with them instead.';
+
+  @override
+  String get connectStartLimit => 'You can start 3 Connect pools a day. Try again tomorrow.';
+
+  @override
+  String get connectStartFailed => 'Couldn\'t start the Connect pool. Please try again.';
+
+  @override
+  String get inboxCardExpiringTitle => 'Your card expires soon';
+
+  @override
+  String get inboxCardExpiringDetail => 'Add a new card so your pools carry on';
+
+  @override
+  String get inboxChargeFailedTitle => 'Your payment didn\'t go through';
+
+  @override
+  String get inboxChargeFailedDetail => 'Update your card to keep your seat';
+
+  @override
+  String get inboxChargeNeedsActionTitle => 'Confirm your payment';
+
+  @override
+  String get inboxChargeNeedsActionDetail => 'Your bank needs you to confirm a pool payment';
+
+  @override
+  String get inboxSeatRemovedTitle => 'Your seat was removed';
+
+  @override
+  String get inboxSeatRemovedDetail => 'We couldn\'t take payment. Open it to see what to do';
+
+  @override
+  String get inboxChargeSucceededTitle => 'Payment taken';
+
+  @override
+  String get inboxChargeSucceededDetail => 'Your invoice is in Poolr';
+
+  @override
+  String get inboxPoolStartedTitle => 'Your pool has started';
+
+  @override
+  String get inboxPoolStartedDetail => 'Enough businesses joined. Your deal is now live';
+
+  @override
+  String get inboxMemberJoinedTitle => 'Someone joined your pool';
+
+  @override
+  String get inboxMemberJoinedDetail => 'See the new price in your pool';
+
+  @override
+  String get inboxSeatOfferedTitle => 'A seat is free';
+
+  @override
+  String get inboxSeatOfferedDetail => 'A seat opened in a pool you were waiting for';
+
+  @override
+  String get inboxPriceDroppedTitle => 'Your pool price dropped';
+
+  @override
+  String get inboxPriceRoseTitle => 'Your pool price changed';
+
+  @override
+  String get inboxPriceChangedDetail => 'From your next bill';
+
+  @override
+  String get inboxCommentTitle => 'New comment in your pool';
+
+  @override
+  String get inboxCommentDetail => 'Open the pool to read it';
+
+  @override
+  String get inboxReportTitle => 'A new inspection report is out';
+
+  @override
+  String get inboxReportDetail => 'See the grade and what inspectors found';
+
+  @override
+  String get inboxDisputeRepliedTitle => 'The vendor replied to your problem';
+
+  @override
+  String get inboxDisputeRepliedDetail => 'Open your case to see their answer';
+
+  @override
+  String get inboxDisputeEscalatedTitle => 'Poolr is looking at your case';
+
+  @override
+  String get inboxDisputeEscalatedDetail => 'A reviewer will decide. We\'ll tell you when';
+
+  @override
+  String get inboxDisputeDecidedTitle => 'Your case has been decided';
+
+  @override
+  String get inboxDisputeDecidedDetail => 'Open your case to see the decision';
+
+  @override
+  String get inboxDisputeSettledTitle => 'Your case is settled';
+
+  @override
+  String get inboxDisputeSettledDetail => 'Open your case to see the details';
 }

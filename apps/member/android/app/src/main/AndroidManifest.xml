@@ -4,7 +4,12 @@
     <application
         android:label="poolr_member"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
+        <!-- No backups: the session and install id live in the keystore and must
+             not be copied to another phone (cloud backup or device transfer). -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -26,6 +31,17 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Invite links https://<APP_HOST>/p/<slug> open the app (Android App
+                 Links). Verified against https://<APP_HOST>/.well-known/assetlinks.json
+                 (template in web/.well-known/). The host comes from the Gradle property
+                 APP_HOST (default poolr.co.uk); see docs/frontend/go-live.md. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="${appHost}" android:pathPrefix="/p/"/>
+            </intent-filter>
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="true"/>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

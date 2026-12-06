@@ -118,6 +118,10 @@ class _EmailCodeScreenState extends ConsumerState<EmailCodeScreen> {
       }
     } on AuthCodeException {
       setState(() => _error = context.l10n.codeWrong);
+    } on TeamException catch (e) {
+      // Web path: the business name was refused (web or email address in it).
+      if (e.code != TeamException.invalidInput) rethrow;
+      if (mounted) setState(() => _error = context.l10n.businessTeamNameInvalid);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

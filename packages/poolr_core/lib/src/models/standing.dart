@@ -21,6 +21,7 @@ class MemberStanding {
     required this.lostChargebacks,
     this.trustedMonths = 6,
     this.longStandingMonths = 12,
+    this.detailsKnown = true,
   });
 
   final String businessName;
@@ -43,6 +44,10 @@ class MemberStanding {
   /// Rules (Admin: Member standing): months to Trusted and Long-standing.
   final int trustedMonths;
   final int longStandingMonths;
+
+  /// False when only the level is known (the counts above are zeros, not
+  /// facts): the screen then hides the progress and the "based on" rows.
+  final bool detailsKnown;
 
   /// The level after this one, or null at Long-standing.
   Standing? get nextLevel => switch (level) {

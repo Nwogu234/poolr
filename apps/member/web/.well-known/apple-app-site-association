@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["PLACEHOLDER_TEAM_ID.co.poolr.poolrMember"],
+        "components": [
+          {
+            "/": "/p/*",
+            "comment": "Invite links. PLACEHOLDER: replace PLACEHOLDER_TEAM_ID with the Apple Team ID (docs/frontend/go-live.md)."
+          }
+        ]
+      }
+    ]
+  }
+}

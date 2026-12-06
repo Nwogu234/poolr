@@ -2,9 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:poolr_core/poolr_core.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../data/account/supabase_privacy_repository.dart';
 import '../../providers.dart';
 
-final privacyRepositoryProvider = Provider<PrivacyRepository>((ref) => MockPrivacyRepository());
+final privacyRepositoryProvider = Provider<PrivacyRepository>(
+  (ref) =>
+      ref.watch(useBackendProvider) ? SupabasePrivacyRepository(ref.watch(poolrApiProvider)) : MockPrivacyRepository(),
+);
 
 /// Everything the Privacy and security screen shows.
 typedef PrivacyView = ({AppUnlock unlock, List<SignedInDevice> devices, bool showInitials});

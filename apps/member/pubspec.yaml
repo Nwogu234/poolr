@@ -14,13 +14,18 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_riverpod: ^3.5.0
+  flutter_secure_storage: ^11.2.0
   flutter_stripe: ^15.0.0
+  flutter_web_plugins:
+    sdk: flutter
   go_router: ^18.1.5
   intl: ^0.20.2
   lucide_icons_flutter: ^4.0.5
   material_ui: ^1.12.0
   poolr_core:
     path: ../../packages/poolr_core
+  poolr_supabase:
+    path: ../../packages/poolr_supabase
   poolr_ui:
     path: ../../packages/poolr_ui
   speech_to_text: ^7.5.0

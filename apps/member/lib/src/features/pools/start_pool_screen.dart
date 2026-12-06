@@ -103,11 +103,21 @@ class _StartPoolScreenState extends ConsumerState<StartPoolScreen> {
 
   Future<void> _startConnect() async {
     final router = GoRouter.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     try {
       final id = await ref.read(connectRepositoryProvider).start(_lookup!.name);
       unawaited(router.push(Routes.connect(id)));
     } on ProRequiredException {
       unawaited(router.push(Routes.pro));
+    } on ConnectPoolException catch (e) {
+      final message = switch (e.code) {
+        ConnectPoolException.invalidName => l10n.connectNameInvalid,
+        ConnectPoolException.wrongState => l10n.connectVendorOnPoolr,
+        ConnectPoolException.rateLimited => l10n.connectStartLimit,
+        _ => l10n.connectStartFailed,
+      };
+      messenger.showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
