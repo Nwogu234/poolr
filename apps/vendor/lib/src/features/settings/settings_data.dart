@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/backend.dart';
+import 'settings_repository.dart';
+
 /// A country a product can be sold in, drawn as a small flag.
 enum SellCountry { gb, ie }
 
@@ -52,6 +55,7 @@ class SettingsTeamMember {
 class SettingsNotification {
   const SettingsNotification({required this.key, required this.label, required this.on, this.locked = false});
 
+  /// The notification kind (`notifications.kind`, `set_notification_pref`'s `p_kind`).
   final String key;
   final String label;
   final bool on;
@@ -65,6 +69,8 @@ class VendorSettings {
     required this.companyNumber,
     required this.address,
     required this.vatNumber,
+    required this.companiesHouseChecked,
+    required this.idVerified,
     required this.countryCode,
     required this.countryName,
     required this.currency,
@@ -74,76 +80,46 @@ class VendorSettings {
     required this.bankName,
     required this.bankLast4,
     required this.ownerEmail,
+    this.canInvite = true,
   });
 
   final String businessName;
   final String companyNumber;
-  final String address;
-  final String vatNumber;
+
+  /// Null when the vendor has not given one yet.
+  final String? address;
+  final String? vatNumber;
+  final bool companiesHouseChecked;
+  final bool idVerified;
   final String countryCode;
   final String countryName;
   final String currency;
   final List<SettingsProduct> products;
   final List<SettingsTeamMember> team;
   final List<SettingsNotification> notifications;
-  final String bankName;
+
+  /// Null for the support role (owner and finance only), or before a
+  /// bank account is added: the bank line is then hidden.
+  final String? bankName;
 
   /// Only the last four digits are ever held or shown.
-  final String bankLast4;
+  final String? bankLast4;
 
-  /// Where the "Confirm it's you" code goes.
+  /// Where the "Confirm it's you" code goes (the signed-in person).
   final String ownerEmail;
+
+  /// Only the owner can invite teammates.
+  final bool canInvite;
+
+  bool get hasBank => bankName != null && bankLast4 != null;
 }
 
-const sampleVendorSettings = VendorSettings(
-  businessName: 'Payflow Ltd',
-  companyNumber: '12345678',
-  address: '12 Wellington St, Leeds LS1 4DL',
-  vatNumber: 'GB 123 4567 89',
-  countryCode: 'GB',
-  countryName: 'United Kingdom',
-  currency: 'GBP',
-  products: [
-    SettingsProduct(
-      id: 'payflow-payroll',
-      name: 'Payflow Payroll',
-      kind: 'software',
-      countries: [SellCountry.gb, SellCountry.ie],
-      reach: ['UK', 'Ireland'],
-      prices: '£ and €',
-    ),
-    SettingsProduct(
-      id: 'payflow-pensions',
-      name: 'Payflow Pensions',
-      kind: 'software',
-      countries: [SellCountry.gb],
-      reach: ['UK only (UK pensions law)'],
-      prices: '£',
-    ),
-    SettingsProduct(
-      id: 'onsite-payroll-setup',
-      name: 'On-site payroll setup',
-      kind: 'local_service',
-      countries: [],
-      reach: ['Within 30 miles of Leeds LS1'],
-      prices: '£',
-    ),
-  ],
-  team: [
-    SettingsTeamMember(name: 'Tom Reid', role: 'owner', access: 'Everything'),
-    SettingsTeamMember(name: 'Priya Shah', role: 'support', access: 'Pools, disputes'),
-    SettingsTeamMember(name: 'Ben Cole', role: 'finance', access: 'Payouts, invoices'),
-  ],
-  notifications: [
-    SettingsNotification(key: 'pool_question', label: 'New question in a pool', on: true),
-    SettingsNotification(key: 'dispute_opened', label: 'Dispute opened', on: true, locked: true),
-    SettingsNotification(key: 'pool_start_number', label: 'Pool reaches its start number', on: true),
-    SettingsNotification(key: 'payout_sent', label: 'Payout sent', on: false),
-  ],
-  bankName: 'Barclays',
-  bankLast4: '4471',
-  ownerEmail: 'tom@payflow.co.uk',
-);
-
-/// The vendor's settings (sample data until the backend is wired).
-final vendorSettingsProvider = Provider<VendorSettings>((ref) => sampleVendorSettings);
+/// The vendor's settings, from `vendor_settings` and the signed-in
+/// person's `notification_prefs`.
+final vendorSettingsProvider = FutureProvider<VendorSettings>((ref) async {
+  final vendor = ref.watch(currentVendorProvider);
+  final userId = ref.watch(signedInUserIdProvider);
+  if (vendor == null || userId == null) throw StateError('No vendor selected');
+  final email = ref.read(sessionProvider)?.email ?? '';
+  return SettingsRepository(ref.watch(poolrApiProvider)).load(vendor, userId: userId, email: email);
+});
