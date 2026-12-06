@@ -1931,6 +1931,310 @@
   "reauthTitle": "Confirm it's you",
   "reauthSub1": "We've sent a code to ",
   "reauthSub2": " to confirm this change.",
+  "accountTitle": "Account",
+  "accountRoleOwner": "Owner",
+  "accountRoleCanJoin": "Can join pools",
+  "accountRoleInvoicesOnly": "Invoices only",
+  "accountRoleAtBusiness": "{role} · {business}",
+  "@accountRoleAtBusiness": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "business": {
+        "type": "String"
+      }
+    }
+  },
+  "accountBusinessVerified": "Business verified",
+  "accountTryPro": "Try Poolr Pro",
+  "accountTryProBody": "Start Connect pools, early access to deals",
+  "accountStandingMember": "Member",
+  "accountYourStanding": "Your standing",
+  "accountPaymentsOnTime": "{onTime} of {due} payments on time",
+  "@accountPaymentsOnTime": {
+    "placeholders": {
+      "onTime": {
+        "type": "int"
+      },
+      "due": {
+        "type": "int"
+      }
+    }
+  },
+  "accountGroupMoney": "Money",
+  "accountPaymentMethods": "Payment methods",
+  "accountCardDefault": "{brand} ·· {last4}, default",
+  "@accountCardDefault": {
+    "placeholders": {
+      "brand": {
+        "type": "String"
+      },
+      "last4": {
+        "type": "String"
+      }
+    }
+  },
+  "accountBilling": "Payments and VAT invoices",
+  "accountNextPayment": "Next: {amount} on {date}",
+  "@accountNextPayment": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "accountDisputes": "Problems and disputes",
+  "accountDisputesOpen": "{count} open, Poolr is reviewing",
+  "@accountDisputesOpen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accountGroupBusiness": "Business",
+  "accountBusinessDetails": "Business details",
+  "accountBusinessDetailsSub": "Name, address, VAT number",
+  "accountTeam": "Team and permissions",
+  "accountTeamSub": "{count, plural, =1{1 person} other{{count} people}} · who can join pools",
+  "@accountTeamSub": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accountGroupApp": "App",
+  "accountNotifications": "Notifications",
+  "accountNotificationsSub": "Push and email",
+  "accountSignInSecurity": "Sign-in and security",
+  "accountPasskeyHere": "Face ID passkey on this phone",
+  "accountPrivacy": "Privacy and your data",
+  "accountPrivacySub": "What other members see · download data",
+  "accountGroupHelp": "Help",
+  "accountHelpCentre": "Help centre",
+  "accountContact": "Contact Poolr",
+  "accountContactSub": "Chat, usually replies within an hour",
+  "accountSignOut": "Sign out",
+  "accountCloseBusiness": "Close my business account",
+  "businessTeamTitle": "Business and team",
+  "businessTeamDetails": "Business details",
+  "businessTeamName": "Name",
+  "businessTeamCompanyNo": "Company no.",
+  "businessTeamCompanyNoValue": "{number} · from Companies House",
+  "@businessTeamCompanyNoValue": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "businessTeamAddress": "Address",
+  "businessTeamSector": "Sector",
+  "businessTeamSectorValue": "{sector} · {count} staff",
+  "@businessTeamSectorValue": {
+    "placeholders": {
+      "sector": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "businessTeamCountry": "Country",
+  "businessTeamCountryValue": "{country} · {currency} · {vat}% VAT",
+  "@businessTeamCountryValue": {
+    "placeholders": {
+      "country": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      },
+      "vat": {
+        "type": "String"
+      }
+    }
+  },
+  "businessTeamShownAs": "Shown to members as",
+  "businessTeamAutoUpdate": "Name and address update from Companies House automatically.",
+  "businessTeamSomethingWrong": "Something wrong?",
+  "businessTeamTeam": "Team",
+  "businessTeamYou": "You",
+  "businessTeamRoleOwner": "Owner",
+  "businessTeamRoleCanJoin": "Can join pools",
+  "businessTeamRoleInvoices": "Invoices only",
+  "businessTeamInvite": "Invite someone",
+  "businessTeamRolesTitle": "What each role can do",
+  "businessTeamRoleOwnerBody": "everything, including cards and closing the account.",
+  "businessTeamRoleCanJoinBody": "join and start pools up to a monthly limit you set.",
+  "businessTeamRoleInvoicesBody": "see and download invoices. Handy for your accountant.",
+  "businessTeamMonthlyLimit": "Monthly limit for team pools",
+  "businessTeamNameLabel": "Business name",
+  "businessTeamNameInvalid": "Names can't contain web or email addresses.",
+  "businessTeamSave": "Save",
+  "businessTeamEmail": "Work email",
+  "businessTeamRole": "Role",
+  "businessTeamSendInvite": "Send invite",
+  "businessTeamInviteSent": "Invite sent to {email}.",
+  "@businessTeamInviteSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "businessTeamInvited": "Invite sent",
+  "businessTeamRemove": "Remove from team",
+  "businessTeamRemoved": "{name} removed from the team.",
+  "@businessTeamRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "businessTeamRoleChanged": "{name}'s role is now {role}.",
+  "@businessTeamRoleChanged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyTitle": "Privacy and security",
+  "privacySigningIn": "Signing in",
+  "privacyFaceId": "Open the app with Face ID",
+  "privacyFaceIdDevice": "This {device} · added {date}",
+  "@privacyFaceIdDevice": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyOn": "On",
+  "privacyOff": "Off",
+  "privacyAddPasskey": "Add a passkey on another device",
+  "privacyDevices": "Signed-in devices",
+  "privacyThisDevice": "This device",
+  "privacyLastActive": "Last active {date}",
+  "@privacyLastActive": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyWhatOthersSee": "What others see",
+  "privacyMembersWho": "Other pool members",
+  "privacyMembersSee": " see your business name and when you joined.",
+  "privacyVendorsWho": "Vendors",
+  "privacyVendorsSee": " see your business name, the pool, and what you need to get set up.",
+  "privacyNobodyWho": "Nobody",
+  "privacyNobodySee": " sees your card, your contact details, or your other pools.",
+  "privacyShowInitials": "Show initials instead of my business name in pools",
+  "privacyYourData": "Your data",
+  "privacyDownload": "Download my data",
+  "privacyDownloadSub": "Pools, payments, invoices and messages",
+  "privacyDownloadFailed": "We couldn't prepare your data. Try again.",
+  "privacyPolicy": "Privacy policy",
+  "standingTitle": "Your standing",
+  "standingLevelMember": "Member",
+  "standingLevelTrusted": "Trusted member",
+  "standingLevelLongStanding": "Long-standing member",
+  "standingBadgeNote": "Vendors and other members see this badge next to your business name.",
+  "standingToTrusted": "{months, plural, =1{1 more month of on-time payments to Trusted} other{{months} more months of on-time payments to Trusted}}",
+  "@standingToTrusted": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "standingToLongStanding": "{months, plural, =1{1 more month of on-time payments to Long-standing} other{{months} more months of on-time payments to Long-standing}}",
+  "@standingToLongStanding": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "standingBasedOn": "What it's based on",
+  "standingPaymentsOnTime": "Payments on time",
+  "standingPoolsCompleted": "Pools completed or still in",
+  "standingLeftWithReplacement": "Left a pool with a replacement",
+  "standingProblemsRaised": "Problems raised fairly",
+  "standingLostChargebacks": "Lost chargebacks",
+  "standingOf": "{n} of {total}",
+  "@standingOf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "standingNone": "None",
+  "standingProblemsAllUpheld": "{count}, upheld",
+  "@standingProblemsAllUpheld": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "standingProblemsSomeUpheld": "{count}, {upheld} upheld",
+  "@standingProblemsSomeUpheld": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "upheld": {
+        "type": "int"
+      }
+    }
+  },
+  "standingLevels": "The levels",
+  "standingLevelMemberRule": " · when you join",
+  "standingLevelTrustedRule": " · 6 months of on-time payments",
+  "standingLevelLongStandingRule": " · 12 months, no missed payments",
+  "standingDropsNote": "Standing only drops for missed payments or a lost chargeback. Leaving a pool the fair way never counts against you.",
+  "notificationSettingsTitle": "Notifications",
+  "notificationSettingsIntro": "We only tell you what matters. Money messages are always on, so you're never charged without warning.",
+  "notificationSettingsMoney": "Money · always on",
+  "notificationSettingsBeforeCharged": "Before you're charged",
+  "notificationSettingsBeforeChargedSub": "3 days before every payment",
+  "notificationSettingsPaymentTaken": "Payment taken or failed",
+  "notificationSettingsOn": "On",
+  "notificationSettingsYourPools": "Your pools",
+  "notificationSettingsPoolStarted": "Pool started",
+  "notificationSettingsPoolStartedSub": "When the pool you joined reaches 3",
+  "notificationSettingsSomeoneJoined": "Someone joined",
+  "notificationSettingsSomeoneJoinedSub": "And your price dropped",
+  "notificationSettingsGrade": "Vendor grade changed",
+  "notificationSettingsGradeSub": "After each inspection",
+  "notificationSettingsComments": "New comments in your pools",
+  "notificationSettingsFeed": "Resources feed",
+  "notificationSettingsFreebies": "Freebies and new vendors",
+  "notificationSettingsFreebiesSub": "Weekly round-up",
+  "notificationSettingsEvents": "Events near you",
+  "notificationSettingsSponsored": "Sponsored offers",
+  "notificationSettingsSponsoredSub": "Labelled, never more than one a week",
+  "notificationSettingsSaveFailed": "Couldn't save that change. Try again.",
   "paymentMethodsTitle": "Payment methods",
   "paymentMethodsCardLine": "{brand} ·· {last4}",
   "@paymentMethodsCardLine": {
