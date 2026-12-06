@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:poolr_vendor/src/features/pool_phone/pool_phone_data.dart';
+import 'package:poolr_vendor/src/features/pools/pools_repository.dart';
 import 'package:poolr_vendor/src/routes.dart';
 
 import 'helpers.dart';
@@ -43,18 +44,24 @@ void main() {
   });
 
   testWidgets('sending posts the reply in the thread with Pin, and Pin toggles', (tester) async {
-    await pumpVendorApp(tester, location: location, size: phone);
+    final app = await pumpVendorApp(tester, location: location, size: phone);
     await tester.tap(find.text('Send reply'));
     await tester.pumpAndSettle();
+    expect(app.api.calls.where((c) => c.$2 == 'vendor_post_comment').single.$3, {
+      'p_pool_id': 'pool-7',
+      'p_body': draftReply,
+      'p_parent_id': 'c-7-1',
+    });
     expect(find.text(draftReply), findsOneWidget); // now in the thread
     expect(find.textContaining('just now', findRichText: true), findsOneWidget);
     expect(find.text('Pin'), findsOneWidget); // only on the vendor's own reply
     await expectScreen(tester, 'pool_phone_sent');
 
     await tester.tap(find.text('Pin'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('Unpin'), findsOneWidget);
     expect(find.textContaining('Pinned', findRichText: true), findsOneWidget);
+    expect(app.api.calls.where((c) => c.$2 == 'pin_comment').single.$3, {'p_comment_id': 'c-7-v1', 'p_pinned': true});
   });
 
   testWidgets('card or bank details are not sent', (tester) async {
@@ -94,5 +101,110 @@ void main() {
     await tester.tap(find.text('Send reply'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a failed load shows the plain error card', (tester) async {
+    await pumpVendorApp(
+      tester,
+      location: location,
+      size: phone,
+      setUp: (api, _) => api.failRpc('pool_comments', 'NOT_FOUND'),
+    );
+    expect(find.text("We couldn't load this page"), findsOneWidget);
+  });
+
+  testWidgets('the server refusing card or bank details shows the safety sentence', (tester) async {
+    await pumpVendorApp(
+      tester,
+      location: location,
+      size: phone,
+      setUp: (api, _) => api.failRpc(
+        'vendor_post_comment',
+        'COMMENT_HAS_PAYMENT_DETAILS',
+        hint: "Please don't share card or bank details in comments.",
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'Our bank is on the invoice, account ending in four.');
+    await tester.pump();
+    await tester.tap(find.text('Send reply'));
+    await tester.pumpAndSettle();
+    expect(find.text(_blockedMessage), findsOneWidget);
+    expect(find.text('Pin'), findsNothing);
+  });
+
+  testWidgets('another refusal shows the hint, or a plain sentence', (tester) async {
+    await pumpVendorApp(
+      tester,
+      location: location,
+      size: phone,
+      setUp: (api, _) => api.failRpc('vendor_post_comment', 'NOT_ALLOWED'),
+    );
+    await tester.tap(find.text('Send reply'));
+    await tester.pumpAndSettle();
+    expect(find.text('Only the owner and support team can reply in pools.'), findsOneWidget);
+    expect(find.text(draftReply), findsOneWidget); // still in the box
+    await expectScreen(tester, 'pool_phone_wire_reply_refused');
+  });
+
+  test('vendor_pools and pool_comments map into the phone thread', () {
+    final pools = VendorPoolsPayload.fromJson({
+      'products': [
+        {'product_id': 'p', 'name': 'Payflow Payroll', 'businesses': 4},
+      ],
+      'pools': [
+        {
+          'pool_id': 'x',
+          'product_id': 'p',
+          'number': 7,
+          'label': 'Pool 7 · Leeds',
+          'status': 'live',
+          'seats_now': 4,
+          'max_seats': 5,
+          'price_now_minor': 3400,
+          'currency': 'GBP',
+        },
+      ],
+    });
+    final comments = PoolCommentsPayload.fromJson({
+      'vendor_reply_hours': null,
+      'comments': [
+        {
+          'id': 'n',
+          'body': 'Poolr notice',
+          'created_at': '2026-12-05T18:00:00Z',
+          'pinned': true,
+          'is_poolr': true,
+          'author_first_name': 'Poolr',
+        },
+        {
+          'id': 'v',
+          'body': 'Our reply',
+          'created_at': '2026-12-05T17:00:00Z',
+          'is_vendor': true,
+          'author_business_name': 'Payflow',
+        },
+        {
+          'id': 'q',
+          'body': 'A question',
+          'created_at': '2026-12-05T10:00:00Z',
+          'is_question': true,
+          'author_first_name': 'Jade',
+          'author_business_name': 'Glow Studio',
+        },
+      ],
+    });
+    final pool = pools.pool('x')!;
+    final thread = poolThreadFrom(pool, pools.product('p'), comments);
+    expect((thread.number, thread.name, thread.productName), (7, 'Leeds', 'Payflow Payroll'));
+    expect((thread.seatsNow, thread.seatsTarget, thread.priceMinor), (4, 5, 3400));
+    expect(thread.openQuestionId, 'q');
+    expect(
+      [for (final c in thread.comments) (c.id, c.author, c.authorName, c.canPin)],
+      [
+        ('q', CommentAuthor.member, 'Glow Studio', false),
+        ('v', CommentAuthor.vendor, 'Payflow', true),
+        ('n', CommentAuthor.poolr, 'Poolr', false),
+      ],
+    );
   });
 }
