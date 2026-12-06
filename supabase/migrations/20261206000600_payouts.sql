@@ -27,6 +27,8 @@ returns jsonb language plpgsql stable security definer set search_path = '' as $
 -- Invite page for whoever holds the link. Decision C1: signed out, members
 -- appear as initials plus a count; signed in, as business names. The
 -- inviter's business is shown as on board 1. No ids or money details.
+-- CLEMENCE (2026-12-06): the inviter's first name is shown signed out too,
+-- on this invite page only ("Aisha from Bright Dental Ltd has invited you").
 declare v_pool public.pools; pr public.products; v public.vendors; v_seats int; v_signed_in boolean := auth.uid() is not null;
 begin
   select * into v_pool from public.pools where share_slug = p_share_slug and status in ('forming', 'live');
@@ -48,6 +50,7 @@ begin
               from public.product_tiers where product_id = pr.id),
     'inviter', (select jsonb_build_object(
                   'full_name', case when v_signed_in then pf.full_name end,
+                  'first_name', nullif(split_part(btrim(coalesce(pf.full_name, '')), ' ', 1), ''),
                   'initials', private.initials(pf.full_name), 'business_name', b.name, 'town', b.town)
                 from public.pool_seats s join public.businesses b on b.id = s.business_id
                 left join public.profiles pf on pf.id = s.joined_by
