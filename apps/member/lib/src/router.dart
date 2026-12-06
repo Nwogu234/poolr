@@ -18,9 +18,13 @@ import 'features/onboarding/email_entry_screen.dart';
 import 'features/onboarding/interests_screen.dart';
 import 'features/onboarding/welcome_screen.dart';
 import 'features/pools/comments_screen.dart';
+import 'features/pools/connect_pool_screen.dart';
 import 'features/pools/joined_screen.dart';
+import 'features/pools/leave_pool_screen.dart';
 import 'features/pools/my_pools_screen.dart';
 import 'features/pools/pool_screen.dart';
+import 'features/pools/pro_screen.dart';
+import 'features/pools/start_pool_screen.dart';
 import 'l10n.dart';
 import 'providers.dart';
 import 'routes.dart';
@@ -96,8 +100,18 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'comments',
             builder: (_, s) => CommentsScreen(poolId: s.pathParameters['id']!),
           ),
+          GoRoute(
+            path: 'leave',
+            builder: (_, s) => LeavePoolScreen(poolId: s.pathParameters['id']!),
+          ),
         ],
       ),
+      GoRoute(path: Routes.start, builder: (_, _) => const StartPoolScreen()),
+      GoRoute(
+        path: '/connect/:id',
+        builder: (_, s) => ConnectPoolScreen(id: s.pathParameters['id']!),
+      ),
+      GoRoute(path: Routes.pro, builder: (_, _) => const ProScreen()),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => HomeShell(shell: shell),
         branches: [
