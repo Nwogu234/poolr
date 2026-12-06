@@ -113,7 +113,7 @@ class QueueScreen extends ConsumerWidget {
                             ? const TextStyle(color: PoolrColors.red, fontWeight: FontWeight.w700)
                             : null,
                       ),
-                      AdminLink('Open', semanticLabel: 'Open ${i.title}', onPressed: () => context.go(i.kind.route)),
+                      AdminLink('Open', semanticLabel: 'Open ${i.title}', onPressed: () => context.go(i.openLocation)),
                     ],
                 ],
               ),

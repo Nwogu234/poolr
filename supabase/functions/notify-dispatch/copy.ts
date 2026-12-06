@@ -56,6 +56,47 @@ const KINDS: Record<string, Copy> = {
   "dispute.decided": { title: "Your case has been decided", body: "Open Poolr to see the decision." },
   "dispute.settled": { title: "Your case is settled", body: "Open Poolr to see the details." },
   "dispute.withdrawn": { title: "A case was withdrawn", body: "The member withdrew their report." },
+  "pool.question": {
+    title: "A member asked a question",
+    body: "Answer it on the pool page in your Poolr vendor portal.",
+  },
+  "payout.sent": {
+    title: "Payout sent",
+    body:
+      "Your payout has been sent to your Poolr balance. It goes to your bank once your bank account is checked.",
+  },
+  "payout.paid": {
+    title: "Payout in your bank",
+    body: "Your payout has been paid to your bank. See the details in Poolr.",
+  },
+  "payout.bank_failed": {
+    title: "Your bank payout didn't go through",
+    body: "Please check your bank details in Poolr. The money is safe in your Poolr balance.",
+  },
+  "vendor.bank_check_viewed": {
+    title: "Poolr is checking your bank details",
+    body: "A Poolr staff member viewed your account number once to run the bank name check.",
+  },
+  "vendor.bank_check_done": {
+    title: "Your bank check is done",
+    body: "Open Poolr to see the result.",
+  },
+  "staff.bank_check_recorded": {
+    title: "A bank check was recorded",
+    body: "A vendor bank check result was recorded. Review it in the admin portal.",
+  },
+  "staff.payout_schedule_reset": {
+    title: "A vendor payout schedule was changed",
+    body: "It has been set back to manual. Check the vendor in the admin portal.",
+  },
+  "staff.unexpected_payout": {
+    title: "A payout Poolr didn't send",
+    body: "A vendor payout was made outside Poolr and has been stopped if possible. Check it in Stripe now.",
+  },
+  "staff.bank_payout_failed": {
+    title: "A vendor bank payout failed",
+    body: "Check the vendor's bank payout in the admin portal.",
+  },
   "payout.scheduled": {
     title: "Payout on its way",
     body: "Your next payout is scheduled. See the details in Poolr.",

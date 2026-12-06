@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../backend_mode.dart';
 import '../data/admin_api.dart';
 import 'staff_session.dart';
 
@@ -27,7 +28,7 @@ abstract interface class AdminAuthRepository {
   Future<void> signOut();
 }
 
-/// Local stand-in until the shared Supabase client lands: any password of
+/// Sample-data sign-in (debug, tests, or a POOLR_SAMPLE_DATA build): any password of
 /// 8+ characters and any 6-digit code work; sam@poolr.co.uk is an
 /// Inspector, ada@example.com an Admin, anyone else is not staff.
 class FakeAdminAuthRepository implements AdminAuthRepository {
@@ -93,7 +94,12 @@ class FakeAdminAuthRepository implements AdminAuthRepository {
   Future<void> signOut() async => _set(null);
 }
 
-final adminAuthRepositoryProvider = Provider<AdminAuthRepository>((ref) => FakeAdminAuthRepository());
+/// `main` overrides this with `SupabaseAdminAuthRepository` in a Supabase
+/// build. The fake sign-in refuses to exist in such a build.
+final adminAuthRepositoryProvider = Provider<AdminAuthRepository>((ref) {
+  if (ref.watch(backendModeProvider) == BackendMode.supabase) throw SampleDataInRealBuild('FakeAdminAuthRepository');
+  return FakeAdminAuthRepository();
+});
 
 final staffSessionProvider = StreamProvider<StaffSession?>((ref) async* {
   final repo = ref.watch(adminAuthRepositoryProvider);

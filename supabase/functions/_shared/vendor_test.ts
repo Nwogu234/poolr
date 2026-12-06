@@ -17,6 +17,7 @@ Deno.test("Connect accounts: Poolr pays fees and carries losses, Stripe collects
   assertEquals(p.capabilities, { transfers: { requested: true } });
   assertEquals(p.business_profile, undefined);
   assertEquals(p.metadata, { vendor_id: "v1" });
+  assertEquals(p.settings.payouts.schedule.interval, "manual");
 });
 
 Deno.test("pickDefaultBank ignores non-default and non-bank accounts", async () => {

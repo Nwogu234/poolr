@@ -35,6 +35,9 @@ enum QueueKind {
   final String label;
   final String route;
 
+  /// The page opens one case by `?id=` (the item's `entity_id`).
+  bool get opensOne => this == dispute || this == vetting || this == inspection;
+
   static QueueKind fromType(String? type) =>
       values.firstWhere((k) => k != other && k.type == type, orElse: () => other);
 }
@@ -99,6 +102,11 @@ class QueueItem {
   final int? moneyMinor;
   final String? entity;
   final String? entityId;
+
+  /// Where Open goes: the page for this kind of work, opened on this item
+  /// when that page can show one case.
+  String get openLocation =>
+      entityId != null && kind.opensOne ? '${kind.route}?id=${Uri.encodeQueryComponent(entityId!)}' : kind.route;
 
   bool overdueAt(DateTime now) => due != null && due!.isBefore(now);
 

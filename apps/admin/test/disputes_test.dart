@@ -2,21 +2,31 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:poolr_admin/src/auth/staff_session.dart';
 import 'package:poolr_admin/src/data/admin_api.dart';
 import 'package:poolr_admin/src/data/fake_admin_api.dart';
 import 'package:poolr_admin/src/features/disputes/dispute_data.dart';
 import 'package:poolr_admin/src/features/disputes/disputes_fixtures.dart';
-import 'package:poolr_admin/src/providers.dart';
 import 'package:poolr_admin/src/routes.dart';
 
 import 'helpers.dart';
 
-/// Pumps A4 on a fake API with [extra] handlers; returns the fake to check
-/// its calls.
+/// Sam with the finance role: finance and admin see the second-approver
+/// card (`approval_queue`).
+final samFinance = StaffSession(
+  userId: sam.userId,
+  email: sam.email,
+  name: sam.name,
+  role: StaffRole.finance,
+  signedInAt: sam.signedInAt,
+);
+
+/// Pumps A4 on a fake API with [extra] handlers, as [staff] (Sam in
+/// finance by default); returns the fake to check its calls.
 Future<(TestAdmin, FakeAdminApi)> pumpDisputes(
   WidgetTester tester, {
   Map<String, FakeHandler> extra = const {},
-  StaffUser? staff,
+  StaffSession? staff,
   Size size = const Size(1440, 1180),
 }) async {
   final api = FakeAdminApi(extra: extra);
@@ -24,10 +34,18 @@ Future<(TestAdmin, FakeAdminApi)> pumpDisputes(
     tester,
     location: Routes.disputes,
     size: size,
-    overrides: [adminApiProvider.overrideWithValue(api), if (staff != null) staffUserProvider.overrideWithValue(staff)],
+    staff: staff ?? samFinance,
+    overrides: [adminApiProvider.overrideWithValue(api)],
   );
   return (app, api);
 }
+
+/// The sample queue with [patch] applied to the row [id].
+FakeHandler queueWith(String id, Map<String, Object?> patch) =>
+    (_) => [
+      for (final r in sampleApprovalRows)
+        if (r['request_id'] == id) {...r, ...patch} else r,
+    ];
 
 List<Map<String, Object?>> callsTo(FakeAdminApi api, String fn) => [
   for (final (f, p) in api.calls)
@@ -115,15 +133,25 @@ void main() {
       );
       expect(p.penaltyFeeBps, isNull);
 
-      final rows = await repo.pendingApprovals();
+      final api = FakeAdminApi();
+      final rows = await DisputeRepository(api).pendingApprovals();
+      expect(api.calls.single, ('approval_queue', const <String, Object?>{}));
       expect(rows.map((r) => r.id), ['apr_harlow', 'apr_ledgerly']);
       expect(rows[0].kind, ApprovalKind.refund);
       expect(rows[1].kind, ApprovalKind.release);
       expect(rows[0].amountMinor, 62000);
-      expect(rows[0].requestedById, 'staff_ada');
+      expect(rows[0].payee, 'Harlow Physio');
+      expect(rows[0].vendorName, 'Nimbus HR');
+      expect(rows[0].context, 'Nimbus HR dispute');
+      expect(rows[0].caseNumber, 'PR-1038');
+      expect(rows[0].requestedBy, 'Ada Admin');
       expect(rows[0].status, ApprovalStatus.waiting);
-      expect(rows[0].canBeApprovedBy('staff_nimbus_ops'), isFalse);
-      expect(rows[1].canBeApprovedBy('staff_sam'), isFalse);
+      expect(rows[0].canDecide, isTrue);
+      expect(rows[1].context, 'payout');
+      expect(rows[1].isMine, isTrue);
+      expect(rows[1].canDecide, isFalse);
+      expect(ApprovalRequest.fromJson({...sampleApprovalRows[0], 'on_vendor_team': true}).canDecide, isFalse);
+      expect(ApprovalRequest.fromJson({...sampleApprovalRows[0], 'kind': 'something_new'}).canDecide, isFalse);
     });
 
     test('a decision that clears less than the asked refund waits for a second approver', () {
@@ -309,18 +337,18 @@ void main() {
         'decide_dispute': (p) {
           approvals.add({
             ...sampleApprovalRows.first,
-            'id': 'apr_kettle',
+            'request_id': 'apr_kettle',
             'amount_minor': p['p_refund_minor'],
-            'requested_by': 'staff_sam',
+            'is_mine': true,
+            'requested_by': 'Sam Okafor',
             'created_at': '2026-12-06T10:00:00Z',
-            'fixture_payee': 'Kettle & Co',
-            'fixture_context': 'Clearbooks dispute',
-            'fixture_requested_by_name': 'Sam Okafor',
-            'fixture_vendor_team_staff_ids': <String>[],
+            'vendor_name': 'Clearbooks',
+            'payee': 'Kettle & Co',
+            'context': {'charge_id': 'chg_kettle_dec', 'source': 'dispute', 'case_number': 'PR-1042'},
           });
           return sampleDecide(p);
         },
-        'table:approval_requests': (_) => approvals,
+        'approval_queue': (_) => approvals,
       },
     );
     expect(find.text('Approve and send'), findsNothing);
@@ -334,8 +362,25 @@ void main() {
     expect(find.text('Someone else must approve this.'), findsNWidgets(2));
   });
 
+  testWidgets('an inspector never asks for approval_queue and sees no second-approver card', (tester) async {
+    final (_, api) = await pumpDisputes(tester, staff: sam);
+    expect(find.text('Kettle & Co vs Clearbooks'), findsOneWidget);
+    expect(callsTo(api, 'approval_queue'), isEmpty);
+    expect(find.text('Waiting for a second approver'), findsNothing);
+    expect(find.text('Approve'), findsNothing);
+  });
+
+  testWidgets('finance and admin read approval_queue with no params', (tester) async {
+    for (final staff in [samFinance, samAdmin]) {
+      final (_, api) = await pumpDisputes(tester, staff: staff);
+      expect(callsTo(api, 'approval_queue'), [const <String, Object?>{}], reason: staff.role!.label);
+      expect(find.text('Waiting for a second approver'), findsOneWidget);
+      expect(find.text('Refund £620 to Harlow Physio · Nimbus HR dispute · asked by Ada Admin'), findsOneWidget);
+    }
+  });
+
   testWidgets('the requester never sees Approve on their own request', (tester) async {
-    await pumpAdminApp(tester, location: Routes.disputes);
+    await pumpDisputes(tester);
     expect(find.text('Release £1,240 to Ledgerly · payout · asked by Sam Okafor (you)'), findsOneWidget);
     expect(find.text('Someone else must approve this.'), findsOneWidget);
     expect(find.text('Approve'), findsOneWidget); // only on Ada's request
@@ -345,11 +390,29 @@ void main() {
   testWidgets("the vendor's own team never sees Approve", (tester) async {
     await pumpDisputes(
       tester,
-      staff: const StaffUser(id: 'staff_nimbus_ops', name: 'Ola Ade', role: 'Admin', email: 'ola@poolr.co.uk'),
+      extra: {
+        'approval_queue': (_) => [
+          {...sampleApprovalRows[0], 'on_vendor_team': true},
+          {...sampleApprovalRows[1], 'is_mine': false, 'requested_by': 'Ada Admin'},
+        ],
+      },
     );
-    expect(find.text('Approve'), findsOneWidget); // only on Sam's Ledgerly release
+    expect(find.text('Approve'), findsOneWidget); // only on the Ledgerly release
     expect(find.bySemanticsLabel(RegExp('^Approve: Refund')), findsNothing);
-    expect(find.text('Someone else must approve this.'), findsOneWidget);
+    expect(find.text("You're on this vendor's team, so someone else must approve this."), findsOneWidget);
+    expect(find.text('Someone else must approve this.'), findsNothing);
+  });
+
+  testWidgets('a kind this portal does not know shows no buttons', (tester) async {
+    await pumpDisputes(
+      tester,
+      extra: {
+        'approval_queue': queueWith('apr_harlow', {'kind': 'something_new'}),
+      },
+    );
+    expect(find.text('Needs review in a newer version of the portal'), findsOneWidget);
+    expect(find.text('Approve'), findsNothing);
+    expect(find.text('Reject'), findsNothing);
   });
 
   testWidgets('Approve calls decide_approval; REAUTH_REQUIRED asks "Confirm it\'s you", then retries', (tester) async {
@@ -368,7 +431,7 @@ void main() {
     expect(find.text('Approved'), findsOneWidget);
     expect(find.text('Approve'), findsNothing);
     // Re-read after the write.
-    expect(callsTo(api, 'table:approval_requests'), hasLength(2));
+    expect(callsTo(api, 'approval_queue'), hasLength(2));
   });
 
   testWidgets('backing out of "Confirm it\'s you" leaves the request waiting', (tester) async {
@@ -406,6 +469,21 @@ void main() {
     expect(find.text('Rejected'), findsOneWidget);
   });
 
+  testWidgets('Reject also asks "Confirm it\'s you" on REAUTH_REQUIRED, then retries', (tester) async {
+    final (_, api) = await pumpDisputes(
+      tester,
+      extra: {'decide_approval': failOnce('REAUTH_REQUIRED', disputesFixtures['decide_approval']!)},
+    );
+    await tester.tap(find.text('Reject'));
+    await tester.pumpAndSettle();
+    await confirmCode(tester);
+    expect(callsTo(api, 'decide_approval'), [
+      {'p_request_id': 'apr_harlow', 'p_approve': false},
+      {'p_request_id': 'apr_harlow', 'p_approve': false},
+    ]);
+    expect(find.text('Rejected'), findsOneWidget);
+  });
+
   testWidgets('narrow window stacks the columns', (tester) async {
     await pumpAdminApp(tester, location: Routes.disputes, size: const Size(700, 1600));
     expect(find.text('Decision'), findsOneWidget);
@@ -414,7 +492,7 @@ void main() {
 
   testWidgets('A4 meets tap target guidelines', (tester) async {
     final handle = tester.ensureSemantics();
-    await pumpAdminApp(tester, location: Routes.disputes);
+    await pumpDisputes(tester);
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     handle.dispose();

@@ -10,7 +10,8 @@ const _categoryId = 'cat_phones';
 
 /// Contract-shaped sample answers for this page's RPCs (board sample data).
 final vettingFixtures = <String, FakeHandler>{
-  // Table read: `vendors` (data-model), filtered by id.
+  // Table read: `vendors` (data-model), for the vendor that has waited
+  // longest in vetting.
   'table:vendors': (p) => [
     {
       'id': vettingSampleVendorId,
@@ -26,18 +27,33 @@ final vettingFixtures = <String, FakeHandler>{
       'approved_at': null,
     },
   ],
-  // Table read: `vetting_applications` (data-model), filtered by vendor_id.
-  'table:vetting_applications': (p) => [
-    {
+  'vetting_review': (p) => {
+    'vendor': {
       'vendor_id': vettingSampleVendorId,
-      'stage': 'product_review',
-      'answers': <String, Object?>{},
-      'documents': <String>[],
-      'submitted_at': '2026-12-02T09:14:00Z',
-      'decided_at': null,
-      'decision_note': null,
+      'business_name': 'Clearcall Ltd',
+      'trading_name': 'Clearcall',
+      'company_number': '13998201',
+      'country_code': 'GB',
+      'website': 'https://clearcall.example',
+      'status': 'vetting',
+      'category': 'Business phones',
     },
-  ],
+    'stage': 'product_review',
+    'submitted_at': '2026-12-02T09:14:00Z',
+    'updated_at': '2026-12-03T11:02:00Z',
+    'decided_at': null,
+    'answers': <String, Object?>{},
+    'documents': <String>[],
+    // Shaped like the `vetting-precheck` result `{findings[], risk, summary}`.
+    // The finding fields and `suggested_decision` / `suggested_note` are not
+    // in the contract yet.
+    'ai_precheck': _aiPrecheck,
+    'staff_notes': null,
+    'requests': <Object?>[],
+    'waiting_on_vendor': false,
+    'test_login_saved': true,
+    'bank': {'name_matches': true, 'id_verified': true},
+  },
   'vetting_company_check': (p) => {
     'checked': true,
     'checked_at': '2026-12-02T09:15:00Z',
@@ -52,59 +68,78 @@ final vettingFixtures = <String, FakeHandler>{
       {'name': 'ADEYEMI, Tolu', 'role': 'director'},
     ],
   },
-  // FIXTURE ONLY (contract gap): `private.vetting_reviews.ai_precheck` is
-  // "staff via admin RPCs only" and no admin RPC returns it yet. Shaped like
-  // the `vetting-precheck` result `{findings[], risk, summary}`; the
-  // finding fields and `suggested_decision` / `suggested_note` are not in
-  // the contract.
-  'fixture:vetting_ai_precheck': (p) => {
-    'risk': 'low',
-    'summary':
-        'Small UK business phone provider, 3 years trading, 1,400 business customers. Pricing is clear. '
-        'Outside reviews praise call quality; the most common complaint is slow number transfers (11 of 212). '
-        'Support hours are missing from the listing. Suggest: ask for support hours, then approve.',
-    'findings': [
-      {
-        'check': 'Director matches ID',
-        'result': 'pass',
-        'evidence': [
-          {'label': 'Stripe ID and selfie'},
-        ],
-      },
-      {
-        'check': 'One identity, one bank',
-        'result': 'pass',
-        'evidence': [
-          {'label': 'No other vendor shares these'},
-        ],
-      },
-      {
-        'check': 'Price is all-in, no extras',
-        'result': 'pass',
-        'evidence': [
-          {'label': 'Listing check'},
-        ],
-      },
-      {
-        'check': 'Product works as described',
-        'result': 'you_check',
-        'evidence': [
-          {'label': 'Test login', 'path': '$vettingSampleVendorId/test-login.pdf'},
-          {'label': "Claude's notes"},
-        ],
-      },
-      {
-        'check': 'Reviews outside Poolr',
-        'result': 'you_check',
-        'evidence': [
-          {'label': '4.6 on 212 reviews, 2 themes'},
-        ],
-      },
-      {'check': 'Support hours stated', 'result': 'missing', 'note': 'Not in the listing'},
-    ],
-    'suggested_decision': 'ask',
-    'suggested_note': "Please add your support hours to the listing. Then we'll list you.",
-  },
   'vetting_decide': (p) => {'status': p['p_approve'] == true ? 'approved' : 'declined'},
-  'vetting_advance': (p) => {'stage': p['p_to_stage']},
+  'request_vetting_info': (p) => {'request_id': 'sample-request-1'},
+  // Invented sample value; the real one lives in Supabase Vault.
+  'reveal_vendor_test_login': (p) => {'value': 'reviewer@clearcall.example / Example-Pass-1'},
+  'vendor_bank_check_status': (p) => {
+    'status': 'needed',
+    'checked_at': null,
+    'number_on_file': true,
+    'bank_name': 'Example Bank',
+    'last4': '5678',
+    'holder_name': 'Clearcall Ltd',
+    'payouts_paused_until': null,
+  },
+  // Invented sample numbers.
+  'reveal_vendor_bank_for_check': (p) => {
+    'check_id': 'sample-bank-check-1',
+    'sort_code': '112233',
+    'account_number': '12345678',
+    'payee_name': 'Clearcall Ltd',
+    'company_number': '13998201',
+    'bank_name': 'Example Bank',
+    'last4': '5678',
+  },
+  'record_vendor_bank_check': (p) => {'ok': true, 'result': p['p_result'], 'payouts_allowed': p['p_result'] == 'match'},
+};
+
+/// Claude's pre-check for Clearcall, as `vetting_review().ai_precheck`.
+const _aiPrecheck = <String, Object?>{
+  'risk': 'low',
+  'summary':
+      'Small UK business phone provider, 3 years trading, 1,400 business customers. Pricing is clear. '
+      'Outside reviews praise call quality; the most common complaint is slow number transfers (11 of 212). '
+      'Support hours are missing from the listing. Suggest: ask for support hours, then approve.',
+  'findings': [
+    {
+      'check': 'Director matches ID',
+      'result': 'pass',
+      'evidence': [
+        {'label': 'Stripe ID and selfie'},
+      ],
+    },
+    {
+      'check': 'One identity, one bank',
+      'result': 'pass',
+      'evidence': [
+        {'label': 'No other vendor shares these'},
+      ],
+    },
+    {
+      'check': 'Price is all-in, no extras',
+      'result': 'pass',
+      'evidence': [
+        {'label': 'Listing check'},
+      ],
+    },
+    {
+      'check': 'Product works as described',
+      'result': 'you_check',
+      'evidence': [
+        {'label': 'Test login', 'kind': 'test_login'},
+        {'label': "Claude's notes"},
+      ],
+    },
+    {
+      'check': 'Reviews outside Poolr',
+      'result': 'you_check',
+      'evidence': [
+        {'label': '4.6 on 212 reviews, 2 themes'},
+      ],
+    },
+    {'check': 'Support hours stated', 'result': 'missing', 'note': 'Not in the listing'},
+  ],
+  'suggested_decision': 'ask',
+  'suggested_note': "Please add your support hours to the listing. Then we'll list you.",
 };

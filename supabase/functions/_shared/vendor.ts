@@ -31,6 +31,9 @@ export function connectAccountParams(v: VendorRow) {
     company: { name: v.business_name, registration_number: v.company_number },
     business_profile: v.website ? { url: v.website } : undefined,
     capabilities: { transfers: { requested: true } },
+    // Manual payouts: money reaches the bank only when payout-runner sends it,
+    // after the bank check (Confirmation of Payee) matched (Gilfoyle).
+    settings: { payouts: { schedule: { interval: "manual" as const } } },
     controller: {
       fees: { payer: "application" as const },
       losses: { payments: "application" as const },
@@ -42,6 +45,8 @@ export function connectAccountParams(v: VendorRow) {
 }
 
 export type DefaultBank = {
+  id: string | null;
+  routing_number: string | null;
   fingerprint: string | null;
   bank_name: string | null;
   last4: string;
@@ -56,6 +61,7 @@ type BankLike = {
   bank_name?: string | null;
   last4: string;
   account_holder_name?: string | null;
+  routing_number?: string | null;
 };
 
 /** The default payout bank among a Connect account's external accounts, or null. */
@@ -63,6 +69,8 @@ export function pickDefaultBank(items: BankLike[]): DefaultBank | null {
   const bank = items.find((x) => x.object === "bank_account" && x.default_for_currency) ?? null;
   if (!bank) return null;
   return {
+    id: bank.id ?? null,
+    routing_number: bank.routing_number ?? null,
     // Stripe's fingerprint can be null; then the external account id stands in,
     // so a change is always recorded (re-adding the same bank counts too: safe side).
     fingerprint: bank.fingerprint ?? (bank.id ? `id:${bank.id}` : null),

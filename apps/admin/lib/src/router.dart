@@ -91,3 +91,14 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+/// The `?id=` of the page on screen (a dispute, vendor or inspection opened
+/// from the risk queue), or null. Only plain ids pass.
+final routeIdProvider = Provider<String?>((ref) {
+  final router = ref.watch(routerProvider);
+  void changed() => ref.invalidateSelf();
+  router.routerDelegate.addListener(changed);
+  ref.onDispose(() => router.routerDelegate.removeListener(changed));
+  final id = router.routerDelegate.currentConfiguration.uri.queryParameters['id'];
+  return id != null && RegExp(r'^[A-Za-z0-9_-]{1,64}$').hasMatch(id) ? id : null;
+});
