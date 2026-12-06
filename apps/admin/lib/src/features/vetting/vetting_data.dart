@@ -1,5 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/admin_api.dart';
+import '../../providers.dart';
+import 'vetting_fixtures.dart';
+
 /// Outcome of one vetting check (the pill in the Result column).
 enum CheckResult {
   pass('Pass'),
@@ -9,6 +13,13 @@ enum CheckResult {
   const CheckResult(this.label);
 
   final String label;
+
+  /// From the pre-check's `result` ('pass', 'you_check', 'missing').
+  static CheckResult fromJson(Object? v) => switch (v) {
+    'pass' => pass,
+    'missing' => missing,
+    _ => youCheck,
+  };
 }
 
 /// One piece of evidence behind a check. [path] is the storage path in the
@@ -17,6 +28,8 @@ enum CheckResult {
 class Evidence {
   const Evidence(this.label, {this.path});
 
+  factory Evidence.fromJson(Map<String, Object?> j) => Evidence(j['label'] as String, path: j['path'] as String?);
+
   final String label;
   final String? path;
 }
@@ -24,6 +37,39 @@ class Evidence {
 /// One row of the checklist on board A2.
 class VettingCheck {
   const VettingCheck({required this.check, required this.result, this.evidence = const [], this.note});
+
+  /// A finding from Claude's pre-check (fixture-only shape, see
+  /// `fixture:vetting_ai_precheck`).
+  factory VettingCheck.fromJson(Map<String, Object?> j) => VettingCheck(
+    check: j['check'] as String,
+    result: CheckResult.fromJson(j['result']),
+    evidence: [for (final e in (j['evidence'] ?? const []).asMapList) Evidence.fromJson(e)],
+    note: j['note'] as String?,
+  );
+
+  /// The Companies House row, from `vetting_company_check`.
+  factory VettingCheck.fromCompanyCheck(Map<String, Object?> j) {
+    const label = 'Company active, Companies House';
+    if (j['checked'] != true) {
+      return const VettingCheck(check: label, result: CheckResult.youCheck, note: 'Not looked up yet');
+    }
+    if (j['found'] != true) {
+      return const VettingCheck(check: label, result: CheckResult.missing, note: 'Not found at Companies House');
+    }
+    if (j['active'] != true) {
+      return VettingCheck(check: label, result: CheckResult.missing, note: 'Status: ${j['status'] ?? 'unknown'}');
+    }
+    final year = DateTime.tryParse(j['incorporated_on'] as String? ?? '')?.year;
+    final number = Evidence('No. ${j['company_number']}${year == null ? '' : ', since $year'}');
+    if (j['name_matches'] != true) {
+      return VettingCheck(
+        check: label,
+        result: CheckResult.youCheck,
+        evidence: [number, Evidence('Registered as ${j['registered_name']}')],
+      );
+    }
+    return VettingCheck(check: label, result: CheckResult.pass, evidence: [number]);
+  }
 
   final String check;
   final CheckResult result;
@@ -35,8 +81,8 @@ class VettingCheck {
   final String? note;
 }
 
-/// The vendor's category, with slots and demand (`categories`,
-/// `category_country_slots`).
+/// The vendor's category in its country, with slots and demand
+/// (`admin_categories`).
 class VettingCategory {
   const VettingCategory({
     required this.name,
@@ -46,6 +92,17 @@ class VettingCategory {
     required this.pledgesWaiting,
     required this.waitlistAfter,
   });
+
+  /// One `admin_categories` row. "Waitlist after this" is its `waitlist`
+  /// (vendors applying or in vetting).
+  factory VettingCategory.fromJson(Map<String, Object?> j) => VettingCategory(
+    name: (j['name'] as String).toLowerCase(),
+    slotsUsed: (j['slots_used'] as num).toInt(),
+    maxVendors: (j['max_vendors'] as num?)?.toInt() ?? 0,
+    searches: (j['searches_30d'] as num).toInt(),
+    pledgesWaiting: (j['pledges_waiting'] as num).toInt(),
+    waitlistAfter: (j['waitlist'] as num).toInt(),
+  );
 
   final String name;
   final int slotsUsed;
@@ -59,7 +116,8 @@ class VettingCategory {
 ///
 /// Approve and Decline map to `vetting_decide(p_vendor_id, p_approve, p_note)`;
 /// Ask for something first maps to `vetting_advance(p_vendor_id, p_to_stage,
-/// p_note)`, which keeps the vendor in vetting with the note as the request.
+/// p_note)` with the application's current stage, so it stays where it is
+/// with the note as the request.
 enum VettingDecision {
   approve('Approve and list'),
   ask('Ask for something first'),
@@ -68,16 +126,24 @@ enum VettingDecision {
   const VettingDecision(this.label);
 
   final String label;
+
+  static VettingDecision fromJson(Object? v) => switch (v) {
+    'approve' => approve,
+    'decline' => decline,
+    _ => ask,
+  };
 }
 
-/// A vendor's application under review (`vetting_applications` plus the
-/// staff-only `private.vetting_reviews.ai_precheck`).
+/// A vendor's application under review: `vendors` and
+/// `vetting_applications` (table reads), `vetting_company_check`,
+/// `admin_categories`, and Claude's pre-check (fixture only for now).
 class VettingReview {
   const VettingReview({
     required this.vendorId,
     required this.businessName,
     required this.shortName,
     required this.countryCode,
+    required this.stage,
     required this.checks,
     required this.claudeSummary,
     required this.category,
@@ -87,70 +153,94 @@ class VettingReview {
 
   final String vendorId;
 
-  /// "Clearcall Ltd".
+  /// "Clearcall Ltd" (`business_name`).
   final String businessName;
 
-  /// "Clearcall", used in the title and the send button.
+  /// "Clearcall" (`trading_name`, else `business_name`), used in the title
+  /// and the send button.
   final String shortName;
 
-  /// Two-letter code, e.g. 'UK'.
+  /// Two-letter code as staff see it, e.g. 'UK' (the database says 'GB').
   final String countryCode;
+
+  /// `vetting_applications.stage`: application, identity_company,
+  /// product_review or terms_check. "Ask for something first" keeps it.
+  final String stage;
   final List<VettingCheck> checks;
 
   /// Claude's pre-check summary. Untrusted text: shown as plain Text.
   final String claudeSummary;
-  final VettingCategory category;
+
+  /// Null when the country filter leaves out the vendor's country.
+  final VettingCategory? category;
   final VettingDecision suggestedDecision;
   final String suggestedNote;
 }
 
-/// Sample data from board A2 until the admin views are wired.
-const sampleVettingReview = VettingReview(
-  vendorId: 'sample-clearcall',
-  businessName: 'Clearcall Ltd',
-  shortName: 'Clearcall',
-  countryCode: 'UK',
-  checks: [
-    VettingCheck(
-      check: 'Company active, Companies House',
-      result: CheckResult.pass,
-      evidence: [Evidence('No. 13998201, since 2022')],
-    ),
-    VettingCheck(check: 'Director matches ID', result: CheckResult.pass, evidence: [Evidence('Stripe ID and selfie')]),
-    VettingCheck(
-      check: 'One identity, one bank',
-      result: CheckResult.pass,
-      evidence: [Evidence('No other vendor shares these')],
-    ),
-    VettingCheck(check: 'Price is all-in, no extras', result: CheckResult.pass, evidence: [Evidence('Listing check')]),
-    VettingCheck(
-      check: 'Product works as described',
-      result: CheckResult.youCheck,
-      evidence: [Evidence('Test login'), Evidence("Claude's notes")],
-    ),
-    VettingCheck(
-      check: 'Reviews outside Poolr',
-      result: CheckResult.youCheck,
-      evidence: [Evidence('4.6 on 212 reviews, 2 themes')],
-    ),
-    VettingCheck(check: 'Support hours stated', result: CheckResult.missing, note: 'Not in the listing'),
-  ],
-  claudeSummary:
-      'Small UK business phone provider, 3 years trading, 1,400 business customers. Pricing is clear. '
-      'Outside reviews praise call quality; the most common complaint is slow number transfers (11 of 212). '
-      'Support hours are missing from the listing. Suggest: ask for support hours, then approve.',
-  category: VettingCategory(
-    name: 'business phones',
-    slotsUsed: 2,
-    maxVendors: 3,
-    searches: 61,
-    pledgesWaiting: 9,
-    waitlistAfter: 2,
-  ),
-  suggestedDecision: VettingDecision.ask,
-  suggestedNote: "Please add your support hours to the listing. Then we'll list you.",
-);
+/// Reads and decides vetting applications through the admin API.
+class VettingRepository {
+  VettingRepository(this._api);
 
-/// The application on screen. Replaced by the admin vetting view when
-/// wiring lands.
-final vettingReviewProvider = Provider<VettingReview>((ref) => sampleVettingReview);
+  final AdminApi _api;
+
+  Future<VettingReview> load(String vendorId, {String? countryCode}) async {
+    // Future.wait (not a record's .wait) so the first AdminApiException
+    // reaches the screen as is.
+    final [vendors, applications, company, categories, precheck] = await Future.wait([
+      _api.rpc('table:vendors', {'id': vendorId}),
+      _api.rpc('table:vetting_applications', {'vendor_id': vendorId}),
+      _api.rpc('vetting_company_check', {'p_vendor_id': vendorId}),
+      _api.rpc('admin_categories', {'p_country_code': countryCode}),
+      _api.rpc('fixture:vetting_ai_precheck', {'p_vendor_id': vendorId}),
+    ]);
+    final vendor = vendors.asMapList.single;
+    final application = applications.asMapList.single;
+    final ai = precheck.asMap;
+    final country = vendor['country_code'] as String;
+    final category = categories.asMapList
+        .where((c) => c['id'] == vendor['category_id'] && c['country_code'] == country)
+        .firstOrNull;
+    final businessName = vendor['business_name'] as String;
+    return VettingReview(
+      vendorId: vendorId,
+      businessName: businessName,
+      shortName: vendor['trading_name'] as String? ?? businessName,
+      countryCode: country == 'GB' ? 'UK' : country,
+      stage: application['stage'] as String,
+      checks: [
+        VettingCheck.fromCompanyCheck(company.asMap),
+        for (final f in (ai['findings'] ?? const []).asMapList) VettingCheck.fromJson(f),
+      ],
+      claudeSummary: ai['summary'] as String? ?? '',
+      category: category == null ? null : VettingCategory.fromJson(category),
+      suggestedDecision: VettingDecision.fromJson(ai['suggested_decision']),
+      suggestedNote: ai['suggested_note'] as String? ?? '',
+    );
+  }
+
+  /// Approve and list / Decline, with reasons. Returns the vendor status.
+  Future<String> decide(String vendorId, {required bool approve, required String note}) async {
+    final r = await _api.rpc('vetting_decide', {'p_vendor_id': vendorId, 'p_approve': approve, 'p_note': note});
+    return r.asMap['status'] as String;
+  }
+
+  /// Ask for something first: keeps the application at [stage] with [note].
+  Future<String> ask(String vendorId, {required String stage, required String note}) async {
+    final r = await _api.rpc('vetting_advance', {'p_vendor_id': vendorId, 'p_to_stage': stage, 'p_note': note});
+    return r.asMap['stage'] as String;
+  }
+}
+
+final vettingRepositoryProvider = Provider<VettingRepository>((ref) => VettingRepository(ref.watch(adminApiProvider)));
+
+/// The vendor under review. The Clearcall sample until picking a vendor
+/// from the risk queue lands.
+final vettingVendorIdProvider = Provider<String>((ref) => vettingSampleVendorId);
+
+/// The application on screen.
+final vettingReviewProvider = FutureProvider<VettingReview>(
+  (ref) => ref
+      .watch(vettingRepositoryProvider)
+      .load(ref.watch(vettingVendorIdProvider), countryCode: ref.watch(countryFilterProvider)?.code),
+  retry: (_, _) => null,
+);
