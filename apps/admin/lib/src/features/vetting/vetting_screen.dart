@@ -3,23 +3,46 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../../data/admin_api.dart';
+import '../../data/admin_errors.dart';
 import '../../routes.dart';
 import '../../widgets/admin_ui.dart';
 import 'vetting_data.dart';
 
 /// A2. Vetting review: Claude's checklist and summary, the category's
 /// slots, and the staff decision sent to the vendor.
-class VettingScreen extends ConsumerStatefulWidget {
+class VettingScreen extends ConsumerWidget {
   const VettingScreen({super.key});
 
   @override
-  ConsumerState<VettingScreen> createState() => _VettingScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    return switch (ref.watch(vettingReviewProvider)) {
+      AsyncValue(:final value?) => _VettingReview(key: ValueKey(value.vendorId), review: value),
+      AsyncValue(:final error?) => AdminPage(
+        children: [
+          Text(adminErrorMessage(error), style: AdminText.body),
+          AdminLink('Try again', onPressed: () => ref.invalidate(vettingReviewProvider)),
+        ],
+      ),
+      _ => AdminPage(children: [Text('Loading the application…', style: AdminText.k)]),
+    };
+  }
 }
 
-class _VettingScreenState extends ConsumerState<VettingScreen> {
-  late final VettingReview _review = ref.read(vettingReviewProvider);
+class _VettingReview extends ConsumerStatefulWidget {
+  const _VettingReview({super.key, required this.review});
+
+  final VettingReview review;
+
+  @override
+  ConsumerState<_VettingReview> createState() => _VettingReviewState();
+}
+
+class _VettingReviewState extends ConsumerState<_VettingReview> {
+  VettingReview get _review => widget.review;
   late VettingDecision _decision = _review.suggestedDecision;
   late final TextEditingController _note = TextEditingController(text: _review.suggestedNote);
+  bool _sending = false;
 
   @override
   void dispose() {
@@ -34,15 +57,33 @@ class _VettingScreenState extends ConsumerState<VettingScreen> {
       ..showSnackBar(const SnackBar(content: Text('Opens a short-lived secure link once connected')));
   }
 
-  void _send() {
+  Future<void> _send() async {
     final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-    if (_decision != VettingDecision.approve && _note.text.trim().isEmpty) {
+    final note = _note.text.trim();
+    if (_decision != VettingDecision.approve && note.isEmpty) {
       messenger.showSnackBar(SnackBar(content: Text('Add a note for ${_review.shortName} first.')));
       return;
     }
-    // Wiring: approve/decline call vetting_decide, ask calls vetting_advance.
-    messenger.showSnackBar(SnackBar(content: Text('Sent to ${_review.shortName}: ${_decision.label}.')));
-    context.go(Routes.queue);
+    final repo = ref.read(vettingRepositoryProvider);
+    final decision = _decision;
+    setState(() => _sending = true);
+    try {
+      switch (decision) {
+        case VettingDecision.approve || VettingDecision.decline:
+          await repo.decide(_review.vendorId, approve: decision == VettingDecision.approve, note: note);
+        case VettingDecision.ask:
+          await repo.ask(_review.vendorId, stage: _review.stage, note: note);
+      }
+    } on AdminApiException catch (e) {
+      if (mounted) setState(() => _sending = false);
+      messenger.showSnackBar(SnackBar(content: Text(adminErrorMessage(e))));
+      return;
+    }
+    if (!mounted) return;
+    messenger.showSnackBar(SnackBar(content: Text('Sent to ${_review.shortName}: ${decision.label}.')));
+    final router = GoRouter.of(context);
+    ref.invalidate(vettingReviewProvider);
+    router.go(Routes.queue);
   }
 
   @override
@@ -85,26 +126,35 @@ class _VettingScreenState extends ConsumerState<VettingScreen> {
             ),
           ],
           right: [
-            AdminCard(
-              title: 'Category: ${r.category.name}',
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    const TextSpan(text: 'Slots used: '),
-                    TextSpan(
-                      text: '${r.category.slotsUsed} of ${r.category.maxVendors}',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    TextSpan(
-                      text:
-                          '\nDemand: ${r.category.searches} searches, ${r.category.pledgesWaiting} pledges waiting'
-                          '\nWaitlist after this: ${r.category.waitlistAfter} vendors',
-                    ),
-                  ],
+            switch (r.category) {
+              final cat? => AdminCard(
+                title: 'Category: ${cat.name}',
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      const TextSpan(text: 'Slots used: '),
+                      TextSpan(
+                        text: '${cat.slotsUsed} of ${cat.maxVendors}',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      TextSpan(
+                        text:
+                            '\nDemand: ${cat.searches} searches, ${cat.pledgesWaiting} pledges waiting'
+                            '\nWaitlist after this: ${cat.waitlistAfter} vendors',
+                      ),
+                    ],
+                  ),
+                  style: AdminText.body.copyWith(height: 1.8),
                 ),
-                style: AdminText.body.copyWith(height: 1.8),
               ),
-            ),
+              null => AdminCard(
+                title: 'Category',
+                child: Text(
+                  'Not in the selected country. Choose All or ${r.countryCode} to see slots and demand.',
+                  style: AdminText.body,
+                ),
+              ),
+            },
             AdminCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -123,7 +173,7 @@ class _VettingScreenState extends ConsumerState<VettingScreen> {
                   const SizedBox(height: 12),
                   AdminTextArea(controller: _note, label: 'Note to ${r.shortName}'),
                   const SizedBox(height: 12),
-                  AdminPrimaryButton(label: 'Send to ${r.shortName}', onPressed: _send),
+                  AdminPrimaryButton(label: 'Send to ${r.shortName}', onPressed: _sending ? null : _send),
                   const SizedBox(height: 8),
                   Text("They'll see this on their Vetting status page.", style: AdminText.k),
                 ],

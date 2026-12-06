@@ -1,5 +1,17 @@
 /// Every vendor portal address in one place (see the vendor navigation map).
 abstract final class Routes {
+  /// Sign in: work email (not on the boards).
+  static const signIn = '/sign-in';
+
+  /// Sign in: the 6-digit email code (not on the boards).
+  static const signInCode = '/sign-in/code';
+
+  /// Signed in, looking up which vendor they belong to.
+  static const checking = '/starting';
+
+  /// Signed in but not in any vendor team (not on the boards).
+  static const notVendor = '/not-a-vendor';
+
   /// V0. Sign up: business bank account (step 2 of 2).
   static const signUpBank = '/sell/bank';
 

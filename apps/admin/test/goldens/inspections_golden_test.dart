@@ -9,7 +9,7 @@ void main() {
     await expectScreen(tester, 'a3_inspection_signoff');
   });
 
-  testWidgets('A3 sign off with a box unticked', (tester) async {
+  testWidgets('A3 sign off before ticking the three boxes', (tester) async {
     await pumpAdminApp(tester, location: Routes.inspections);
     await tester.tap(find.text('Sign off and send to vendor'));
     await tester.pumpAndSettle();

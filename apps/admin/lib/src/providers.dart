@@ -33,14 +33,21 @@ final staffRoleProvider = Provider<StaffRole?>((ref) {
 /// Countries Poolr runs in. The side navigation filters every page by one,
 /// or by all of them (null).
 enum AdminCountry {
-  uk('UK', 'GBP'),
-  us('US', 'USD');
+  uk('UK', 'GBP', 'GB'),
+  us('US', 'USD', 'US');
 
-  const AdminCountry(this.code, this.currency);
+  const AdminCountry(this.code, this.currency, this.dbCode);
 
+  /// What staff see ('UK').
   final String code;
   final String currency;
+
+  /// What the database and every RPC use: ISO 3166 ('GB').
+  final String dbCode;
 }
+
+/// The database writes the UK as 'GB' (ISO); staff see 'UK'.
+String displayCountryCode(String code) => code == 'GB' ? 'UK' : code;
 
 /// The country filter at the top of the side navigation. null = All.
 final countryFilterProvider = NotifierProvider<CountryFilter, AdminCountry?>(CountryFilter.new);
