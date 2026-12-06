@@ -60,7 +60,7 @@ select throws_ok($$ select public.request_rule_change('[{"key": "fee.standard_bp
   'a value of the wrong kind is refused');
 insert into ids select 'req', (public.request_rule_change('[{"key": "fee.standard_bps", "country_code": "US", "value": 900}]',
   'Launch offer in the US') ->> 'request_id')::uuid;
-select throws_ok($$ select public.decide_rule_change((select v from ids where k = 'req'), true) $$, 'P0001', 'NOT_ALLOWED',
+select throws_ok($$ select public.decide_rule_change((select v from ids where k = 'req'), true) $$, 'P0001', 'SECOND_ADMIN_REQUIRED',
   'the admin who asked cannot approve');
 select pg_temp.as_('00000000-0000-0000-0000-0000000000a2');
 select is(public.decide_rule_change((select v from ids where k = 'req'), true) ->> 'status', 'approved', 'a second admin approves');
@@ -78,7 +78,7 @@ reset role;
 select is((select role::text from public.staff where user_id = '00000000-0000-0000-0000-0000000000a3'), 'inspector', 'the role is unchanged until approved');
 insert into ids select 'staffreq', id from public.rule_change_requests where kind = 'staff_role' and changes ->> 'role' = 'finance';
 set local role authenticated;
-select throws_ok($$ select public.decide_rule_change((select v from ids where k = 'staffreq'), true) $$, 'P0001', 'NOT_ALLOWED',
+select throws_ok($$ select public.decide_rule_change((select v from ids where k = 'staffreq'), true) $$, 'P0001', 'SECOND_ADMIN_REQUIRED',
   'the admin who asked cannot approve the role');
 select pg_temp.as_('00000000-0000-0000-0000-0000000000a2');
 select public.decide_rule_change((select v from ids where k = 'staffreq'), true);
