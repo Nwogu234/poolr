@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/admin_api.dart';
 import '../../providers.dart';
-import 'vetting_fixtures.dart';
+import '../../router.dart';
 
 /// Outcome of one vetting check (the pill in the Result column).
 enum CheckResult {
@@ -183,7 +183,8 @@ class VettingRepository {
 
   final AdminApi _api;
 
-  Future<VettingReview> load(String vendorId, {String? countryCode}) async {
+  Future<VettingReview> load(String? vendorId, {String? countryCode}) async {
+    vendorId ??= await _oldestWaiting();
     // Future.wait (not a record's .wait) so the first AdminApiException
     // reaches the screen as is.
     final [vendors, applications, company, categories, precheck] = await Future.wait([
@@ -218,6 +219,17 @@ class VettingRepository {
     );
   }
 
+  /// The vendor that has waited longest in vetting.
+  Future<String> _oldestWaiting() async {
+    final rows = (await _api.rpc('table:vendors', {
+      'status': 'vetting',
+      'order': 'created_at.asc',
+      'limit': 1,
+    })).asMapList;
+    if (rows.isEmpty) throw const AdminApiException('NOT_FOUND', 'No vendors are waiting for vetting.');
+    return rows.single['id']! as String;
+  }
+
   /// Approve and list / Decline, with reasons. Returns the vendor status.
   Future<String> decide(String vendorId, {required bool approve, required String note}) async {
     final r = await _api.rpc('vetting_decide', {'p_vendor_id': vendorId, 'p_approve': approve, 'p_note': note});
@@ -233,14 +245,14 @@ class VettingRepository {
 
 final vettingRepositoryProvider = Provider<VettingRepository>((ref) => VettingRepository(ref.watch(adminApiProvider)));
 
-/// The vendor under review. The Clearcall sample until picking a vendor
-/// from the risk queue lands.
-final vettingVendorIdProvider = Provider<String>((ref) => vettingSampleVendorId);
+/// The vendor under review: the one opened from the risk queue, or (null)
+/// the vendor that has waited longest in vetting.
+final vettingVendorIdProvider = Provider<String?>((ref) => ref.watch(routeIdProvider));
 
 /// The application on screen.
-final vettingReviewProvider = FutureProvider<VettingReview>(
-  (ref) => ref
+final vettingReviewProvider = FutureProvider<VettingReview>((ref) {
+  ref.watch(signedInIdProvider);
+  return ref
       .watch(vettingRepositoryProvider)
-      .load(ref.watch(vettingVendorIdProvider), countryCode: ref.watch(countryFilterProvider)?.dbCode),
-  retry: (_, _) => null,
-);
+      .load(ref.watch(vettingVendorIdProvider), countryCode: ref.watch(countryFilterProvider)?.dbCode);
+}, retry: (_, _) => null);

@@ -253,7 +253,7 @@ void main() {
     expect(find.text('Sent to Clearcall: Approve and list.'), findsOneWidget);
     expect(app.router.routerDelegate.currentConfiguration.uri.path, Routes.queue);
     await app.go(Routes.vetting);
-    expect(api.calls.where((c) => c.$1 == 'table:vendors'), hasLength(2));
+    expect(api.calls.where((c) => c.$1 == 'table:vendors' && c.$2.containsKey('id')), hasLength(2));
   });
 
   testWidgets('Decline calls vetting_decide with p_approve false', (tester) async {
