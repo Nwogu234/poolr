@@ -59,29 +59,8 @@ FakeHandler _reauthOnce(FakeHandler then) {
   };
 }
 
-/// A pending request by Ada (another admin) and one by Sam.
-Object? _pendingRequests(Map<String, Object?> p) => [
-  {
-    'id': 'rcr_clem',
-    'requested_by': 'staff_ada',
-    'changes': {'leave.notice_days': 28},
-    'reason': 'Notice to leave a pool (days) 30 → 28',
-    'status': 'pending',
-    'decided_by': null,
-    'created_at': '2026-12-05T09:00:00Z',
-    'requested_by_name': 'Ada',
-  },
-  {
-    'id': 'rcr_sam',
-    'requested_by': 'staff_sam',
-    'changes': {'billing.retries': 4},
-    'reason': 'Payment retries 3 → 4',
-    'status': 'pending',
-    'decided_by': null,
-    'created_at': '2026-12-04T09:00:00Z',
-    'requested_by_name': 'Sam Okafor',
-  },
-];
+/// A pending rules request by Ada (another admin) and one by Sam.
+Object? _pendingRequests(Map<String, Object?> p) => samplePendingRuleChanges.take(2).toList();
 
 void main() {
   group('repository mapping', () {
@@ -92,7 +71,6 @@ void main() {
         countries: await repo.countries(),
         log: await repo.changeLog(),
         pending: await repo.pendingRequests(),
-        staffId: 'staff_sam',
       );
       expect(data.fee.map((f) => (f.key, f.value)), [('fee.standard_bps', '10%'), ('fee.min_per_seat_minor', '£2')]);
       expect(data.lowerRateAbove.value, '£500');
@@ -131,8 +109,7 @@ void main() {
             approvedBy: 'Ada',
           ),
         ],
-        pending: [RuleChangeRequestRow.fromJson((_pendingRequests(const {})! as List).first as Map<String, Object?>)],
-        staffId: 'staff_sam',
+        pending: [PendingRuleChange.fromJson(samplePendingRuleChanges.first)],
         country: AdminCountry.us,
       );
       expect(data.fee.first.value, '11.5%');
@@ -141,8 +118,55 @@ void main() {
         '5 Dec · Notice to leave a pool (days) 30 → 28 · Ada, waiting for a second admin',
         '1 Dec · Standard fee (US) 10% → 11.5% · Sam, approved by Ada',
       ]);
-      expect(data.changeLog.first.requestId, 'rcr_clem');
+      expect(data.changeLog.first.requestId, 'rcr_notice');
       expect(data.changeLog.first.mine, isFalse);
+      expect(data.changeLog.first.decidable, isTrue);
+    });
+
+    test('pending rows map by kind: rules, staff_role and unknown', () {
+      final data = buildRulesData(
+        rules: const [],
+        countries: const [],
+        log: const [],
+        pending: [
+          ...samplePendingRuleChanges.map(PendingRuleChange.fromJson),
+          PendingRuleChange.fromJson({
+            'request_id': 'rcr_us_fee',
+            'kind': 'rules',
+            'reason': 'US fee',
+            'created_at': '2026-12-01T09:00:00Z',
+            'is_mine': false,
+            'requested_by': 'Ada',
+            'changes': [
+              {
+                'key': 'fee.min_per_seat_minor',
+                'country_code': 'US',
+                'value': 300,
+                'label': 'Minimum per seat',
+                'old_value': 200,
+              },
+              {
+                'key': 'fee.standard_bps',
+                'country_code': null,
+                'value': 1100,
+                'label': 'Standard fee',
+                'old_value': 1000,
+              },
+            ],
+          }),
+        ],
+      );
+      expect(data.changeLog.map((e) => e.line), [
+        '5 Dec · Notice to leave a pool (days) 30 → 28 · Ada, waiting for a second admin',
+        '4 Dec · Payment retries 3 → 4 · Sam Okafor, waiting for a second admin',
+        '3 Dec · Give robin.vale@example.com the Finance role (name given: Robin Vale), asked by Ada · '
+            'waiting for a second admin',
+        '2 Dec · Needs review in a newer version of the portal · Ada, waiting for a second admin',
+        r'1 Dec · Minimum per seat (US) $2 → $3, Standard fee 10% → 11% · Ada, waiting for a second admin',
+      ]);
+      expect(data.changeLog.map((e) => e.decidable), [true, false, true, false, true]);
+      expect(data.changeLog[2].kind, RuleChangeKind.staffRole);
+      expect(data.changeLog[3].kind, RuleChangeKind.unknown);
     });
 
     test('typed values read back into stored numbers', () {
@@ -200,10 +224,10 @@ void main() {
       'table:rules',
       'table:countries',
       'rule_change_log',
-      'table:rule_change_requests',
+      'rule_change_requests_pending',
     });
     expect(_callsTo(api, 'rule_change_log').single.$2, {'p_limit': 50});
-    expect(_callsTo(api, 'table:rule_change_requests').single.$2, {'status': 'pending', 'kind': 'rules'});
+    expect(_callsTo(api, 'rule_change_requests_pending').single.$2, const <String, Object?>{});
     expect(find.text('Approve'), findsNothing);
   });
 
@@ -362,7 +386,7 @@ void main() {
       tester,
       api: FakeAdminApi(
         extra: {
-          'table:rule_change_requests': _pendingRequests,
+          'rule_change_requests_pending': _pendingRequests,
           'decide_rule_change': _reauthOnce((p) => {'status': 'approved'}),
         },
       ),
@@ -382,7 +406,7 @@ void main() {
     await _confirmCode(tester);
     final calls = _callsTo(api, 'decide_rule_change');
     expect(calls, hasLength(2));
-    expect(calls.last.$2, {'p_request_id': 'rcr_clem', 'p_approve': true});
+    expect(calls.last.$2, {'p_request_id': 'rcr_notice', 'p_approve': true});
     expect(find.text('Approved. The change is live.'), findsOneWidget);
   });
 
@@ -392,7 +416,7 @@ void main() {
       tester,
       api: FakeAdminApi(
         extra: {
-          'table:rule_change_requests': _pendingRequests,
+          'rule_change_requests_pending': _pendingRequests,
           'decide_rule_change': (p) => answer == 'ok' ? {'status': 'rejected'} : throw AdminApiException(answer),
         },
       ),
@@ -403,8 +427,83 @@ void main() {
     answer = 'ok';
     await tester.tap(find.text('Reject'));
     await tester.pumpAndSettle();
-    expect(_callsTo(api, 'decide_rule_change').last.$2, {'p_request_id': 'rcr_clem', 'p_approve': false});
+    expect(_callsTo(api, 'decide_rule_change').last.$2, {'p_request_id': 'rcr_notice', 'p_approve': false});
     expect(find.text('Rejected. Nothing changed.'), findsOneWidget);
+  });
+
+  testWidgets('a staff role request shows the account email and the typed name as "name given"', (tester) async {
+    final api = await _pump(
+      tester,
+      api: FakeAdminApi(
+        extra: {
+          'rule_change_requests_pending': (p) => [samplePendingRuleChanges[2]],
+          'decide_rule_change': _reauthOnce((p) => {'status': 'approved'}),
+        },
+      ),
+    );
+    const line =
+        '3 Dec · Give robin.vale@example.com the Finance role (name given: Robin Vale), asked by Ada · '
+        'waiting for a second admin';
+    expect(find.text(line), findsOneWidget);
+    expect(find.textContaining('verified'), findsNothing);
+    await tester.tap(find.text('Approve'));
+    await tester.pumpAndSettle();
+    await _confirmCode(tester);
+    expect(_callsTo(api, 'decide_rule_change').map((c) => c.$2), [
+      {'p_request_id': 'rcr_staff_finance', 'p_approve': true},
+      {'p_request_id': 'rcr_staff_finance', 'p_approve': true},
+    ]);
+  });
+
+  testWidgets('a pending kind this portal does not know shows no buttons', (tester) async {
+    await _pump(
+      tester,
+      api: FakeAdminApi(
+        extra: {
+          'rule_change_requests_pending': (p) => [samplePendingRuleChanges[3]],
+        },
+      ),
+    );
+    expect(find.textContaining('Needs review in a newer version of the portal'), findsOneWidget);
+    expect(find.text('Approve'), findsNothing);
+    expect(find.text('Reject'), findsNothing);
+    expect(find.text('Someone else must approve this.'), findsNothing);
+  });
+
+  testWidgets('Reject asks Confirm it\'s you on REAUTH_REQUIRED, then retries', (tester) async {
+    final api = await _pump(
+      tester,
+      api: FakeAdminApi(
+        extra: {
+          'rule_change_requests_pending': _pendingRequests,
+          'decide_rule_change': _reauthOnce((p) => {'status': 'rejected'}),
+        },
+      ),
+    );
+    await tester.tap(find.text('Reject'));
+    await tester.pumpAndSettle();
+    await _confirmCode(tester);
+    expect(_callsTo(api, 'decide_rule_change').map((c) => c.$2), [
+      {'p_request_id': 'rcr_notice', 'p_approve': false},
+      {'p_request_id': 'rcr_notice', 'p_approve': false},
+    ]);
+    expect(find.text('Rejected. Nothing changed.'), findsOneWidget);
+  });
+
+  testWidgets('decide_rule_change RATE_LIMITED reads plainly', (tester) async {
+    await _pump(
+      tester,
+      api: FakeAdminApi(
+        extra: {
+          'rule_change_requests_pending': _pendingRequests,
+          'decide_rule_change': (p) => throw const AdminApiException('RATE_LIMITED'),
+        },
+      ),
+    );
+    await tester.tap(find.text('Approve'));
+    await tester.pumpAndSettle();
+    expect(find.text("You've reached the limit of 20 money decisions an hour. Try again later."), findsOneWidget);
+    expect(find.text('Approve'), findsOneWidget);
   });
 
   testWidgets('+ Add a country says it is not built yet', (tester) async {

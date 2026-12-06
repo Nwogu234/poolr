@@ -146,7 +146,12 @@ class _InviteBody extends ConsumerWidget {
                             padding: const EdgeInsets.all(16),
                             child: Row(
                               children: [
-                                VendorLogo(name: d.vendor.name, color: Color(d.vendor.brandColor), size: 44),
+                                VendorLogo(
+                                  name: d.vendor.name,
+                                  color: Color(d.vendor.brandColor),
+                                  imageUrl: d.vendor.logoUrl,
+                                  size: 44,
+                                ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(

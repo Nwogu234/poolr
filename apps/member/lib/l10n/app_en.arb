@@ -1928,6 +1928,206 @@
   "vendorInviteThanks": "Thanks, we'll let them know.",
   "vendorInviteBadEmail": "Check the email address.",
   "vendorInviteRateLimited": "You've sent today's invites. Try again tomorrow.",
+  "disputesTitle": "Problems and disputes",
+  "disputesOpen": "Open",
+  "disputesSettled": "Settled",
+  "disputesCaseLine": "{vendor} pool · case {caseNumber}",
+  "@disputesCaseLine": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      },
+      "caseNumber": {
+        "type": "String"
+      }
+    }
+  },
+  "disputesStatusReviewing": "Reviewing",
+  "disputesStatusWaiting": "Waiting",
+  "disputesStatusReplied": "{vendor} replied",
+  "@disputesStatusReplied": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "disputesStepReported": "You reported it",
+  "disputesScreenshots": "{count, plural, =1{1 screenshot} other{{count} screenshots}}",
+  "@disputesScreenshots": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "disputesStepReplied": "{vendor} replied",
+  "@disputesStepReplied": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "disputesStepWaiting": "{vendor} to reply",
+  "@disputesStepWaiting": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "disputesReplyBy": "By {date}",
+  "@disputesReplyBy": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "disputesStepReviewing": "Poolr is reviewing",
+  "disputesStepPoolrReview": "Poolr review",
+  "disputesDecideBy": "Now · we'll decide by {date}",
+  "@disputesDecideBy": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "disputesStepDecision": "Decision",
+  "disputesHeld": "{vendor}'s payment for your seat is on hold until this is settled.",
+  "@disputesHeld": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "disputesAddEvidence": "Add evidence",
+  "disputesMessage": "Message",
+  "disputesSettledLine": "{vendor} · settled {date}",
+  "@disputesSettledLine": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "disputesRefunded": "{amount} refunded",
+  "@disputesRefunded": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "disputesClosed": "Closed",
+  "disputesWithdrawn": "Withdrawn",
+  "disputesReportCta": "Report a problem",
+  "disputesTryVendorFirst": "Try the vendor first? Poolr steps in if it isn't sorted.",
+  "disputesEmpty": "No problems reported.",
+  "disputesMessageTitle": "Message about case {caseNumber}",
+  "@disputesMessageTitle": {
+    "placeholders": {
+      "caseNumber": {
+        "type": "String"
+      }
+    }
+  },
+  "disputesMessageHint": "Write your message",
+  "disputesMessageSent": "Message sent",
+  "disputesStepNoReply": "No reply from {vendor}",
+  "@disputesStepNoReply": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "reportProblemTitle": "Report a problem",
+  "reportProblemWhichPool": "Which pool?",
+  "reportProblemPoolLine": "{price}/month · live since {month}",
+  "@reportProblemPoolLine": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "reportProblemPoolPrice": "{price}/month",
+  "@reportProblemPoolPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "reportProblemWhatWentWrong": "What went wrong?",
+  "reportProblemNotAsDescribed": "Not as described",
+  "reportProblemNotDelivered": "Not delivered",
+  "reportProblemChargedWrongly": "Charged wrongly",
+  "reportProblemPoorSupport": "Poor support",
+  "reportProblemSomethingElse": "Something else",
+  "reportProblemTellUs": "Tell us what happened",
+  "reportProblemTypeOrSpeak": "Type or speak",
+  "reportProblemSpeak": "Speak instead",
+  "reportProblemAddProof": "Add proof (optional)",
+  "reportProblemAddProofButton": "Add screenshots or emails",
+  "reportProblemPutRight": "What would put it right?",
+  "reportProblemGiveWhatPromised": "Give me what was promised",
+  "reportProblemRefundThisMonth": "Refund this month",
+  "reportProblemLeaveFree": "Let me leave the pool for free",
+  "reportProblemSend": "Send to {vendor} and Poolr",
+  "@reportProblemSend": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "reportProblemReplyNote": "{vendor} has {days, plural, =1{1 working day} other{{days} working days}} to reply. Their payment is held meanwhile.",
+  "@reportProblemReplyNote": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "reportProblemSent": "Sent to {vendor} and Poolr. Your case number is {number}.",
+  "@reportProblemSent": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "reportProblemRateLimited": "You've reported a lot of problems today. Try again tomorrow.",
+  "reportProblemAlreadyOpen": "There's already an open problem for this pool.",
+  "reportProblemNotReportable": "You can report a problem on a pool you're in, or one you left in the last 90 days.",
+  "reportProblemNotSent": "That didn't send. Try again.",
+  "reportProblemRemoveFile": "Remove {name}",
+  "@reportProblemRemoveFile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nextPoolOnList": "You're on the list. We'll tell you if a seat frees up.",
+  "nextPoolListFailed": "We couldn't add you to the list. Please try again.",
   "reauthTitle": "Confirm it's you",
   "reauthSub1": "We've sent a code to ",
   "reauthSub2": " to confirm this change.",
@@ -2504,5 +2704,96 @@
   "resourcesGoing": "I'm going",
   "resourcesYouAreGoing": "You're going",
   "resourcesEmpty": "Nothing here yet. Check back soon.",
-  "resourcesAdvertImage": "Advert image"
+  "resourcesAdvertImage": "Advert image",
+  "connectNameInvalid": "Names can't contain web or email addresses.",
+  "connectVendorOnPoolr": "This vendor is already on Poolr. Start a normal pool with them instead.",
+  "connectStartLimit": "You can start 3 Connect pools a day. Try again tomorrow.",
+  "connectStartFailed": "Couldn't start the Connect pool. Please try again.",
+  "inboxCardExpiringTitle": "Your card expires soon",
+  "inboxCardExpiringDetail": "Add a new card so your pools carry on",
+  "inboxChargeFailedTitle": "Your payment didn't go through",
+  "inboxChargeFailedDetail": "Update your card to keep your seat",
+  "inboxChargeNeedsActionTitle": "Confirm your payment",
+  "inboxChargeNeedsActionDetail": "Your bank needs you to confirm a pool payment",
+  "inboxSeatRemovedTitle": "Your seat was removed",
+  "inboxSeatRemovedDetail": "We couldn't take payment. Open it to see what to do",
+  "inboxChargeSucceededTitle": "Payment taken",
+  "inboxChargeSucceededDetail": "Your invoice is in Poolr",
+  "inboxPoolStartedTitle": "Your pool has started",
+  "inboxPoolStartedDetail": "Enough businesses joined. Your deal is now live",
+  "inboxMemberJoinedTitle": "Someone joined your pool",
+  "inboxMemberJoinedDetail": "See the new price in your pool",
+  "inboxSeatOfferedTitle": "A seat is free",
+  "inboxSeatOfferedDetail": "A seat opened in a pool you were waiting for",
+  "inboxPriceDroppedTitle": "Your pool price dropped",
+  "inboxPriceRoseTitle": "Your pool price changed",
+  "inboxPriceChangedDetail": "From your next bill",
+  "inboxCommentTitle": "New comment in your pool",
+  "inboxCommentDetail": "Open the pool to read it",
+  "inboxReportTitle": "A new inspection report is out",
+  "inboxReportDetail": "See the grade and what inspectors found",
+  "inboxDisputeRepliedTitle": "The vendor replied to your problem",
+  "inboxDisputeRepliedDetail": "Open your case to see their answer",
+  "inboxDisputeEscalatedTitle": "Poolr is looking at your case",
+  "inboxDisputeEscalatedDetail": "A reviewer will decide. We'll tell you when",
+  "inboxDisputeDecidedTitle": "Your case has been decided",
+  "inboxDisputeDecidedDetail": "Open your case to see the decision",
+  "inboxDisputeSettledTitle": "Your case is settled",
+  "inboxDisputeSettledDetail": "Open your case to see the details",
+  "feedbackTitle": "How is {vendor} going?",
+  "@feedbackTitle": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackIntro": "Poolr uses your ratings in {vendor}'s quarterly inspection.",
+  "@feedbackIntro": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackDelivery": "Did what they promised",
+  "feedbackValue": "Value for money",
+  "feedbackSupport": "Help when you needed it",
+  "feedbackRatingLabel": "{n} out of 5",
+  "@feedbackRatingLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "feedbackCommentLabel": "Anything to add? (optional)",
+  "feedbackShowToVendor": "Show my comment to {vendor}, with my business type and town",
+  "@feedbackShowToVendor": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackShowToVendorNote": "Never your name. You can turn this off any time.",
+  "feedbackSend": "Send feedback",
+  "feedbackSaveChanges": "Save changes",
+  "feedbackSaved": "Thanks, your feedback is saved.",
+  "feedbackNotSaved": "Couldn't save your feedback. Try again.",
+  "feedbackGiveOn": "Give feedback on {vendor}",
+  "@feedbackGiveOn": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "proStartFailed": "Couldn't start Pro. Try again.",
+  "proStarted": "You're on Pro.",
+  "proStartPending": "Payment received. Pro will switch on in a moment.",
+  "reportProblemProofRefused": "Attach photos or PDFs up to 10 MB.",
+  "loadFailedMessage": "We couldn't load your account. Check your connection.",
+  "loadFailedTryAgain": "Try again",
+  "notSetUpMessage": "This build isn't set up. Please update the app."
 }

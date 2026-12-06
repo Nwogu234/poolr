@@ -2,7 +2,8 @@ import '../../data/fake_admin_api.dart';
 
 /// Contract-shaped sample answers for this page's RPCs and table reads
 /// (board A4 sample data). Fields named `fixture_*` are not in the contract
-/// yet (contract gaps); everything else uses the contract's names.
+/// yet (contract gaps); everything else uses the contract's names. Names are
+/// made up.
 final disputesFixtures = <String, FakeHandler>{
   'table:disputes': (_) => [sampleDisputeRow],
   'table:businesses': (_) => [
@@ -21,7 +22,7 @@ final disputesFixtures = <String, FakeHandler>{
   'table:dispute_events': (_) => sampleDisputeEvents,
   'dispute_decision_preview': samplePreview,
   'decide_dispute': sampleDecide,
-  'table:approval_requests': (_) => sampleApprovalRows,
+  'approval_queue': (_) => sampleApprovalRows,
   'decide_approval': (p) => {'status': p['p_approve'] == true ? 'approved' : 'rejected'},
 };
 
@@ -156,43 +157,35 @@ Object? sampleDecide(Map<String, Object?> p) {
   };
 }
 
-/// `approval_requests` rows waiting for a second approver (approved extra
-/// C4, not on the board).
+/// `approval_queue` rows waiting for a second approver (approved extra C4,
+/// not on the board), as Sam sees them: the Ledgerly release is his own.
 const sampleApprovalRows = <Map<String, Object?>>[
   {
-    'id': 'apr_harlow',
+    'request_id': 'apr_harlow',
     'kind': 'refund',
-    'target_id': 'ref_harlow_nimbus',
-    'vendor_id': 'ven_nimbus_hr',
     'amount_minor': 62000,
     'currency': 'GBP',
     'reason': 'Poolr decision: setup never delivered.',
-    'requested_by': 'staff_ada',
-    'status': 'pending',
-    'decided_by': null,
-    'decided_at': null,
     'created_at': '2026-12-05T15:20:00Z',
-    'fixture_payee': 'Harlow Physio',
-    'fixture_context': 'Nimbus HR dispute',
-    'fixture_requested_by_name': 'Ada Admin',
-    'fixture_vendor_team_staff_ids': ['staff_nimbus_ops'],
+    'is_mine': false,
+    'requested_by': 'Ada Admin',
+    'vendor_name': 'Nimbus HR',
+    'payee': 'Harlow Physio',
+    'context': {'charge_id': 'chg_harlow_nov', 'source': 'dispute', 'case_number': 'PR-1038'},
+    'on_vendor_team': false,
   },
   {
-    'id': 'apr_ledgerly',
+    'request_id': 'apr_ledgerly',
     'kind': 'payout_release',
-    'target_id': 'pay_ledgerly_dec',
-    'vendor_id': 'ven_ledgerly',
     'amount_minor': 124000,
     'currency': 'GBP',
     'reason': 'Bank details checked with the vendor.',
-    'requested_by': 'staff_sam',
-    'status': 'pending',
-    'decided_by': null,
-    'decided_at': null,
     'created_at': '2026-12-06T09:10:00Z',
-    'fixture_payee': 'Ledgerly',
-    'fixture_context': 'payout',
-    'fixture_requested_by_name': 'Sam Okafor',
-    'fixture_vendor_team_staff_ids': <String>[],
+    'is_mine': true,
+    'requested_by': 'Sam Okafor',
+    'vendor_name': 'Ledgerly',
+    'payee': 'Ledgerly',
+    'context': {'payout_id': 'pay_ledgerly_dec', 'scheduled_for': '2026-12-08', 'hold_reason': 'bank_change'},
+    'on_vendor_team': false,
   },
 ];

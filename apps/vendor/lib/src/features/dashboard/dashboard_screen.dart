@@ -4,11 +4,13 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../../common/async_page.dart';
 import '../../common/portal_widgets.dart';
 import '../../providers.dart';
 import '../../routes.dart';
 import '../../shell/portal_shell.dart';
 import 'dashboard_data.dart';
+import 'dashboard_repository.dart';
 
 /// Board V2. Dashboard: greeting, Stamp of Trust, key figures, pools that
 /// need the vendor, next payouts and what members said this month.
@@ -19,38 +21,44 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final now = ref.watch(clockProvider)();
     final vendor = ref.watch(vendorIdentityProvider);
-    final data = ref.watch(dashboardDataProvider);
     final greeting = now.hour < 12
         ? 'Good morning'
         : now.hour < 18
         ? 'Good afternoon'
         : 'Good evening';
 
-    return PortalPage(
-      children: [
-        PortalHeading(
-          kicker: DateFormat('EEEE d MMMM').format(now),
-          title: '$greeting, ${vendor.shortName}',
-          action: _BlueButton(label: 'Edit your deal', onPressed: () => context.go(Routes.deal)),
-        ),
-        const SizedBox(height: 20),
-        _TrustCard(trust: data.trust),
-        const SizedBox(height: 16),
-        _StatsGrid(stats: data.stats),
-        const SizedBox(height: 16),
-        _FlexRow(
-          gap: 16,
-          // CSS flex: 2 1 520px and 1 1 280px (content box, so +42 each).
-          bases: const [562, 322],
-          grows: const [2, 1],
-          children: [
+    return AsyncPage(
+      value: ref.watch(dashboardDataProvider),
+      onRetry: () => ref.invalidate(vendorDashboardProvider),
+      data: (data) => PortalPage(
+        children: [
+          PortalHeading(
+            kicker: DateFormat('EEEE d MMMM').format(now),
+            title: '$greeting, ${vendor.shortName}',
+            action: _BlueButton(label: 'Edit your deal', onPressed: () => context.go(Routes.deal)),
+          ),
+          const SizedBox(height: 20),
+          _TrustCard(trust: data.trust),
+          const SizedBox(height: 16),
+          _StatsGrid(stats: data.stats),
+          const SizedBox(height: 16),
+          if (data.payouts case final payouts?)
+            _FlexRow(
+              gap: 16,
+              // CSS flex: 2 1 520px and 1 1 280px (content box, so +42 each).
+              bases: const [562, 322],
+              grows: const [2, 1],
+              children: [
+                _PoolsCard(count: data.poolCount, pools: data.pools),
+                _PayoutsCard(payouts: payouts),
+              ],
+            )
+          else
+            // Support role: no money, so no payouts card.
             _PoolsCard(count: data.poolCount, pools: data.pools),
-            _PayoutsCard(payouts: data.payouts),
-          ],
-        ),
-        const SizedBox(height: 16),
-        _QuotesCard(quotes: data.quotes),
-      ],
+          if (data.quotes.isNotEmpty) ...[const SizedBox(height: 16), _QuotesCard(quotes: data.quotes)],
+        ],
+      ),
     );
   }
 }
@@ -235,7 +243,9 @@ class _TrustCard extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Semantics(
-          label: 'Score ${trust.score} of 100. ${trust.nextGrade} at ${trust.nextGradeAt}.',
+          label: trust.nextGrade == null
+              ? 'Score ${trust.score} of 100.'
+              : 'Score ${trust.score} of 100. ${trust.nextGrade} at ${trust.nextGradeAt}.',
           child: SizedBox(
             height: 12,
             child: LayoutBuilder(
@@ -255,11 +265,12 @@ class _TrustCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(PoolrRadius.pill),
                     ),
                   ),
-                  Positioned(
-                    left: c.maxWidth * trust.nextGradeAt / 100,
-                    top: -6,
-                    child: Container(width: 2, height: 24, color: PoolrColors.green),
-                  ),
+                  if (trust.nextGradeAt case final at?)
+                    Positioned(
+                      left: c.maxWidth * at / 100,
+                      top: -6,
+                      child: Container(width: 2, height: 24, color: PoolrColors.green),
+                    ),
                 ],
               ),
             ),
@@ -270,10 +281,11 @@ class _TrustCard extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text('Now ${trust.score}', style: PoolrType.small.copyWith(height: _lh)),
-            Text(
-              '${trust.nextGrade} at ${trust.nextGradeAt}',
-              style: PoolrType.small.copyWith(height: _lh, color: PoolrColors.green, fontWeight: FontWeight.w700),
-            ),
+            if (trust.nextGrade != null)
+              Text(
+                '${trust.nextGrade} at ${trust.nextGradeAt}',
+                style: PoolrType.small.copyWith(height: _lh, color: PoolrColors.green, fontWeight: FontWeight.w700),
+              ),
           ],
         ),
       ],
@@ -290,16 +302,23 @@ class _TrustCard extends StatelessWidget {
             '${trust.pointsToNext} points to ${trust.nextGrade}',
             style: PoolrType.strong.copyWith(fontSize: 15, height: _lh),
           ),
-          const SizedBox(height: 6),
-          Text(trust.biggestWin, style: PoolrType.bodySm.copyWith(color: PoolrColors.ink, height: 1.5)),
-          const SizedBox(height: 10),
-          Text(
-            trust.nextGradePerks,
-            style: PoolrType.strong.copyWith(fontSize: 13, height: _lh, color: PoolrColors.blue),
-          ),
+          if (trust.biggestWin case final win?) ...[
+            const SizedBox(height: 6),
+            Text(win, style: PoolrType.bodySm.copyWith(color: PoolrColors.ink, height: 1.5)),
+          ],
+          if (trust.nextGradePerks case final perks?) ...[
+            const SizedBox(height: 10),
+            Text(
+              perks,
+              style: PoolrType.strong.copyWith(fontSize: 13, height: _lh, color: PoolrColors.blue),
+            ),
+          ],
         ],
       ),
     );
+
+    // At the top grade there is no next grade to work towards.
+    if (trust.nextGrade == null) return PortalCard(child: meter);
 
     return PortalCard(
       child: LayoutBuilder(
@@ -466,8 +485,16 @@ class _PoolsCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
+          if (pools.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'No pools need you right now.',
+                style: PoolrType.bodySm.copyWith(height: _lh, color: PoolrColors.slate),
+              ),
+            )
           // A phone scrolls the table sideways (the board's overflow-x: auto).
-          if (isPhone(context))
+          else if (isPhone(context))
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: SizedBox(width: 600, child: table),
@@ -494,6 +521,14 @@ class _PayoutsCard extends StatelessWidget {
         children: [
           Semantics(header: true, child: Text('Next payouts', style: _h2)),
           const SizedBox(height: 6),
+          if (payouts.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                'No payouts scheduled yet.',
+                style: PoolrType.bodySm.copyWith(height: _lh, color: PoolrColors.slate),
+              ),
+            ),
           for (final p in payouts)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 12),

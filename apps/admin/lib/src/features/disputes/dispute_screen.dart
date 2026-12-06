@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:poolr_core/poolr_core.dart';
+import 'package:poolr_core/poolr_core.dart' hide DisputeEvent;
 import 'package:poolr_ui/poolr_ui.dart';
 
 import '../../auth/reauth.dart';
@@ -82,7 +82,12 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
             _WhatHappened(d.events),
             _ClaudeSummary(d, fmt: fmt),
           ],
-          right: [_decisionCard(d, fmt), const _ApprovalQueueCard()],
+          right: [
+            _decisionCard(d, fmt),
+            // `approval_queue` is finance and admin only: inspectors never
+            // see the card and the page never asks for it.
+            if (canSeeApprovalQueue(ref.watch(staffRoleProvider))) const _ApprovalQueueCard(),
+          ],
         ),
       ],
     );
@@ -192,7 +197,7 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
       if (!mounted) return;
       if (decision.waitingForSecondApprover) {
         setState(() => _waitingForApprover = true);
-        ref.invalidate(approvalRequestsProvider);
+        if (canSeeApprovalQueue(ref.read(staffRoleProvider))) ref.invalidate(approvalRequestsProvider);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Decision sent to both sides')));
         ref.invalidate(disputeCaseProvider);
@@ -526,7 +531,6 @@ class _ApprovalQueueCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(approvalQueueProvider);
-    final staff = ref.watch(staffUserProvider);
     final money = ref.watch(moneyFormatProvider);
 
     // `decide_approval`. The server asks for a fresh "Confirm it's you"
@@ -565,12 +569,7 @@ class _ApprovalQueueCard extends ConsumerWidget {
                 ),
                 child: _ApprovalRow(
                   request: requests[i],
-                  line: _line(
-                    requests[i],
-                    money.format(Money(requests[i].amountMinor, requests[i].currency)),
-                    staff.id,
-                  ),
-                  canApprove: requests[i].canBeApprovedBy(staff.id),
+                  line: _line(requests[i], money.format(Money(requests[i].amountMinor, requests[i].currency))),
                   onApprove: () => decide(requests[i], approve: true),
                   onReject: () => decide(requests[i], approve: false),
                 ),
@@ -582,24 +581,17 @@ class _ApprovalQueueCard extends ConsumerWidget {
     );
   }
 
-  static String _line(ApprovalRequest r, String amount, String staffId) {
-    final you = r.requestedById == staffId ? ' (you)' : '';
-    return '${r.kind.label} $amount to ${r.payee} · ${r.context} · asked by ${r.requestedByName}$you';
+  static String _line(ApprovalRequest r, String amount) {
+    final you = r.isMine ? ' (you)' : '';
+    return '${r.kind.label} $amount to ${r.payee} · ${r.context} · asked by ${r.requestedBy}$you';
   }
 }
 
 class _ApprovalRow extends StatelessWidget {
-  const _ApprovalRow({
-    required this.request,
-    required this.line,
-    required this.canApprove,
-    required this.onApprove,
-    required this.onReject,
-  });
+  const _ApprovalRow({required this.request, required this.line, required this.onApprove, required this.onReject});
 
   final ApprovalRequest request;
   final String line;
-  final bool canApprove;
   final VoidCallback onApprove;
   final VoidCallback onReject;
 
@@ -608,9 +600,17 @@ class _ApprovalRow extends StatelessWidget {
     final Widget foot = switch (request.status) {
       ApprovalStatus.approved => const AdminPill('Approved', tone: PillTone.green),
       ApprovalStatus.rejected => const AdminPill('Rejected', tone: PillTone.red),
-      // The requester and the vendor's own team never see Approve
-      // (the server refuses them: SECOND_ADMIN_REQUIRED or NOT_ALLOWED).
-      ApprovalStatus.waiting when !canApprove => Text('Someone else must approve this.', style: AdminText.k),
+      // The requester and the vendor's own team never see Approve (the
+      // server refuses them too: SECOND_ADMIN_REQUIRED or NOT_ALLOWED).
+      ApprovalStatus.waiting when request.isMine => Text('Someone else must approve this.', style: AdminText.k),
+      ApprovalStatus.waiting when request.onVendorTeam => Text(
+        "You're on this vendor's team, so someone else must approve this.",
+        style: AdminText.k,
+      ),
+      ApprovalStatus.waiting when request.kind == ApprovalKind.unknown => Text(
+        'Needs review in a newer version of the portal',
+        style: AdminText.k,
+      ),
       ApprovalStatus.waiting => Wrap(
         spacing: 8,
         children: [

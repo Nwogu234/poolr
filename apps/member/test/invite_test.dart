@@ -6,7 +6,7 @@ import 'helpers.dart';
 void main() {
   testWidgets('invite link opens signed out and shows the pool', (tester) async {
     await pumpMemberApp(tester, location: '/p/payflow-bright-dental');
-    // Signed out: first name and business only, never the full name (CLEMENCE, 6 Dec).
+    // Signed out: first name and business only, never the full name (owner decision, 6 Dec).
     expect(find.text('Aisha from Bright Dental Ltd has invited you to pool on Payflow'), findsOneWidget);
     expect(find.textContaining('Okafor'), findsNothing);
     expect(find.text('Join this pool for free'), findsOneWidget);
@@ -30,7 +30,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Harlow Physio Ltd'));
     await tester.enterText(find.byType(TextField).at(1), 'Sam Harlow');
-    await tester.enterText(find.byType(TextField).at(2), 'sam@harlowphysio.co.uk');
+    await tester.enterText(find.byType(TextField).at(2), 'sam@example.com');
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     expect(find.text('Check your email'), findsOneWidget);

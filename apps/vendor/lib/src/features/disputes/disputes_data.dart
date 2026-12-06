@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/backend.dart';
+import 'disputes_repository.dart';
+
 /// The three ways a vendor can answer a dispute (`respond_dispute.p_action`).
 enum DisputeAction {
   refundAndClose('refund_and_close'),
@@ -32,7 +35,9 @@ class DisputeEvent {
   /// Written by a person: always shown as plain text.
   final String body;
 
-  /// File names of attached evidence ("invoice-nov.pdf").
+  /// Paths of attached files in the private `evidence` bucket
+  /// (`<uploader id>/invoice-nov.pdf`). The page shows the file name and
+  /// opens a short-lived signed link.
   final List<String> evidence;
 }
 
@@ -44,11 +49,12 @@ class VendorDispute {
     required this.businessName,
     required this.details,
     required this.vendorReplyDue,
-    required this.vendorReplyDueLabel,
     required this.heldMinor,
     required this.refundMinor,
     required this.currency,
     required this.events,
+    this.status = 'open',
+    this.kind = 'member_problem',
   });
 
   final String id;
@@ -57,20 +63,27 @@ class VendorDispute {
 
   /// The member's complaint, shown as the card title.
   final String details;
-  final DateTime vendorReplyDue;
 
-  /// Deadline as the board prints it ("Wed 10 Dec"). The board says Wed, but
-  /// 10 Dec 2026 is a Thursday, so the label is kept as data until the real
-  /// `vendor_reply_due` is wired in.
-  final String vendorReplyDueLabel;
+  /// Null on removal requests (they go straight to Poolr).
+  final DateTime? vendorReplyDue;
 
-  /// Payment paused while the case is open (£38).
-  final int heldMinor;
+  /// Payment paused while the case is open (£38). May be null.
+  final int? heldMinor;
 
-  /// Refund the member asks for (£4).
-  final int refundMinor;
+  /// Refund offered by "Refund … and close it" (£4). Null when unknown.
+  final int? refundMinor;
   final String currency;
   final List<DisputeEvent> events;
+
+  /// open, vendor_replied or escalated.
+  final String status;
+
+  /// member_problem or vendor_removal.
+  final String kind;
+
+  /// `respond_dispute` only takes member problems that are open or
+  /// already answered; escalated cases are with Poolr.
+  bool get canRespond => kind == 'member_problem' && (status == 'open' || status == 'vendor_replied');
 }
 
 /// The vendor's dispute record (`vendor_dispute_record`).
@@ -85,7 +98,9 @@ class VendorDisputeRecord {
   final int strikes;
   final int upheldRatePct;
   final int resolvedByYou;
-  final int medianDaysToFix;
+
+  /// Median days to fix, to one decimal; null before any case is resolved.
+  final double? medianDaysToFix;
 }
 
 /// A finished case in the "Closed" list.
@@ -103,60 +118,28 @@ class DisputesPageData {
     required this.open,
     required this.record,
     required this.closed,
-    required this.draftReply,
-    required this.suggestedAction,
+    this.draftReply,
+    this.suggestedAction,
   });
 
   final List<VendorDispute> open;
   final VendorDisputeRecord record;
   final List<ClosedDispute> closed;
 
-  /// Text already in the reply box on the board.
-  final String draftReply;
+  /// Text already in the reply box: the board's example in sample mode
+  /// only; null on real data (the box starts empty).
+  final String? draftReply;
 
-  /// Option selected on the board.
-  final DisputeAction suggestedAction;
+  /// Option already chosen: the board's in sample mode only; null on real
+  /// data, so the vendor must pick (one click must never admit fault).
+  final DisputeAction? suggestedAction;
 }
 
-/// Sample data from board V7, replaced by Supabase reads when wired.
-final disputesPageProvider = Provider<DisputesPageData>(
-  (ref) => DisputesPageData(
-    open: [
-      VendorDispute(
-        id: 'dsp_bean_there_nov',
-        poolName: 'York Cafés pool',
-        businessName: 'Bean There Ltd',
-        details: '"Charged for 6 payslips, our plan covers 5"',
-        vendorReplyDue: DateTime(2026, 12, 10),
-        vendorReplyDueLabel: 'Wed 10 Dec',
-        heldMinor: 3800,
-        refundMinor: 400,
-        currency: 'GBP',
-        events: [
-          DisputeEvent(
-            actorRole: 'member',
-            actorName: 'Bean There Ltd',
-            createdAt: DateTime(2026, 12, 3, 9),
-            body:
-                'November invoice shows 6 payslips at £4 extra. The listing says up to 5 included. Asking for £4 back.',
-            evidence: const ['invoice-nov.pdf'],
-          ),
-          DisputeEvent(
-            actorRole: 'system',
-            actorName: 'Poolr',
-            createdAt: DateTime(2026, 12, 3, 9, 1),
-            body: "Only Bean There's November payment (£38) is paused while this is open. Everything else pays as normal.",
-          ),
-        ],
-      ),
-    ],
-    record: const VendorDisputeRecord(strikes: 0, upheldRatePct: 0, resolvedByYou: 3, medianDaysToFix: 1),
-    closed: const [
-      ClosedDispute(month: 'Oct', title: 'Late setup, Leeds', outcome: 'Resolved by you'),
-      ClosedDispute(month: 'Aug', title: 'Wrong VAT rate', outcome: 'Resolved by you'),
-      ClosedDispute(month: 'Jul', title: 'Login issue', outcome: 'Resolved by you'),
-    ],
-    draftReply: 'Sorry, our billing counted a leaver twice. Refunded, and fixed for everyone.',
-    suggestedAction: DisputeAction.refundAndClose,
-  ),
-);
+/// The Disputes page for the vendor the portal is showing.
+final disputesPageProvider = FutureProvider<DisputesPageData>((ref) async {
+  final vendor = ref.watch(currentVendorProvider);
+  if (vendor == null) throw StateError('No vendor');
+  return ref
+      .watch(disputesRepositoryProvider)
+      .load(vendorId: vendor.vendorId, vendorName: vendor.businessName, vendorCurrency: vendor.currency);
+});

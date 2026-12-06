@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'common/link_not_valid_screen.dart';
+import 'common/load_failed_screen.dart';
+import 'data/account/supabase_account_repository.dart';
 import 'features/account/account_screen.dart';
 import 'features/account/business_team_screen.dart';
 import 'features/account/notification_settings_screen.dart';
@@ -29,6 +32,7 @@ import 'features/onboarding/interests_screen.dart';
 import 'features/onboarding/welcome_screen.dart';
 import 'features/pools/comments_screen.dart';
 import 'features/pools/connect_pool_screen.dart';
+import 'features/pools/feedback_screen.dart';
 import 'features/pools/joined_screen.dart';
 import 'features/pools/leave_pool_screen.dart';
 import 'features/pools/my_pools_screen.dart';
@@ -39,6 +43,13 @@ import 'features/pools/start_pool_screen.dart';
 import 'features/resources/resources_screen.dart';
 import 'providers.dart';
 import 'routes.dart';
+
+/// Share slugs in invite links (`/p/<slug>`): 4 to 64 letters, digits or
+/// hyphens. Anything else never reaches the backend and shows the "link not
+/// valid" page.
+bool isValidShareSlug(String slug) => _shareSlug.hasMatch(slug);
+
+final _shareSlug = RegExp(r'^[A-Za-z0-9-]{4,64}$');
 
 /// Routes anyone can open without being signed in.
 bool _isPublic(String path) =>
@@ -56,10 +67,18 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: Routes.deals,
     refreshListenable: refresh,
+    // UX only: sends people to the right screen. It protects nothing; the
+    // real gate is row level security and the RPCs' own checks.
     redirect: (context, state) {
       final user = repo.currentUser;
       final path = state.uri.path;
       if (user == null) return _isPublic(path) ? null : Routes.welcome;
+      // Signed in but the account couldn't be read (e.g. offline): never
+      // guess "no business yet"; offer "Try again" instead.
+      if (repo is SupabaseAccountRepository && repo.loadFailed) {
+        return path == Routes.loadFailed ? null : Routes.loadFailed;
+      }
+      if (path == Routes.loadFailed) return Routes.deals;
       // Signed in but onboarding unfinished: finish the business step first.
       if (!user.isOnboarded && !_isPublic(path)) return Routes.business;
       return null;
@@ -73,15 +92,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.choices, builder: (_, _) => const ChoicesScreen()),
       GoRoute(path: Routes.done, builder: (_, _) => const DoneScreen()),
       GoRoute(path: Routes.signIn, builder: (_, _) => const EmailEntryScreen(signIn: true)),
+      GoRoute(path: Routes.loadFailed, builder: (_, _) => const LoadFailedScreen()),
       GoRoute(
+        // Opened from the web and from App Links / Universal Links
+        // (https://poolr.co.uk/p/<slug>).
         path: '/p/:slug',
-        builder: (_, s) => InviteScreen(slug: s.pathParameters['slug']!),
+        builder: (_, s) => _withValidSlug(s, (slug) => InviteScreen(slug: slug)),
         routes: [
           GoRoute(
             path: 'join',
-            builder: (_, s) => WebSignUpScreen(slug: s.pathParameters['slug']!),
+            builder: (_, s) => _withValidSlug(s, (slug) => WebSignUpScreen(slug: slug)),
           ),
-          GoRoute(path: 'code', builder: (_, _) => const EmailCodeScreen()),
+          GoRoute(path: 'code', builder: (_, s) => _withValidSlug(s, (_) => const EmailCodeScreen())),
         ],
       ),
       GoRoute(
@@ -142,6 +164,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'problem',
             builder: (_, s) => ReportProblemScreen(poolId: s.pathParameters['id']!),
           ),
+          GoRoute(
+            path: 'feedback',
+            builder: (_, s) => FeedbackScreen(poolId: s.pathParameters['id']!),
+          ),
         ],
       ),
       GoRoute(path: Routes.start, builder: (_, _) => const StartPoolScreen()),
@@ -167,3 +193,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+Widget _withValidSlug(GoRouterState s, Widget Function(String slug) page) {
+  final slug = s.pathParameters['slug'] ?? '';
+  return isValidShareSlug(slug) ? page(slug) : const LinkNotValidScreen();
+}

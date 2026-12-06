@@ -37,6 +37,10 @@ class _BusinessScreenState extends ConsumerState<BusinessScreen> {
     try {
       await ref.read(onboardingProvider.notifier).createBusiness();
       if (mounted) await context.push(Routes.interests);
+    } on TeamException catch (e) {
+      // The backend refused the business name (web or email address in it).
+      if (e.code != TeamException.invalidInput) rethrow;
+      if (mounted) setState(() => _error = context.l10n.businessTeamNameInvalid);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

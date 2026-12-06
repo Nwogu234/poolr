@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
+import '../../providers.dart';
 import '../../routes.dart';
+import 'dashboard_repository.dart';
 
 /// Colour of a status pill or a figure's note line on the dashboard.
 enum DashTone { blue, green, amber, slate }
@@ -21,16 +24,18 @@ class TrustSummary {
 
   /// Score out of 100, from `vendors.score`.
   final int score;
-  final String nextGrade;
-  final int nextGradeAt;
+
+  /// Null at the top grade (no marker, no advice panel).
+  final String? nextGrade;
+  final int? nextGradeAt;
 
   /// Plain-English advice on how to reach the next grade.
-  final String biggestWin;
+  final String? biggestWin;
 
   /// What changes at the next grade.
-  final String nextGradePerks;
+  final String? nextGradePerks;
 
-  int get pointsToNext => nextGradeAt - score;
+  int get pointsToNext => (nextGradeAt ?? score) - score;
 }
 
 /// One of the four figures under the Stamp of Trust.
@@ -102,84 +107,153 @@ class DashboardData {
   /// Total pools, for the "All 9 pools" link.
   final int poolCount;
   final List<PoolNeed> pools;
-  final List<UpcomingPayout> payouts;
+
+  /// Null for the support role: the payouts card is hidden.
+  final List<UpcomingPayout>? payouts;
+
+  /// Empty hides the card.
   final List<MemberQuote> quotes;
 }
 
-/// Sample data from board V2. Replaced by Supabase reads later.
-final dashboardDataProvider = Provider<DashboardData>(
-  (ref) => DashboardData(
-    trust: const TrustSummary(
-      grade: 'Good',
-      score: 74,
-      nextGrade: 'Outstanding',
-      nextGradeAt: 85,
-      biggestWin:
-          "Your biggest win is support. Reply to members within 4 hours, like other Good vendors do, and you'd "
-          'gain about 8 points.',
-      nextGradePerks: 'At Outstanding: fee drops from 10% to 7% · payouts in 2 days · top placement',
+/// Board V2 from `vendor_dashboard`.
+final dashboardDataProvider = FutureProvider<DashboardData>((ref) async {
+  final d = await ref.watch(vendorDashboardProvider.future);
+  return dashboardFromContract(d, now: ref.watch(clockProvider)(), canSeeMoney: ref.watch(canSeeMoneyProvider));
+});
+
+/// Maps `vendor_dashboard` onto board V2's view models.
+DashboardData dashboardFromContract(VendorDashboard d, {required DateTime now, required bool canSeeMoney}) {
+  final next = d.nextGrade;
+  final nextLabel = next == null ? null : gradeLabel(next.grade);
+  return DashboardData(
+    trust: TrustSummary(
+      grade: gradeLabel(d.grade),
+      score: d.score ?? 0,
+      nextGrade: nextLabel,
+      nextGradeAt: next?.atScore,
+      biggestWin: next?.tip,
+      nextGradePerks: (next == null || next.perks.isEmpty) ? null : 'At $nextLabel: ${next.perks.join(' · ')}',
     ),
-    stats: const [
-      DashStat(label: 'Members who renewed', value: '90%', note: '28 of 31 · above average', noteTone: DashTone.green),
-      DashStat(
-        label: 'First reply to members',
-        value: '22 hrs',
-        note: 'Good vendors average 4 hrs',
-        noteTone: DashTone.amber,
-      ),
-      DashStat(label: 'Delivered on time', value: '100%', note: '186 of 186 payroll runs', noteTone: DashTone.green),
-      DashStat(label: 'Strikes', value: '0', note: 'Clean since March', noteTone: DashTone.slate),
-    ],
+    stats: [_renewals(d.renewals), _firstReply(d.firstReplyHours), _onTime(d.onTime), _strikes(d.strikes, now)],
+    // TODO(contract): vendor_dashboard has no total pool count; sample value kept.
     poolCount: 9,
-    pools: [
-      const PoolNeed(
-        poolId: 'pool-3',
-        name: 'Bright Dental pool',
-        seatsNow: 2,
-        seats: 5,
+    pools: [for (final p in d.poolsNeedingYou) ?_poolNeed(p, now)],
+    payouts: canSeeMoney
+        ? [
+            for (final p in d.nextPayouts)
+              UpcomingPayout(scheduledFor: p.scheduledFor, amountMinor: p.amountMinor, currency: p.currency),
+          ]
+        : null,
+    quotes: [for (final q in d.memberQuotes) MemberQuote(text: q.text, who: quoteWho(q), happy: q.tone == 'good')],
+  );
+}
+
+/// "Hair salon, Leeds", or the business type alone when the town is null.
+String quoteWho(QuoteRow q) {
+  final type = q.businessType?.trim() ?? '';
+  final town = q.town?.trim() ?? '';
+  if (town.isEmpty) return type;
+  if (type.isEmpty) return town;
+  return '$type, $town';
+}
+
+const _dash = '\u2013';
+
+DashStat _renewals(Renewals r) {
+  const label = 'Members who renewed';
+  if (r.pct == null) {
+    return const DashStat(label: label, value: _dash, note: 'Not enough members yet', noteTone: DashTone.slate);
+  }
+  final counts = (r.renewed != null && r.total != null) ? '${r.renewed} of ${r.total}' : null;
+  final platform = r.platformPct;
+  final (compare, tone) = platform == null
+      ? (null, DashTone.slate)
+      : r.pct!.round() > platform.round()
+      ? ('above average', DashTone.green)
+      : r.pct!.round() < platform.round()
+      ? ('below average', DashTone.amber)
+      : ('about average', DashTone.slate);
+  return DashStat(label: label, value: '${r.pct!.round()}%', note: [?counts, ?compare].join(' · '), noteTone: tone);
+}
+
+DashStat _firstReply(num? hours) {
+  final h = hours?.round();
+  return DashStat(
+    label: 'First reply to members',
+    value: h == null ? _dash : '$h ${h == 1 ? 'hr' : 'hrs'}',
+    // TODO(contract): first_reply_hours has no grade average; the board's comparison is kept as sample text.
+    note: 'Good vendors average 4 hrs',
+    noteTone: DashTone.amber,
+  );
+}
+
+DashStat _onTime(OnTime o) {
+  const label = 'Delivered on time';
+  if (o.total <= 0) {
+    return const DashStat(label: label, value: _dash, note: 'None due yet', noteTone: DashTone.slate);
+  }
+  return DashStat(
+    label: label,
+    value: '${(100 * o.delivered / o.total).round()}%',
+    note: '${o.delivered} of ${o.total} ${o.unitLabel}'.trim(),
+    noteTone: o.delivered >= o.total ? DashTone.green : DashTone.amber,
+  );
+}
+
+DashStat _strikes(Strikes s, DateTime now) {
+  final since = s.cleanSince;
+  final month = since == null ? null : DateFormat(since.year == now.year ? 'MMMM' : 'MMMM y').format(since);
+  return DashStat(
+    label: 'Strikes',
+    value: '${s.count}',
+    note: month == null ? '' : (s.count == 0 ? 'Clean since $month' : 'Last strike in $month'),
+    noteTone: s.count == 0 ? DashTone.slate : DashTone.amber,
+  );
+}
+
+PoolNeed? _poolNeed(PoolNeedingYou p, DateTime now) {
+  switch (p.status) {
+    case 'forming':
+      return PoolNeed(
+        poolId: p.poolId,
+        name: p.label,
+        seatsNow: p.seatsNow,
+        seats: p.maxSeats,
         status: 'Forming',
         statusTone: DashTone.blue,
-        action: 'Nothing, starts at 3',
-      ),
-      PoolNeed(
-        poolId: 'pool-7',
-        name: 'Leeds Salons pool',
-        seatsNow: 4,
-        seats: 5,
+        action: p.startAt == null ? 'Nothing for now' : 'Nothing, starts at ${p.startAt}',
+      );
+    case 'question_waiting':
+      return PoolNeed(
+        poolId: p.poolId,
+        name: p.label,
+        seatsNow: p.seatsNow,
+        seats: p.maxSeats,
         status: 'Question waiting',
         statusTone: DashTone.amber,
-        action: 'Reply (asked 9 hrs ago)',
-        actionRoute: Routes.pool('pool-7'),
-      ),
-      const PoolNeed(
-        poolId: 'pool-5',
-        name: 'Harrogate Vets pool',
-        seatsNow: 5,
-        seats: 5,
-        status: 'Renewing in 14 days',
+        action: p.askedAt == null ? 'Reply' : 'Reply (asked ${agoLabel(now.difference(p.askedAt!))})',
+        actionRoute: Routes.pool(p.poolId),
+      );
+    case 'renewing':
+      final renews = p.renewsAt;
+      final days = renews == null ? null : _dateOnly(renews).difference(_dateOnly(now)).inDays;
+      return PoolNeed(
+        poolId: p.poolId,
+        name: p.label,
+        seatsNow: p.seatsNow,
+        seats: p.maxSeats,
+        status: switch (days) {
+          null => 'Renewing',
+          <= 0 => 'Renewing today',
+          1 => 'Renewing in 1 day',
+          final n => 'Renewing in $n days',
+        },
         statusTone: DashTone.green,
         action: 'Send a thank-you',
         actionRoute: Routes.pools,
-      ),
-    ],
-    payouts: [
-      // The boards print "Tue 9 / Tue 16 December", which are Tuesdays in 2025 (payout day is Tuesday).
-      // Kept as drawn, like the Payouts page; live data supplies real dates.
-      UpcomingPayout(scheduledFor: DateTime(2025, 12, 9), amountMinor: 102600, currency: 'GBP'),
-      UpcomingPayout(scheduledFor: DateTime(2025, 12, 16), amountMinor: 68400, currency: 'GBP'),
-    ],
-    quotes: const [
-      MemberQuote(
-        text: 'Payroll just happens now. Saved me a whole afternoon a month.',
-        who: 'Hair salon, Leeds',
-        happy: true,
-      ),
-      MemberQuote(
-        text: 'Pension setup was painless. Clear and honest pricing.',
-        who: 'Vet practice, Harrogate',
-        happy: true,
-      ),
-      MemberQuote(text: 'Took two days to hear back at month end.', who: 'Dental practice, Leeds', happy: false),
-    ],
-  ),
-);
+      );
+  }
+  return null;
+}
+
+DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);

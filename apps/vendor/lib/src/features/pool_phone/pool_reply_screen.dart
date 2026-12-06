@@ -2,16 +2,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:poolr_supabase/poolr_supabase.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../../common/async_page.dart';
 import '../../common/portal_widgets.dart';
 import '../../providers.dart';
 import '../../routes.dart';
+import '../pools/pools_repository.dart';
 import 'pool_phone_data.dart';
 
 /// Board M3. Reply in a pool: one member question, the reply box, saved
-/// replies and Send. The vendor's sent replies join the thread and can be
-/// pinned.
+/// replies and Send. The vendor's sent replies join the thread (refetched
+/// from `pool_comments` after `vendor_post_comment`) and can be pinned.
 class PoolReplyScreen extends ConsumerStatefulWidget {
   const PoolReplyScreen({super.key, required this.poolId});
 
@@ -22,10 +25,13 @@ class PoolReplyScreen extends ConsumerStatefulWidget {
 }
 
 class _PoolReplyScreenState extends ConsumerState<PoolReplyScreen> {
-  final _reply = TextEditingController(text: draftReply);
-  List<PoolComment>? _comments;
+  // Starts empty: the backend keeps no drafts.
+  final _reply = TextEditingController();
   bool _blocked = false;
-  int _sent = 0;
+  bool _sending = false;
+
+  /// A refused reply or pin, in plain words.
+  String? _error;
 
   @override
   void initState() {
@@ -41,7 +47,10 @@ class _PoolReplyScreenState extends ConsumerState<PoolReplyScreen> {
 
   void _onReplyChanged() {
     // Rebuild for the Send button; drop the warning once the text changes.
-    setState(() => _blocked = _blocked && hasPaymentDetails(_reply.text));
+    setState(() {
+      _blocked = _blocked && hasPaymentDetails(_reply.text);
+      _error = null;
+    });
   }
 
   void _insertSavedReply(SavedReply saved) {
@@ -58,43 +67,70 @@ class _PoolReplyScreenState extends ConsumerState<PoolReplyScreen> {
     );
   }
 
-  void _send(List<PoolComment> comments) {
+  /// The backend's hint when it gives one, otherwise [fallback].
+  String _refusal(PoolrRpcException e, String fallback) {
+    final hint = e.hint;
+    if (hint != null && hint.trim().isNotEmpty) return hint;
+    if (e.code == 'NOT_ALLOWED') return 'Only the owner and support team can reply in pools.';
+    if (e.code == 'RATE_LIMITED') return 'Too many tries for now. Please wait a little and try again.';
+    return fallback;
+  }
+
+  Future<void> _send(PoolThread pool) async {
     final body = _reply.text.trim();
-    if (body.isEmpty) return;
+    if (body.isEmpty || _sending) return;
+    // A first check here; the server refuses these too.
     if (hasPaymentDetails(body)) {
       setState(() => _blocked = true);
       return;
     }
-    final me = ref.read(vendorIdentityProvider);
-    final now = ref.read(clockProvider)();
-    setState(() {
-      _sent++;
-      _comments = [
-        ...comments,
-        PoolComment(
-          id: 'mine-$_sent',
-          author: CommentAuthor.vendor,
-          authorName: me.shortName,
-          body: body,
-          createdAt: now,
-        ),
-      ];
-    });
-    _reply.clear();
+    setState(() => _sending = true);
+    try {
+      await ref.read(poolsRepositoryProvider).postComment(poolId: pool.id, body: body, parentId: pool.openQuestionId);
+      if (!mounted) return;
+      _reply.clear();
+      ref.invalidate(poolCommentsProvider(pool.id));
+      ref.invalidate(vendorPoolsProvider);
+    } on PoolrRpcException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        if (e.code == 'COMMENT_HAS_PAYMENT_DETAILS') {
+          _blocked = true;
+        } else {
+          _error = _refusal(e, "We couldn't send your reply. Please try again.");
+        }
+      });
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
-  void _togglePin(List<PoolComment> comments, PoolComment c) {
+  Future<void> _togglePin(PoolThread pool, PoolComment c) async {
     if (!c.canPin) return;
-    setState(() {
-      _comments = [for (final x in comments) x.id == c.id ? x.copyWith(pinned: !x.pinned) : x];
-    });
+    setState(() => _error = null);
+    try {
+      await ref.read(poolsRepositoryProvider).pinComment(c.id, pinned: !c.pinned);
+      ref.invalidate(poolCommentsProvider(pool.id));
+    } on PoolrRpcException catch (e) {
+      if (mounted) setState(() => _error = _refusal(e, "We couldn't change the pin. Please try again."));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final pool = ref.watch(poolThreadProvider(widget.poolId));
+    return AsyncPage(
+      value: ref.watch(poolThreadProvider(widget.poolId)),
+      onRetry: () {
+        ref.invalidate(vendorPoolsProvider);
+        ref.invalidate(poolCommentsProvider(widget.poolId));
+      },
+      data: _thread,
+    );
+  }
+
+  Widget _thread(PoolThread pool) {
     final now = ref.watch(clockProvider)();
-    final comments = _comments ?? pool.comments;
+    final comments = pool.comments;
     final caption = PoolrType.caption.copyWith(color: PoolrColors.slate);
 
     return Column(
@@ -148,7 +184,7 @@ class _PoolReplyScreenState extends ConsumerState<PoolReplyScreen> {
                         _CommentBubble(
                           comment: comments[i],
                           ago: timeAgo(comments[i].createdAt, now),
-                          onTogglePin: comments[i].canPin ? () => _togglePin(comments, comments[i]) : null,
+                          onTogglePin: comments[i].canPin ? () => _togglePin(pool, comments[i]) : null,
                         ),
                       ],
                       const SizedBox(height: 11),
@@ -177,12 +213,12 @@ class _PoolReplyScreenState extends ConsumerState<PoolReplyScreen> {
                           ),
                         ),
                       ),
-                      if (_blocked) ...[
+                      if (_blocked || _error != null) ...[
                         const SizedBox(height: 8),
                         Semantics(
                           liveRegion: true,
                           child: Text(
-                            "For your safety, comments can't include card or bank details.",
+                            _blocked ? "For your safety, comments can't include card or bank details." : _error!,
                             style: PoolrType.caption.copyWith(color: PoolrColors.red, fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -192,10 +228,8 @@ class _PoolReplyScreenState extends ConsumerState<PoolReplyScreen> {
                         spacing: 8,
                         runSpacing: 4,
                         children: [
-                          _ReplyChip(
-                            label: 'Saved reply: ${setupTimesReply.label}',
-                            onTap: () => _insertSavedReply(setupTimesReply),
-                          ),
+                          for (final saved in ref.watch(savedRepliesProvider))
+                            _ReplyChip(label: 'Saved reply: ${saved.label}', onTap: () => _insertSavedReply(saved)),
                           // Dictation is not built yet.
                           const _ReplyChip(label: 'Dictate', icon: LucideIcons.mic, onTap: null),
                         ],
@@ -209,7 +243,7 @@ class _PoolReplyScreenState extends ConsumerState<PoolReplyScreen> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-          child: PoolrButton(label: 'Send reply', onPressed: _reply.text.trim().isEmpty ? null : () => _send(comments)),
+          child: PoolrButton(label: 'Send reply', onPressed: _reply.text.trim().isEmpty ? null : () => _send(pool)),
         ),
       ],
     );

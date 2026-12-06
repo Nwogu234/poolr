@@ -52,7 +52,7 @@ class DealCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              VendorLogo(name: d.vendor.name, color: Color(d.vendor.brandColor)),
+              VendorLogo(name: d.vendor.name, color: Color(d.vendor.brandColor), imageUrl: d.vendor.logoUrl),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

@@ -2,14 +2,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:poolr_supabase/poolr_supabase.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
-import '../../common/confirm_code_dialog.dart';
+import '../../common/async_page.dart';
 import '../../common/portal_widgets.dart';
 import '../../data/backend.dart';
 import '../../routes.dart';
+import '../payouts/bank_check.dart';
 import 'settings_data.dart';
 import 'settings_flags.dart';
+import 'settings_invite.dart';
+import 'settings_repository.dart';
 
 /// Board V8. Settings and countries. On a phone this is the "More" tab.
 class SettingsScreen extends ConsumerWidget {
@@ -17,7 +21,21 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(vendorSettingsProvider);
+    return AsyncPage(
+      value: ref.watch(vendorSettingsProvider),
+      onRetry: () => ref.invalidate(vendorSettingsProvider),
+      data: (s) => _SettingsBody(s),
+    );
+  }
+}
+
+class _SettingsBody extends ConsumerWidget {
+  const _SettingsBody(this.s);
+
+  final VendorSettings s;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     return PortalPage(
       children: [
         PortalHeading(
@@ -40,7 +58,8 @@ class SettingsScreen extends ConsumerWidget {
             (true, _CountriesCard(s)),
             (false, _TeamCard(s)),
             (false, _NotificationsCard(s)),
-            (false, _BankCard(s)),
+            // Owner and finance only; hidden for support (bank is null).
+            if (s.hasBank) (false, _BankCard(s)),
             const (false, _LeavingCard()),
           ],
         ),
@@ -193,26 +212,36 @@ class _BusinessCard extends StatelessWidget {
         child: Icon(LucideIcons.check, size: 12, color: PoolrColors.green),
       ),
     );
+    final checks = [
+      if (s.companiesHouseChecked) 'Checked with Companies House',
+      if (s.idVerified) 'ID verified with Stripe',
+    ];
     return _Card(
       title: 'Business',
       gap: 10,
       children: [
         Text(
-          '${s.businessName} · Company no. ${s.companyNumber}\n${s.address}\nVAT ${s.vatNumber}',
+          [
+            '${s.businessName} · Company no. ${s.companyNumber}',
+            ?s.address,
+            if (s.vatNumber != null) 'VAT ${s.vatNumber}',
+          ].join('\n'),
           style: _body.copyWith(height: 1.9, leadingDistribution: TextLeadingDistribution.even),
         ),
-        const SizedBox(height: 10),
-        Text.rich(
-          const TextSpan(
-            children: [
-              tick,
-              TextSpan(text: 'Checked with Companies House · '),
-              tick,
-              TextSpan(text: 'ID verified with Stripe'),
-            ],
+        if (checks.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text.rich(
+            TextSpan(
+              children: [
+                for (var i = 0; i < checks.length; i++) ...[
+                  tick,
+                  TextSpan(text: i < checks.length - 1 ? '${checks[i]} · ' : checks[i]),
+                ],
+              ],
+            ),
+            style: green,
           ),
-          style: green,
-        ),
+        ],
         const SizedBox(height: 6),
         Text('Changing the company or bank account sends you back through a quick check.', style: _k),
       ],
@@ -321,7 +350,13 @@ class _CountriesCard extends StatelessWidget {
           TextSpan(
             children: [
               const TextSpan(text: 'Registered in '),
-              _flagSpan(SellCountry.gb),
+              if (switch (s.countryCode) {
+                    'GB' => SellCountry.gb,
+                    'IE' => SellCountry.ie,
+                    _ => null,
+                  }
+                  case final flag?)
+                _flagSpan(flag),
               TextSpan(text: s.countryName, style: bold),
               TextSpan(text: ' · paid in ${s.currency} · '),
               TextSpan(text: 'This decides your business check and payout currency.', style: _k),
@@ -400,13 +435,27 @@ class _CountriesCard extends StatelessWidget {
   }
 }
 
-class _TeamCard extends StatelessWidget {
+class _TeamCard extends StatefulWidget {
   const _TeamCard(this.s);
 
   final VendorSettings s;
 
   @override
+  State<_TeamCard> createState() => _TeamCardState();
+}
+
+class _TeamCardState extends State<_TeamCard> {
+  /// Who the last invite went to, to say it was sent.
+  String? _sentTo;
+
+  Future<void> _invite() async {
+    final email = await showInviteDialog(context);
+    if (email != null && mounted) setState(() => _sentTo = email);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final s = widget.s;
     return _Card(
       title: 'Team',
       gap: 6,
@@ -427,32 +476,56 @@ class _TeamCard extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: 10),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: _InlineLink(
-            label: '+ Invite someone',
-            // Owner-approved: confirm it's you before any team change. The
-            // invite form itself is not designed yet, so the step ends there.
-            onTap: () => showConfirmCodeDialog(context, email: s.ownerEmail),
+        // Only the owner can invite (invite_vendor_teammate).
+        if (s.canInvite) ...[
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _InlineLink(label: '+ Invite someone', onTap: _invite),
           ),
-        ),
+        ],
+        if (_sentTo case final to?) ...[
+          const SizedBox(height: 6),
+          Semantics(
+            liveRegion: true,
+            child: Text('Invite sent to $to.', style: _k.copyWith(color: PoolrColors.green)),
+          ),
+        ],
       ],
     );
   }
 }
 
-class _NotificationsCard extends StatefulWidget {
+class _NotificationsCard extends ConsumerStatefulWidget {
   const _NotificationsCard(this.s);
 
   final VendorSettings s;
 
   @override
-  State<_NotificationsCard> createState() => _NotificationsCardState();
+  ConsumerState<_NotificationsCard> createState() => _NotificationsCardState();
 }
 
-class _NotificationsCardState extends State<_NotificationsCard> {
+class _NotificationsCardState extends ConsumerState<_NotificationsCard> {
   late final Map<String, bool> _on = {for (final n in widget.s.notifications) n.key: n.on};
+  String? _error;
+
+  /// Ticks the box at once, saves it, and puts it back if the backend says no.
+  Future<void> _set(String kind, bool on) async {
+    setState(() {
+      _on[kind] = on;
+      _error = null;
+    });
+    try {
+      await SettingsRepository(ref.read(poolrApiProvider)).setNotificationPref(kind, on: on);
+      ref.invalidate(vendorSettingsProvider);
+    } on PoolrRpcException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _on[kind] = !on;
+        _error = e.hint ?? "We couldn't save that. Please try again.";
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -461,10 +534,14 @@ class _NotificationsCardState extends State<_NotificationsCard> {
       gap: 10,
       children: [
         for (final n in widget.s.notifications)
-          _CheckRow(
-            label: n.label,
-            value: n.locked || _on[n.key]!,
-            onChanged: n.locked ? null : (v) => setState(() => _on[n.key] = v),
+          _CheckRow(label: n.label, value: n.locked || _on[n.key]!, onChanged: n.locked ? null : (v) => _set(n.key, v)),
+        if (_error case final error?)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(error, style: _k.copyWith(color: PoolrColors.red)),
+            ),
           ),
         Text('Disputes always notify you. They have a reply deadline.', style: _k),
       ],
@@ -530,11 +607,18 @@ class _BankCard extends StatelessWidget {
         Text.rich(
           TextSpan(
             children: [
+              // Bank name and last 4 only, never the full number.
               TextSpan(text: '${s.bankName} ••${s.bankLast4} · '),
               _linkSpan('See payouts', () => context.go(Routes.payouts)),
             ],
           ),
           style: _body,
+        ),
+        // Poolr's bank check, in the contract's words; nothing for support
+        // or when there is no bank yet.
+        BankCheckLine(
+          style: _body.copyWith(fontWeight: FontWeight.w700),
+          padding: const EdgeInsets.only(top: 6),
         ),
       ],
     );

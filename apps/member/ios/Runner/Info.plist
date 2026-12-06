@@ -2,10 +2,15 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Poolr uses your photos only when you attach proof to a problem report.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Poolr uses the microphone when you tap the mic to say what you need.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Poolr turns what you say into text to find pools. Your phone's speech service (Apple) may process the audio.</string>
+	<!-- Universal Links (/p/<slug>) are routed by go_router. -->
+	<key>FlutterDeepLinkingEnabled</key>
+	<true/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

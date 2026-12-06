@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Invite links https://poolr.co.uk/p/<slug> open the app (Universal Links).
+	     Verified against https://poolr.co.uk/.well-known/apple-app-site-association
+	     (template in apps/member/web/.well-known/). Change the host here if APP_HOST
+	     changes; see docs/frontend/go-live.md. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:poolr.co.uk</string>
+	</array>
+</dict>
+</plist>

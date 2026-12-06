@@ -1,5 +1,17 @@
 import 'package:poolr_supabase/poolr_supabase.dart';
 
+import '../features/dashboard/dashboard_fixtures.dart';
+import '../features/deal/deal_fixtures.dart';
+import '../features/disputes/disputes_fixtures.dart';
+import '../features/inspections/inspection_fixtures.dart';
+import '../features/payouts/bank_check_fixtures.dart';
+import '../features/payouts/payouts_fixtures.dart';
+import '../features/pools/pools_fixtures.dart';
+import '../features/settings/settings_fixtures.dart';
+import '../features/verify/verify_fixtures.dart';
+import '../features/vetting/test_login_fixtures.dart';
+import '../features/vetting/vetting_fixtures.dart';
+
 /// Payflow Ltd's vendor id in the sample data.
 const sampleVendorId = '7b3d1c2e-0000-4000-8000-00000000f10e';
 
@@ -12,6 +24,21 @@ const sampleUser = PoolrSession(userId: 'u_tom_payflow', email: 'tom@payflow.co.
 ({FakePoolrApi api, FakeAuthRepository auth}) sampleBackend({bool signedIn = true}) {
   final api = FakePoolrApi();
   registerSignInFixtures(api);
+  // Deals answers vendor_pools and vendor_dashboard too; the Pools and
+  // Dashboard fixtures (the fuller ones) are registered after it and win.
+  registerDealFixtures(api);
+  registerVettingFixtures(api);
+  registerTestLoginFixtures(api);
+  registerDashboardFixtures(api);
+  registerPayoutsFixtures(api);
+  // Payouts, Settings and Vetting all read the bank check.
+  registerBankCheckFixtures(api);
+  // Pools answers confirm_setup for its own seats and Payouts' too.
+  registerPoolsFixtures(api);
+  registerInspectionFixtures(api);
+  registerDisputesFixtures(api);
+  registerSettingsFixtures(api);
+  registerVerifyFixtures(api);
   return (api: api, auth: FakeAuthRepository(signedIn: signedIn ? sampleUser : null));
 }
 

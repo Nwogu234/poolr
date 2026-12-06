@@ -2,18 +2,90 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:poolr_core/poolr_core.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../../common/confirm_its_you.dart';
 import '../../l10n.dart';
+import '../../providers.dart';
 import '../../routes.dart';
+import 'pro_payment_sheet.dart';
+import 'pro_providers.dart';
 
 /// Poolr Pro. Joining any pool stays free; Pro is for starting Connect
 /// pools and the other perks. The price is an example until it is decided.
-class ProScreen extends ConsumerWidget {
+///
+/// "Start Pro" asks our backend for the subscription's first payment
+/// (`pro-checkout`, through [withReauth], C5), takes it with Stripe's own
+/// PaymentSheet, then re-reads Pro for a short while: Stripe's webhook
+/// switches it on.
+class ProScreen extends ConsumerStatefulWidget {
   const ProScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ProScreen> createState() => _ProScreenState();
+}
+
+class _ProScreenState extends ConsumerState<ProScreen> {
+  bool _busy = false;
+
+  void _close() => context.canPop() ? context.pop() : context.go(Routes.pools);
+
+  Future<void> _start() async {
+    if (_busy) return;
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final repo = ref.read(proRepositoryProvider);
+    final sheet = ref.read(proPaymentSheetProvider);
+    final poll = ref.read(proPollProvider);
+    if (!sheet.available) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.proStartFailed)));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final checkout = await withReauth(context, ref, repo.checkout);
+      await sheet.pay(checkout);
+      final on = await _waitForPro(repo, every: poll.every, upTo: poll.upTo);
+      repo.refresh();
+      messenger.showSnackBar(SnackBar(content: Text(on ? l10n.proStarted : l10n.proStartPending)));
+      if (mounted) _close();
+    } on ProPaymentSheetException catch (e) {
+      if (!e.canceled) messenger.showSnackBar(SnackBar(content: Text(l10n.proStartFailed)));
+    } on ReauthRequiredException {
+      // They backed out of "Confirm it's you": nothing to show.
+    } on ProException catch (e) {
+      if (e.code == ProException.wrongState) {
+        // Already Pro (e.g. Stripe's webhook landed after an earlier try).
+        repo.refresh();
+        messenger.showSnackBar(SnackBar(content: Text(l10n.proStarted)));
+        if (mounted) _close();
+      } else {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.proStartFailed)));
+      }
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.proStartFailed)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Re-reads `pro_status` every [every] for up to [upTo]. True once Pro is on.
+  Future<bool> _waitForPro(ProRepository repo, {required Duration every, required Duration upTo}) async {
+    final tries = upTo.inMilliseconds ~/ every.inMilliseconds;
+    for (var i = 0; i <= tries; i++) {
+      if (i > 0) await Future<void>.delayed(every);
+      try {
+        if ((await repo.status()).isPro) return true;
+      } on Object {
+        // Couldn't read this time; try again.
+      }
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final perks = [
       (l10n.proPerk1, l10n.proPerk1Body),
@@ -111,12 +183,12 @@ class ProScreen extends ConsumerWidget {
                       style: FilledButton.styleFrom(
                         backgroundColor: PoolrColors.lightBlue,
                         foregroundColor: PoolrColors.blue,
+                        disabledBackgroundColor: PoolrColors.lightBlue.withValues(alpha: 0.6),
+                        disabledForegroundColor: PoolrColors.blue,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         textStyle: PoolrType.strong.copyWith(fontSize: 16),
                       ),
-                      // Pro billing (Stripe subscription) arrives with the money screens.
-                      onPressed: () =>
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.notAvailableYet))),
+                      onPressed: _busy ? null : _start,
                       child: Text(l10n.startPro('£9')),
                     ),
                   ),

@@ -3,6 +3,7 @@ import 'dart:ui' show CheckedState;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:poolr_admin/src/auth/staff_session.dart';
 import 'package:poolr_admin/src/data/admin_api.dart';
 import 'package:poolr_admin/src/data/fake_admin_api.dart';
 import 'package:poolr_admin/src/features/vetting/vetting_data.dart';
@@ -27,11 +28,11 @@ void main() {
     expect(find.text("Please add your support hours to the listing. Then we'll list you."), findsOneWidget);
   });
 
-  testWidgets('evidence links show a snackbar, not a real link', (tester) async {
+  testWidgets("Claude's evidence notes show a snackbar, not a real link", (tester) async {
     await pumpAdminApp(tester, location: Routes.vetting);
     await tester.tap(find.bySemanticsLabel('Stripe ID and selfie, evidence for Director matches ID'));
     await tester.pump();
-    expect(find.text('Opens a short-lived secure link once connected'), findsOneWidget);
+    expect(find.text("This is Claude's note. There is no file to open."), findsOneWidget);
   });
 
   testWidgets('decision radios: Ask is selected first, taps change it', (tester) async {
@@ -95,12 +96,14 @@ void main() {
       expect(r.shortName, 'Clearcall');
       expect(r.countryCode, 'UK');
       expect(r.stage, 'product_review');
+      expect(r.testLoginSaved, isTrue);
       expect(r.checks, hasLength(7));
       expect(r.checks.first.check, 'Company active, Companies House');
       expect(r.checks.first.result, CheckResult.pass);
       expect(r.checks.first.evidence.single.label, 'No. 13998201, since 2022');
       expect(r.checks[4].result, CheckResult.youCheck);
-      expect(r.checks[4].evidence.first.path, '$vettingSampleVendorId/test-login.pdf');
+      expect(r.checks[4].evidence.first.isTestLogin, isTrue);
+      expect(r.checks[4].evidence.first.path, isNull);
       expect(r.checks.last.result, CheckResult.missing);
       expect(r.checks.last.note, 'Not in the listing');
       expect(r.claudeSummary, startsWith('Small UK business phone provider'));
@@ -112,15 +115,81 @@ void main() {
       expect(r.category!.waitlistAfter, 2);
       expect(r.suggestedDecision, VettingDecision.ask);
       expect(r.suggestedNote, "Please add your support hours to the listing. Then we'll list you.");
-      expect(api.calls.map((c) => c.$1), [
-        'table:vendors',
-        'table:vetting_applications',
-        'vetting_company_check',
-        'admin_categories',
-        'fixture:vetting_ai_precheck',
+      expect(api.calls.map((c) => c.$1), ['vetting_review', 'vetting_company_check', 'admin_categories']);
+      expect(api.calls[0].$2, {'p_vendor_id': vettingSampleVendorId});
+      expect(api.calls[1].$2, {'p_vendor_id': vettingSampleVendorId});
+      expect(api.calls[2].$2, {'p_country_code': null});
+    });
+
+    test('with no vendor given, opens the one waiting longest', () async {
+      final api = FakeAdminApi();
+      await VettingRepository(api).load(null);
+      expect(api.calls.map((c) => c.$1).take(2), ['table:vendors', 'vetting_review']);
+      expect(api.calls[0].$2, {'status': 'vetting', 'order': 'created_at.asc', 'limit': 1});
+      expect(api.calls[1].$2, {'p_vendor_id': vettingSampleVendorId});
+    });
+
+    test('maps a review before Claude has run, with files and no test login', () async {
+      final base = FakeAdminApi();
+      final review = (await base.rpc('vetting_review', {'p_vendor_id': vettingSampleVendorId})).asMap;
+      final api = FakeAdminApi(
+        extra: {
+          'vetting_review': (p) => {
+            ...review,
+            'stage': null,
+            'ai_precheck': null,
+            'test_login_saved': false,
+            'vendor': {...review['vendor'].asMap, 'trading_name': null, 'category': 'Something else'},
+          },
+        },
+      );
+      final r = await VettingRepository(api).load(vettingSampleVendorId);
+      expect(r.shortName, 'Clearcall Ltd');
+      expect(r.stage, isNull);
+      expect(r.testLoginSaved, isFalse);
+      expect(r.checks.single.check, 'Company active, Companies House');
+      expect(r.claudeSummary, '');
+      expect(r.category, isNull);
+      expect(r.suggestedDecision, VettingDecision.ask);
+      expect(r.suggestedNote, '');
+    });
+
+    test('bank check calls send the contract params', () async {
+      final api = FakeAdminApi();
+      final repo = VettingRepository(api);
+      final status = await repo.bankCheckStatus(vettingSampleVendorId);
+      expect((status.label, status.canReveal, status.last4), ('Not checked yet', true, '5678'));
+      final d = await repo.revealBankForCheck(vettingSampleVendorId);
+      expect(
+        (d.checkId, d.sortCodeShown, d.accountNumber, d.payeeName),
+        ('sample-bank-check-1', '11-22-33', '12345678', 'Clearcall Ltd'),
+      );
+      final saved = await repo.recordBankCheck(d.checkId, result: BankCheckResult.match);
+      expect((saved.result, saved.payoutsAllowed), (BankCheckResult.match, true));
+      expect(api.calls.map((c) => c.$2), [
+        {'p_vendor_id': vettingSampleVendorId},
+        {'p_vendor_id': vettingSampleVendorId},
+        {'p_check_id': 'sample-bank-check-1', 'p_result': 'match', 'p_name_returned': null, 'p_note': null},
       ]);
-      expect(api.calls[2].$2, {'p_vendor_id': vettingSampleVendorId});
-      expect(api.calls[3].$2, {'p_country_code': null});
+      expect(api.calls.map((c) => c.$1), [
+        'vendor_bank_check_status',
+        'reveal_vendor_bank_for_check',
+        'record_vendor_bank_check',
+      ]);
+    });
+
+    test('bank check status words', () {
+      String label(String s, {bool onFile = true}) =>
+          BankCheckStatus.fromJson({'status': s, 'number_on_file': onFile}).label;
+      expect(label('no_bank'), 'No bank account added yet');
+      expect(label('needed'), 'Not checked yet');
+      expect(label('match'), 'Match');
+      expect(label('close_match'), 'Close match');
+      expect(label('no_match'), 'No match');
+      expect(label('unavailable'), "Couldn't check");
+      expect(BankCheckStatus.fromJson({'status': 'match', 'number_on_file': true}).canReveal, isFalse);
+      expect(BankCheckStatus.fromJson({'status': 'needed', 'number_on_file': false}).canReveal, isFalse);
+      expect(BankCheckStatus.fromJson({'status': 'no_bank'}).canReveal, isFalse);
     });
 
     test('Companies House row covers not looked up, not found, inactive and a name mismatch', () {
@@ -185,9 +254,9 @@ void main() {
   });
 
   testWidgets('loading, then the application', (tester) async {
-    final vendors = Completer<Object?>();
+    final review = Completer<Object?>();
     final base = FakeAdminApi();
-    final api = FakeAdminApi(extra: {'table:vendors': (p) => vendors.future});
+    final api = FakeAdminApi(extra: {'vetting_review': (p) => review.future});
     final app = await pumpAdminApp(
       tester,
       location: Routes.vetting,
@@ -195,7 +264,7 @@ void main() {
     );
     expect(find.text('Loading the application…'), findsOneWidget);
     expect(find.text("Review Clearcall's application"), findsNothing);
-    vendors.complete(await base.rpc('table:vendors', {'id': vettingSampleVendorId}));
+    review.complete(await base.rpc('vetting_review', {'p_vendor_id': vettingSampleVendorId}));
     await tester.pumpAndSettle();
     expect(find.text('Loading the application…'), findsNothing);
     expect(find.text("Review Clearcall's application"), findsOneWidget);
@@ -221,19 +290,20 @@ void main() {
     expect(find.text("Review Clearcall's application"), findsOneWidget);
   });
 
-  testWidgets('Ask for something first calls vetting_advance with the current stage', (tester) async {
+  testWidgets('Ask for something first calls request_vetting_info with the note', (tester) async {
     final api = FakeAdminApi();
     await pumpAdminApp(tester, location: Routes.vetting, overrides: [adminApiProvider.overrideWithValue(api)]);
     await tester.enterText(find.byType(TextField), 'Please add support hours.');
     await tester.tap(find.text('Send to Clearcall'));
     await tester.pumpAndSettle();
-    final call = api.calls.singleWhere((c) => c.$1 == 'vetting_advance');
+    final call = api.calls.singleWhere((c) => c.$1 == 'request_vetting_info');
     expect(call.$2, {
       'p_vendor_id': vettingSampleVendorId,
-      'p_to_stage': 'product_review',
-      'p_note': 'Please add support hours.',
+      'p_kind': 'other',
+      'p_title': 'Please add this before we list you',
+      'p_body': 'Please add support hours.',
     });
-    expect(api.calls.where((c) => c.$1 == 'vetting_decide'), isEmpty);
+    expect(api.calls.where((c) => c.$1 == 'vetting_decide' || c.$1 == 'vetting_advance'), isEmpty);
   });
 
   testWidgets('Approve calls vetting_decide, then the page reloads when opened again', (tester) async {
@@ -253,7 +323,7 @@ void main() {
     expect(find.text('Sent to Clearcall: Approve and list.'), findsOneWidget);
     expect(app.router.routerDelegate.currentConfiguration.uri.path, Routes.queue);
     await app.go(Routes.vetting);
-    expect(api.calls.where((c) => c.$1 == 'table:vendors' && c.$2.containsKey('id')), hasLength(2));
+    expect(api.calls.where((c) => c.$1 == 'vetting_review'), hasLength(2));
   });
 
   testWidgets('Decline calls vetting_decide with p_approve false', (tester) async {
@@ -286,7 +356,7 @@ void main() {
   });
 
   testWidgets('WRONG_STATE on Ask reads plainly and the page stays', (tester) async {
-    final api = FakeAdminApi(extra: {'vetting_advance': (p) => throw const AdminApiException('WRONG_STATE')});
+    final api = FakeAdminApi(extra: {'request_vetting_info': (p) => throw const AdminApiException('WRONG_STATE')});
     final app = await pumpAdminApp(
       tester,
       location: Routes.vetting,
@@ -296,5 +366,319 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('This has changed since you opened it. Refresh and try again.'), findsOneWidget);
     expect(app.router.routerDelegate.currentConfiguration.uri.path, Routes.vetting);
+  });
+
+  group('documents and test login', () {
+    testWidgets('evidence that is a file shows its name only, no link', (tester) async {
+      final base = FakeAdminApi();
+      final review = (await base.rpc('vetting_review', {'p_vendor_id': vettingSampleVendorId})).asMap;
+      final precheck = review['ai_precheck'].asMap;
+      final api = FakeAdminApi(
+        extra: {
+          'vetting_review': (p) => {
+            ...review,
+            'ai_precheck': {
+              ...precheck,
+              'findings': [
+                {
+                  'check': 'Insurance',
+                  'result': 'you_check',
+                  'evidence': [
+                    {'label': 'insurance.pdf', 'path': '$vettingSampleVendorId/insurance.pdf'},
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      );
+      await pumpAdminApp(tester, location: Routes.vetting, overrides: [adminApiProvider.overrideWithValue(api)]);
+      expect(find.text('insurance.pdf'), findsOneWidget);
+      expect(find.bySemanticsLabel('insurance.pdf, evidence for Insurance'), findsNothing);
+      await tester.tap(find.text('insurance.pdf'));
+      await tester.pump();
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets("Show test login asks Confirm it's you, shows the value once, then forgets it", (tester) async {
+      var calls = 0;
+      final api = FakeAdminApi(
+        extra: {
+          'reveal_vendor_test_login': (p) {
+            if (++calls == 1) throw const AdminApiException('REAUTH_REQUIRED');
+            return {'value': 'tester@example.com / Example-1'};
+          },
+        },
+      );
+      await pumpAdminApp(tester, location: Routes.vetting, overrides: [adminApiProvider.overrideWithValue(api)]);
+      await tester.tap(find.bySemanticsLabel('Show test login, evidence for Product works as described'));
+      await tester.pumpAndSettle();
+      expect(find.text("Confirm it's you"), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, '6-digit code'), '654321');
+      await tester.pump();
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+      expect(find.text('tester@example.com / Example-1'), findsOneWidget);
+      expect(
+        api.calls.where((c) => c.$1 == 'reveal_vendor_test_login').map((c) => c.$2),
+        everyElement({'p_vendor_id': vettingSampleVendorId}),
+      );
+      expect(calls, 2);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('tester@example.com / Example-1'), findsNothing);
+    });
+
+    testWidgets('no saved test login: plain text and no reveal', (tester) async {
+      final base = FakeAdminApi();
+      final review = (await base.rpc('vetting_review', {'p_vendor_id': vettingSampleVendorId})).asMap;
+      final api = FakeAdminApi(
+        extra: {
+          'vetting_review': (p) => {...review, 'test_login_saved': false},
+        },
+      );
+      await pumpAdminApp(tester, location: Routes.vetting, overrides: [adminApiProvider.overrideWithValue(api)]);
+      expect(find.text('Test login'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Show test login')), findsNothing);
+      await tester.tap(find.text('Test login'));
+      await tester.pumpAndSettle();
+      expect(api.calls.where((c) => c.$1 == 'reveal_vendor_test_login'), isEmpty);
+    });
+
+    testWidgets('a saved test login Claude did not point to gets its own control', (tester) async {
+      final base = FakeAdminApi();
+      final review = (await base.rpc('vetting_review', {'p_vendor_id': vettingSampleVendorId})).asMap;
+      final api = FakeAdminApi(
+        extra: {
+          'vetting_review': (p) => {...review, 'ai_precheck': null},
+        },
+      );
+      await pumpAdminApp(tester, location: Routes.vetting, overrides: [adminApiProvider.overrideWithValue(api)]);
+      await tester.tap(find.text('Show test login'));
+      await tester.pumpAndSettle();
+      expect(find.text('reviewer@clearcall.example / Example-Pass-1'), findsOneWidget);
+    });
+  });
+
+  group('bank name check', () {
+    const tall = Size(1440, 1600);
+    final finance = StaffSession(
+      userId: 'staff_finance',
+      email: 'finance@poolr.example',
+      name: 'Alex Example',
+      role: StaffRole.finance,
+      signedInAt: sam.signedInAt,
+    );
+
+    Future<TestAdmin> pump(WidgetTester tester, FakeAdminApi api, {StaffSession? staff}) => pumpAdminApp(
+      tester,
+      location: Routes.vetting,
+      staff: staff ?? samAdmin,
+      size: tall,
+      overrides: [adminApiProvider.overrideWithValue(api)],
+    );
+
+    Future<void> reveal(WidgetTester tester) async {
+      await tester.tap(find.text('Show bank details to check'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('hidden for inspectors, and its status is not read', (tester) async {
+      final api = FakeAdminApi();
+      await pump(tester, api, staff: sam);
+      expect(find.text('Bank name check'), findsNothing);
+      expect(find.text('Show bank details to check'), findsNothing);
+      expect(api.calls.where((c) => c.$1.contains('bank')), isEmpty);
+    });
+
+    testWidgets('finance sees the status and reveals the details', (tester) async {
+      final api = FakeAdminApi();
+      await pump(tester, api, staff: finance);
+      expect(find.text('Bank name check'), findsOneWidget);
+      expect(find.text('Not checked yet'), findsOneWidget);
+      expect(find.text('Example Bank, account ending 5678'), findsOneWidget);
+      expect(find.text('12345678'), findsNothing);
+      expect(api.calls.singleWhere((c) => c.$1 == 'vendor_bank_check_status').$2, {
+        'p_vendor_id': vettingSampleVendorId,
+      });
+      await reveal(tester);
+      expect(find.text('Sort code: 11-22-33'), findsOneWidget);
+      expect(find.text('Account number: 12345678'), findsOneWidget);
+      expect(find.text('Payee name: Clearcall Ltd'), findsOneWidget);
+      expect(find.text('Company number: 13998201'), findsOneWidget);
+      expect(find.textContaining('in the name of'), findsNothing);
+      expect(
+        find.text(
+          "Add this as a payee in Poolr's banking app using exactly this payee name. It is the company's "
+          'registered name. Then note what the bank says about the name.',
+        ),
+        findsOneWidget,
+      );
+      expect(api.calls.singleWhere((c) => c.$1 == 'reveal_vendor_bank_for_check').$2, {
+        'p_vendor_id': vettingSampleVendorId,
+      });
+    });
+
+    testWidgets("reveal goes through Confirm it's you on REAUTH_REQUIRED, then retries", (tester) async {
+      var calls = 0;
+      final base = FakeAdminApi();
+      final api = FakeAdminApi(
+        extra: {
+          'reveal_vendor_bank_for_check': (p) {
+            if (++calls == 1) throw const AdminApiException('REAUTH_REQUIRED');
+            return base.rpc('reveal_vendor_bank_for_check', p);
+          },
+        },
+      );
+      await pump(tester, api);
+      await reveal(tester);
+      expect(find.text("Confirm it's you"), findsOneWidget);
+      expect(find.text('Account number: 12345678'), findsNothing);
+      await tester.enterText(find.widgetWithText(TextField, '6-digit code'), '654321');
+      await tester.pump();
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+      expect(calls, 2);
+      expect(find.text('Account number: 12345678'), findsOneWidget);
+    });
+
+    testWidgets('backing out of Confirm it\'s you shows nothing', (tester) async {
+      final api = FakeAdminApi(
+        extra: {'reveal_vendor_bank_for_check': (p) => throw const AdminApiException('REAUTH_REQUIRED')},
+      );
+      await pump(tester, api);
+      await reveal(tester);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Account number: 12345678'), findsNothing);
+      expect(find.text("Confirm it's you to make this change."), findsOneWidget);
+    });
+
+    testWidgets('close match sends the name returned and the note, then shows the result', (tester) async {
+      final api = FakeAdminApi();
+      await pump(tester, api);
+      await reveal(tester);
+      expect(find.text('Name the bank returned'), findsNothing);
+      await tester.tap(find.text('Close match'));
+      await tester.pumpAndSettle();
+      expect(find.text('Name the bank returned'), findsOneWidget);
+      // Bank card fields come first (left column): name returned, note.
+      await tester.enterText(find.byType(TextField).at(0), '  CLEARCALL LIMITED ');
+      await tester.enterText(find.byType(TextField).at(1), 'Bank app said close match.');
+      await tester.tap(find.text('Save result'));
+      await tester.pumpAndSettle();
+      expect(api.calls.singleWhere((c) => c.$1 == 'record_vendor_bank_check').$2, {
+        'p_check_id': 'sample-bank-check-1',
+        'p_result': 'close_match',
+        'p_name_returned': 'CLEARCALL LIMITED',
+        'p_note': 'Bank app said close match.',
+      });
+      expect(
+        find.text('Saved: Close match (CLEARCALL LIMITED). Payouts stay paused until the name matches.'),
+        findsOneWidget,
+      );
+      expect(find.text('Account number: 12345678'), findsNothing);
+      expect(api.calls.where((c) => c.$1 == 'vendor_bank_check_status'), hasLength(2));
+    });
+
+    testWidgets('match: payouts allowed, name returned not sent', (tester) async {
+      final api = FakeAdminApi();
+      await pump(tester, api);
+      await reveal(tester);
+      await tester.tap(find.text('Close match'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), 'Typed then changed my mind');
+      await tester.tap(find.text('Match').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save result'));
+      await tester.pumpAndSettle();
+      expect(api.calls.singleWhere((c) => c.$1 == 'record_vendor_bank_check').$2, {
+        'p_check_id': 'sample-bank-check-1',
+        'p_result': 'match',
+        'p_name_returned': null,
+        'p_note': null,
+      });
+      expect(find.text('Saved: Match. Payouts are allowed.'), findsOneWidget);
+    });
+
+    testWidgets('Save result waits for a choice', (tester) async {
+      final api = FakeAdminApi();
+      await pump(tester, api);
+      await reveal(tester);
+      await tester.tap(find.text('Save result'));
+      await tester.pumpAndSettle();
+      expect(api.calls.where((c) => c.$1 == 'record_vendor_bank_check'), isEmpty);
+    });
+
+    testWidgets('BANK_CHANGED says start again and clears the details', (tester) async {
+      final api = FakeAdminApi(
+        extra: {'record_vendor_bank_check': (p) => throw const AdminApiException('BANK_CHANGED', 'Server words')},
+      );
+      await pump(tester, api);
+      await reveal(tester);
+      await tester.tap(find.text("Couldn't check"));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save result'));
+      await tester.pumpAndSettle();
+      expect(api.calls.singleWhere((c) => c.$1 == 'record_vendor_bank_check').$2['p_result'], 'unavailable');
+      expect(find.text('The bank details changed. Start again.'), findsOneWidget);
+      expect(find.text('Account number: 12345678'), findsNothing);
+      expect(find.text('Sort code: 11-22-33'), findsNothing);
+      expect(find.text('Show bank details to check'), findsOneWidget);
+    });
+
+    testWidgets('RATE_LIMITED on reveal reads plainly', (tester) async {
+      final api = FakeAdminApi(
+        extra: {'reveal_vendor_bank_for_check': (p) => throw const AdminApiException('RATE_LIMITED')},
+      );
+      await pump(tester, api);
+      await reveal(tester);
+      expect(
+        find.text(
+          'These bank details have been shown the most times allowed (3). Ask the vendor to enter their bank details again.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Account number: 12345678'), findsNothing);
+    });
+
+    testWidgets('RATE_LIMITED on save keeps the details to try later', (tester) async {
+      final api = FakeAdminApi(
+        extra: {'record_vendor_bank_check': (p) => throw const AdminApiException('RATE_LIMITED')},
+      );
+      await pump(tester, api);
+      await reveal(tester);
+      await tester.tap(find.text('No match'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save result'));
+      await tester.pumpAndSettle();
+      expect(find.text("You've reached the limit of 20 money decisions an hour. Try again later."), findsOneWidget);
+      expect(find.text('Account number: 12345678'), findsOneWidget);
+    });
+
+    testWidgets('no number on file: no reveal button, ask the vendor instead', (tester) async {
+      final api = FakeAdminApi(
+        extra: {
+          'vendor_bank_check_status': (p) => {'status': 'needed', 'number_on_file': false, 'last4': '5678'},
+        },
+      );
+      await pump(tester, api);
+      expect(find.text('Show bank details to check'), findsNothing);
+      expect(find.text('Ask the vendor to enter their bank details again.'), findsOneWidget);
+    });
+
+    testWidgets('the revealed numbers are gone after leaving and reopening the page', (tester) async {
+      final api = FakeAdminApi();
+      final app = await pump(tester, api);
+      await reveal(tester);
+      expect(find.text('Account number: 12345678'), findsOneWidget);
+      await app.go(Routes.queue);
+      expect(find.textContaining('12345678'), findsNothing);
+      await app.go(Routes.vetting);
+      expect(find.text('Bank name check'), findsOneWidget);
+      expect(find.textContaining('12345678'), findsNothing);
+      expect(find.text('Show bank details to check'), findsOneWidget);
+      expect(api.calls.where((c) => c.$1 == 'reveal_vendor_bank_for_check'), hasLength(1));
+    });
   });
 }

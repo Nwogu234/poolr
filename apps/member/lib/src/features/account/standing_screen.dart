@@ -109,7 +109,7 @@ class _StandingBody extends StatelessWidget {
                           l10n.standingBadgeNote,
                           style: PoolrType.bodySm.copyWith(color: PoolrColors.ink, height: 1.45),
                         ),
-                        if (toNext != null) ...[
+                        if (toNext != null && s.detailsKnown) ...[
                           const SizedBox(height: 12),
                           _ProgressBar(value: s.progress),
                           const SizedBox(height: 6),
@@ -121,10 +121,13 @@ class _StandingBody extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  Semantics(header: true, child: Text(l10n.standingBasedOn, style: h2)),
-                  const SizedBox(height: 4),
-                  for (final (label, value, good) in rows)
+                  // Only the level is known: hide the counts rather than show zeros.
+                  if (s.detailsKnown) ...[
+                    const SizedBox(height: 20),
+                    Semantics(header: true, child: Text(l10n.standingBasedOn, style: h2)),
+                    const SizedBox(height: 4),
+                  ],
+                  for (final (label, value, good) in s.detailsKnown ? rows : const <(String, String, bool)>[])
                     Container(
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       decoration: const BoxDecoration(

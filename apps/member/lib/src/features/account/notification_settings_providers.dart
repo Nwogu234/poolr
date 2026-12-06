@@ -1,9 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:poolr_core/poolr_core.dart';
 
+import '../../data/feed/supabase_notification_prefs_repository.dart';
+import '../../providers.dart';
+
 /// Where notification preferences are read and saved. Mock until Supabase.
 final notificationPrefsRepositoryProvider = Provider<NotificationPrefsRepository>(
-  (ref) => MockNotificationPrefsRepository(),
+  (ref) => ref.watch(useBackendProvider)
+      ? SupabaseNotificationPrefsRepository(ref.watch(poolrApiProvider))
+      : MockNotificationPrefsRepository(),
 );
 
 /// Which board switches are on.

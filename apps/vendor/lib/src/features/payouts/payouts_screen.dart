@@ -1,11 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:poolr_supabase/poolr_supabase.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../../common/async_page.dart';
 import '../../common/portal_widgets.dart';
+import '../../data/backend.dart';
 import '../../routes.dart';
+import 'bank_check.dart';
 import 'payouts_data.dart';
+import 'payouts_repository.dart';
 
 /// Board V5. Payouts: when the vendor gets paid, what is held and why.
 class PayoutsScreen extends ConsumerStatefulWidget {
@@ -16,19 +21,54 @@ class PayoutsScreen extends ConsumerStatefulWidget {
 }
 
 class _PayoutsScreenState extends ConsumerState<PayoutsScreen> {
-  /// "Mark setup done" pressed: the held payout is released locally until
-  /// the backend records the confirmation.
+  /// "Mark setup done" recorded with `confirm_setup`: the held money is
+  /// shown as released.
   bool _setupDone = false;
+  bool _sending = false;
+
+  /// Why `confirm_setup` was refused, shown under the buttons.
+  String? _setupError;
+
+  Future<void> _markSetupDone(DeliveryHold hold) async {
+    setState(() {
+      _sending = true;
+      _setupError = null;
+    });
+    try {
+      await PayoutsRepository(ref.read(poolrApiProvider)).confirmSetup(hold.seatId);
+      if (!mounted) return;
+      setState(() => _setupDone = true);
+      ref.invalidate(payoutsProvider);
+    } on PoolrRpcException catch (e) {
+      if (!mounted) return;
+      setState(() => _setupError = e.hint ?? "We couldn't mark setup done. Please try again.");
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final data = ref.watch(payoutsProvider);
+    final value = ref.watch(payoutsProvider);
+    final error = value.hasValue ? null : value.error;
+    if (error is PoolrRpcException && error.code == 'NOT_ALLOWED') {
+      return const PortalPage(children: [_Heading(), SizedBox(height: 20), _NotAllowedCard()]);
+    }
+    return AsyncPage(
+      value: value,
+      onRetry: () => ref
+        ..invalidate(payoutsProvider)
+        ..invalidate(bankCheckProvider),
+      data: _page,
+    );
+  }
+
+  Widget _page(PayoutsData data) {
     final hold = data.hold;
     final rows = [
       for (final r in data.payouts)
-        _setupDone && hold != null && r.id == hold.payoutId ? r.withStatus(PayoutStatus.scheduled) : r,
+        _setupDone && r.status == PayoutStatus.heldUntilDelivery ? r.withStatus(PayoutStatus.scheduled) : r,
     ];
-    final heldRow = hold == null ? null : data.payouts.where((r) => r.id == hold.payoutId).firstOrNull;
     final upcoming = rows.where((r) => r.status != PayoutStatus.paid).toList();
     final next = upcoming.isNotEmpty ? upcoming[0] : null;
     final after = upcoming.length > 1 ? upcoming[1] : null;
@@ -45,7 +85,7 @@ class _PayoutsScreenState extends ConsumerState<PayoutsScreen> {
           value: m(next.amountMinor),
           note: pausedUntil != null
               ? 'Paused until ${payoutDateLong(pausedUntil)}'
-              : 'On its way to ${data.bankAccount.masked}',
+              : 'On its way to ${data.bankAccount?.masked ?? 'your bank account'}',
           noteColor: pausedUntil != null ? PoolrColors.amber : PoolrColors.green,
           noteBold: true,
         ),
@@ -55,12 +95,12 @@ class _PayoutsScreenState extends ConsumerState<PayoutsScreen> {
           value: m(after.amountMinor),
           note: 'Scheduled',
         ),
-      if (hold != null && heldRow != null)
+      if (hold != null)
         _setupDone
             ? _Tile(kicker: 'Held until delivery', value: m(0), note: 'Nothing held right now')
             : _Tile(
                 kicker: 'Held until delivery',
-                value: m(heldRow.amountMinor),
+                value: m(data.heldUntilDeliveryMinor),
                 note: '${hold.poolName} pool · see below',
                 noteColor: PoolrColors.amber,
                 noteBold: true,
@@ -81,14 +121,16 @@ class _PayoutsScreenState extends ConsumerState<PayoutsScreen> {
 
     final left = <Widget>[
       _ScheduleCard(rows: rows, feePercent: data.feePercent, currency: cur),
-      if (hold != null && heldRow != null)
+      if (hold != null)
         _HeldCard(
           hold: hold,
-          amount: m(heldRow.amountMinor),
-          setupDone: _setupDone,
-          onSetupDone: () => setState(() => _setupDone = true),
+          amount: m(hold.amountMinor),
+          setupDone: _setupDone || _sending,
+          error: _setupError,
+          onSetupDone: () => _markSetupDone(hold),
         ),
     ];
+    // TODO(contract): held_by_problem_reports_minor has no place on the board.
     final right = <Widget>[const _HowHoldsCard(), const _FasterCard(), _BankCard(account: data.bankAccount)];
 
     return PortalPage(
@@ -250,7 +292,7 @@ class _ScheduleCard extends StatelessWidget {
   const _ScheduleCard({required this.rows, required this.feePercent, required this.currency});
 
   final List<PayoutRow> rows;
-  final int feePercent;
+  final int? feePercent;
   final String currency;
 
   @override
@@ -281,7 +323,7 @@ class _ScheduleCard extends StatelessWidget {
             head('Date'),
             head('What'),
             head('Members paid'),
-            head('Poolr fee ($feePercent%)'),
+            head(feePercent == null ? 'Poolr fee' : 'Poolr fee ($feePercent%)'),
             head('You receive'),
             head('Status'),
           ],
@@ -326,7 +368,7 @@ class _ScheduleCard extends StatelessWidget {
             runSpacing: 8,
             children: [
               Semantics(header: true, child: Text('Payout schedule', style: PortalType.cardTitle)),
-              // No statement download yet: the link stays and does nothing.
+              // TODO(contract): no statement RPC yet; the link stays and does nothing.
               PoolrLink(label: 'Download statement (CSV)', onPressed: () {}),
             ],
           ),
@@ -366,15 +408,35 @@ class _Pill extends StatelessWidget {
   }
 }
 
+/// Support can't see payouts (`vendor_payouts` answers NOT_ALLOWED).
+class _NotAllowedCard extends StatelessWidget {
+  const _NotAllowedCard();
+
+  @override
+  Widget build(BuildContext context) => PortalCard(
+    child: Text(
+      'Only the owner and finance can see payouts.',
+      style: PoolrType.bodySm.copyWith(color: PoolrColors.ink),
+    ),
+  );
+}
+
 final _para = PoolrType.bodySm.copyWith(color: PoolrColors.ink, height: 1.6);
 
 class _HeldCard extends StatelessWidget {
-  const _HeldCard({required this.hold, required this.amount, required this.setupDone, required this.onSetupDone});
+  const _HeldCard({
+    required this.hold,
+    required this.amount,
+    required this.setupDone,
+    required this.onSetupDone,
+    this.error,
+  });
 
   final DeliveryHold hold;
   final String amount;
   final bool setupDone;
   final VoidCallback onSetupDone;
+  final String? error;
 
   @override
   Widget build(BuildContext context) => PortalCard(
@@ -398,6 +460,13 @@ class _HeldCard extends StatelessWidget {
             _SmallButton(label: 'Message ${hold.memberName}', onPressed: () => context.go(Routes.pool(hold.poolId))),
           ],
         ),
+        if (error != null) ...[
+          const SizedBox(height: 10),
+          Text(
+            error!,
+            style: PoolrType.bodySm.copyWith(color: PoolrColors.red, fontWeight: FontWeight.w700),
+          ),
+        ],
       ],
     ),
   );
@@ -515,27 +584,28 @@ class _FasterCard extends StatelessWidget {
 class _BankCard extends StatelessWidget {
   const _BankCard({required this.account});
 
-  final PayoutBankAccount account;
+  /// Null until the bank account is known: the bank line is left out.
+  final PayoutBankAccount? account;
 
   @override
   Widget build(BuildContext context) {
     final body = PoolrType.bodySm.copyWith(height: 1.6);
+    final account = this.account;
     return PortalCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Semantics(header: true, child: Text('Bank account', style: PortalType.cardTitle)),
           const SizedBox(height: 10),
-          Text('${account.masked} · ${account.accountHolder}', style: body),
-          Text(
-            account.verified
-                ? 'Verified with Stripe. One business, one bank account.'
-                : 'Checking with Stripe. One business, one bank account.',
-            style: PortalType.kicker.copyWith(height: 1.6),
-          ),
-          const SizedBox(height: 10),
+          if (account != null) ...[
+            Text('${account.masked} · ${account.accountHolder}', style: body),
+            // Poolr's bank check, in the contract's words (nothing for no_bank).
+            BankCheckLine(style: PortalType.kicker.copyWith(height: 1.6, fontWeight: FontWeight.w700)),
+            Text('One business, one bank account.', style: PortalType.kicker.copyWith(height: 1.6)),
+            const SizedBox(height: 10),
+          ],
           Text("VAT invoices for Poolr's fee", style: body),
-          // No invoice download yet: the link stays and does nothing.
+          // TODO(contract): no invoice RPC yet; the link stays and does nothing.
           PoolrLink(label: 'Download November invoice', onPressed: () {}),
         ],
       ),

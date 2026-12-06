@@ -1,4 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:poolr_supabase/poolr_supabase.dart';
+
+import '../../data/backend.dart';
+import '../pools/pools_data.dart' show poolName;
+import '../pools/pools_repository.dart';
+
+export '../pools/pools_data.dart' show timeAgo;
 
 /// Who wrote a comment in a pool's thread (`pool_comments.as_vendor` /
 /// `as_poolr`; otherwise a member business).
@@ -31,16 +38,6 @@ class PoolComment {
   /// Only the vendor's own replies can be pinned, never members' questions
   /// or Poolr notices.
   bool get canPin => author == CommentAuthor.vendor;
-
-  PoolComment copyWith({bool? pinned}) => PoolComment(
-    id: id,
-    author: author,
-    authorName: authorName,
-    body: body,
-    createdAt: createdAt,
-    isQuestion: isQuestion,
-    pinned: pinned ?? this.pinned,
-  );
 }
 
 /// One pool on the vendor's phone (board M3).
@@ -55,6 +52,7 @@ class PoolThread {
     required this.priceMinor,
     required this.currency,
     required this.comments,
+    this.openQuestionId,
   });
 
   final String id;
@@ -71,7 +69,12 @@ class PoolThread {
   /// Price per seat now, in pence (£34).
   final int priceMinor;
   final String currency;
+
+  /// Oldest first.
   final List<PoolComment> comments;
+
+  /// The question a reply answers (the one waiting longest).
+  final String? openQuestionId;
 }
 
 /// Saved replies the vendor can drop into the box.
@@ -83,38 +86,51 @@ class SavedReply {
   final String body;
 }
 
-/// "Saved reply: setup times" (the board does not show its text).
-const setupTimesReply = SavedReply(
-  label: 'setup times',
-  body: 'Setup takes 2 working days once we have your details. We do the first run with you.',
-);
+/// The vendor's saved replies, shown as "Saved reply: `label`" chips.
+// TODO(contract): saved replies have no source in the contract yet, so real
+// data has none. Board M3's "setup times" chip is supplied by the tests.
+final savedRepliesProvider = Provider<List<SavedReply>>((ref) => const []);
 
-/// The reply already typed in the box on board M3.
-const draftReply = "Yes. Send us your Sage export and we'll do the import before 11 Dec. No charge.";
+/// One pool on the phone: its row from `vendor_pools` and its thread from
+/// `pool_comments`, through the Pools repository.
+final poolThreadProvider = FutureProvider.family<PoolThread, String>((ref, poolId) async {
+  // Dropped on sign-out, so the next person never sees this thread.
+  ref.watch(signedInUserIdProvider);
+  final (pools, comments) = await (
+    ref.watch(vendorPoolsProvider.future),
+    ref.watch(poolCommentsProvider(poolId).future),
+  ).wait;
+  final pool = pools.pool(poolId);
+  if (pool == null) throw const PoolrRpcException('NOT_FOUND');
+  return poolThreadFrom(pool, pools.product(pool.productId), comments);
+});
 
-/// Pool 7 from board M3. Replaced by `pool_comments()` once the portal is
-/// wired to Supabase.
-final poolThreadProvider = Provider.family<PoolThread, String>(
-  (ref, poolId) => PoolThread(
-    id: poolId,
-    number: 7,
-    name: 'Leeds Salons',
-    productName: 'Payflow Payroll',
-    seatsNow: 4,
-    seatsTarget: 5,
-    priceMinor: 3400,
-    currency: 'GBP',
-    comments: [
+PoolThread poolThreadFrom(PoolRow pool, ProductRow? product, PoolCommentsPayload comments) => PoolThread(
+  id: pool.id,
+  number: pool.number,
+  name: poolName(pool, product),
+  productName: product?.name ?? '',
+  seatsNow: pool.seatsNow,
+  seatsTarget: pool.maxSeats,
+  priceMinor: pool.priceNowMinor ?? 0,
+  currency: pool.currency,
+  comments: [
+    for (final c in comments.comments)
       PoolComment(
-        id: 'c-1',
-        author: CommentAuthor.member,
-        authorName: 'Glow Studio',
-        body: 'Can we import our old payroll from Sage before the first run?',
-        createdAt: DateTime(2026, 12, 5, 10),
-        isQuestion: true,
+        id: c.id,
+        author: c.isPoolr
+            ? CommentAuthor.poolr
+            : c.isVendor
+            ? CommentAuthor.vendor
+            : CommentAuthor.member,
+        authorName: c.authorName,
+        body: c.body,
+        createdAt: c.createdAt,
+        isQuestion: c.isQuestion,
+        pinned: c.pinned,
       ),
-    ],
-  ),
+  ],
+  openQuestionId: comments.openQuestionId,
 );
 
 /// 13 to 19 digits, spaces or dashes allowed between them (a card number).
@@ -134,13 +150,4 @@ bool hasPaymentDetails(String text) {
   // The sort code must be separate from the account number.
   final withoutAccounts = text.replaceAll(_accountNumber, ' ');
   return _sortCode.hasMatch(withoutAccounts);
-}
-
-/// "9 hrs ago", "just now".
-String timeAgo(DateTime at, DateTime now) {
-  final d = now.difference(at);
-  if (d.inMinutes < 1) return 'just now';
-  if (d.inHours < 1) return d.inMinutes == 1 ? '1 min ago' : '${d.inMinutes} mins ago';
-  if (d.inDays < 1) return d.inHours == 1 ? '1 hr ago' : '${d.inHours} hrs ago';
-  return d.inDays == 1 ? '1 day ago' : '${d.inDays} days ago';
 }

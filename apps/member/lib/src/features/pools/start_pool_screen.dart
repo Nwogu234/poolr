@@ -103,11 +103,21 @@ class _StartPoolScreenState extends ConsumerState<StartPoolScreen> {
 
   Future<void> _startConnect() async {
     final router = GoRouter.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     try {
       final id = await ref.read(connectRepositoryProvider).start(_lookup!.name);
       unawaited(router.push(Routes.connect(id)));
     } on ProRequiredException {
       unawaited(router.push(Routes.pro));
+    } on ConnectPoolException catch (e) {
+      final message = switch (e.code) {
+        ConnectPoolException.invalidName => l10n.connectNameInvalid,
+        ConnectPoolException.wrongState => l10n.connectVendorOnPoolr,
+        ConnectPoolException.rateLimited => l10n.connectStartLimit,
+        _ => l10n.connectStartFailed,
+      };
+      messenger.showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
@@ -294,7 +304,7 @@ class _StartPoolScreenState extends ConsumerState<StartPoolScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     // The vendor is invited from inside the Connect pool once it
-                    // exists (CLEMENCE, 6 Dec).
+                    // exists (owner decision, 6 Dec).
                     PoolrButton(label: l10n.startConnectPool, onPressed: _startConnect),
                     const SizedBox(height: 7),
                     Text(l10n.connectFreeToJoin, textAlign: TextAlign.center, style: PoolrType.small),

@@ -6,6 +6,7 @@ import 'package:poolr_member/src/features/pools/pro_screen.dart';
 import 'package:poolr_member/src/features/pools/share.dart';
 import 'package:poolr_member/src/features/pools/share_sheet.dart';
 import 'package:poolr_member/src/providers.dart';
+import 'package:poolr_ui/poolr_ui.dart';
 
 import 'helpers.dart';
 
@@ -100,7 +101,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(VendorInviteSheet), findsOneWidget);
     expect(find.text('Copy link'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).last, 'sales@tallyroll.com');
+    await tester.enterText(find.byType(TextField).last, 'sales@example.com');
     await tester.tap(find.text('Send'));
     await tester.pumpAndSettle();
     expect(find.byType(VendorInviteSheet), findsNothing);
@@ -120,5 +121,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Check the email address.'), findsOneWidget);
     expect(find.byType(VendorInviteSheet), findsOneWidget);
+  });
+
+  testWidgets('leaving: "report a problem" opens the report screen for this pool', (tester) async {
+    final app = await pumpMemberApp(tester, user: aisha, location: '/pools/p_shieldbox_2/leave');
+    final problem = find.textContaining('Something is wrong with Shieldbox', findRichText: true);
+    await tester.ensureVisible(problem);
+    await tester.tap(problem);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(PoolrButton).last);
+    await tester.pumpAndSettle();
+    expect(app.router.state.uri.path, '/pools/p_shieldbox_2/problem');
   });
 }

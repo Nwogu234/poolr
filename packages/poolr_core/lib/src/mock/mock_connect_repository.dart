@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../models/connect.dart';
+import '../models/pro.dart';
 import '../repositories/connect_repository.dart';
 import 'sample_data.dart';
 
@@ -124,12 +125,44 @@ class MockConnectRepository implements ConnectRepository {
   }
 }
 
-/// Not on Pro unless told otherwise.
+/// Not on Pro unless told otherwise. [checkout] stands in for paying and
+/// Stripe's webhook: Pro is on straight after it.
 class MockProRepository implements ProRepository {
-  MockProRepository({this.isPro = false});
+  MockProRepository({bool isPro = false, DateTime Function()? now})
+    : _status = isPro ? const ProStatus(ProState.active) : ProStatus.none,
+      _now = now ?? DateTime.now;
 
-  final bool isPro;
+  final DateTime Function() _now;
+  final _changed = StreamController<void>.broadcast();
+  ProStatus _status;
+
+  bool get isPro => _status.isPro;
 
   @override
-  Stream<bool> watchIsPro() => Stream.value(isPro);
+  Stream<bool> watchIsPro() async* {
+    yield isPro;
+    yield* _changed.stream.map((_) => isPro);
+  }
+
+  @override
+  Future<ProStatus> status() async => _status;
+
+  @override
+  Future<ProCheckout> checkout() async {
+    if (isPro) throw const ProException(ProException.wrongState);
+    _status = ProStatus(ProState.active, renewsAt: _now().toUtc().add(const Duration(days: 30)));
+    return const ProCheckout(clientSecret: 'mock_pi_secret', ephemeralKey: 'mock_ephkey', customerId: 'cus_mock');
+  }
+
+  @override
+  Future<DateTime?> cancel() async {
+    if (!isPro) throw const ProException(ProException.wrongState);
+    final ends = _status.renewsAt ?? _now().toUtc().add(const Duration(days: 30));
+    _status = ProStatus(ProState.cancelling, renewsAt: ends);
+    refresh();
+    return ends;
+  }
+
+  @override
+  void refresh() => _changed.add(null);
 }
