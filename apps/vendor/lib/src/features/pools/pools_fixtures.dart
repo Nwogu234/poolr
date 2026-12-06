@@ -293,6 +293,9 @@ void registerPoolsFixtures(FakePoolrApi api, {DateTime Function() clock = DateTi
   });
 
   api.onRpc('confirm_setup', (p) {
+    // Seats from other boards (the Payouts sample) aren't in these pools.
+    final known = members.values.any((l) => l.any((m) => m['seat_id'] == p['p_seat_id']));
+    if (!known) return {'ok': true};
     final seat = seatOf(p['p_seat_id']);
     if (seat['status'] != 'active' && seat['status'] != 'notice') throw const PoolrRpcException('NOT_FOUND');
     seat['setup_confirmed_at'] ??= clock().toUtc().toIso8601String();
