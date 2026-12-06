@@ -96,3 +96,6 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 - Dashboard figures (renewals, set-ups on time, first reply) cover the last 90 days; the renewal comparison is against all of Poolr over the same 90 days.
 - Member comments reach the vendor dashboard only when the member leaves "Show my comment to the vendor" on (on by default, CLEMENCE); at most 3 from this month, with business type and town but no names. Members can switch it off any time.
 - "Next grade" tip names the inspection area with the most points left to win in the latest report.
+- Vendor bank accounts are added through Stripe (a token from the browser), and "name matches" compares the bank account holder with the company name. This is our own check, not bank-side Confirmation of Payee (still on the to-go-over list). Any bank change, including the first, starts the 3-day payout pause.
+- Vendors' Stripe accounts are set up so Poolr pays Stripe's fees and carries losses, and Stripe collects ID and business details on its own hosted pages.
+- A reviewer test login is kept in Supabase Vault, never shown back to the vendor, revealed only to staff with a fresh sign-in (every reveal recorded), and deleted 30 days after vetting ends.

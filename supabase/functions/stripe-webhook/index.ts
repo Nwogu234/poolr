@@ -102,6 +102,14 @@ async function handle(event: Stripe.Event): Promise<void> {
     case "account.external_account.updated": {
       // C3: a vendor's payout bank changed; payouts pause and the vendor is told.
       if (!event.account) return;
+      const bank = event.data.object as Stripe.BankAccount | Stripe.Card;
+      if (bank.object === "bank_account") {
+        await sql`select private.vendor_bank_details(${event.account}, ${
+          bank.bank_name ?? null
+        }, ${bank.last4},
+                                                     ${bank.account_holder_name ?? null})`;
+      }
+      // C3 pause; a no-op if vendor-bank-account already recorded this change.
       await sql`select private.vendor_bank_changed(${event.account})`;
       return;
     }

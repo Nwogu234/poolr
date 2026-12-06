@@ -168,8 +168,11 @@ Defaults: push on for everything; email on except pool chatter (category pools).
 
 | Edge function | Body | Returns |
 | --- | --- | --- |
-| `stripe-connect-onboarding` | `{vendor_id}` | `{url}` (Stripe-hosted onboarding, ID + selfie before first payout) |
-| `companies-house-lookup` | `{query}` (name or number; signed in, no business needed) | `{results: [{name, company_number, status, locality, postcode, incorporated_on}]}` |
+| `vendor-bank-account` | `{vendor_id, bank_token}` (a Stripe.js `bank_account` token made in the browser; raw bank fields never reach Poolr) | `{bank_name, last4, name_matches, payouts_paused_until}`; owner only; needs a recent sign-in (`REAUTH_REQUIRED`); 3 changes a day; `name_matches` compares the account holder with the company name (Ltd/Limited ignored). Any bank change pauses payouts for 3 days (C3) and tells the owner, finance and Poolr |
+| `stripe-connect-onboarding` | `{vendor_id}` | `{url, expires_at}`: Stripe-hosted onboarding (ID + selfie, business checks), owner only, recent sign-in; Stripe returns to `{APP_URL}/vendor/payouts/onboarding?done=1` (or `?retry=1` if the link expired: call again) |
+| `company-lookup` | `{country_code, company_number}` | see member edge functions |
+
+Reviewer test login (V1 "Add test login"; stored in Supabase Vault): `set_vendor_test_login(p_vendor_id, p_value)` → `{ok, saved_at}` (owner; up to 500 characters; no card or bank details; replaces any earlier one; closes Poolr's test-login request); `delete_vendor_test_login(p_vendor_id)` → `{ok}`; `vendor_test_login_status(p_vendor_id)` → `{saved, saved_at}`. The value is never shown back to the vendor. Staff: `reveal_vendor_test_login(p_vendor_id)` → `{value}` (recent sign-in, 20 an hour, audited; never put it in notes, AI prompts or messages). It is deleted 30 days after vetting ends.
 
 Public: `inspection_report(p_vendor_id, p_quarter?)` → `{quarter, published_at, next_due, score, grade, summary, strengths, improvements, report_md, areas{area: {weight, score, evidence}}, vendor_reply (if shown), past[{quarter, grade, score}]}` (works signed out).
 
