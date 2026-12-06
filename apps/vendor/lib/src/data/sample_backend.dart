@@ -1,6 +1,7 @@
 import 'package:poolr_supabase/poolr_supabase.dart';
 
 import '../features/dashboard/dashboard_fixtures.dart';
+import '../features/deal/deal_fixtures.dart';
 import '../features/vetting/vetting_fixtures.dart';
 
 /// Payflow Ltd's vendor id in the sample data.
@@ -17,6 +18,7 @@ const sampleUser = PoolrSession(userId: 'u_tom_payflow', email: 'tom@payflow.co.
   registerSignInFixtures(api);
   registerVettingFixtures(api);
   registerDashboardFixtures(api);
+  registerDealFixtures(api);
   return (api: api, auth: FakeAuthRepository(signedIn: signedIn ? sampleUser : null));
 }
 
