@@ -1,7 +1,7 @@
 -- Vendor portal reads: who can see what, and the shapes the screens use.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(33);
 
 insert into auth.users (id, email)
   select ('00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'))::uuid, 'u' || i || '@test.local' from generate_series(1, 3) i;
@@ -53,6 +53,8 @@ create function pg_temp.join(i int) returns jsonb language sql as $$
     ('00000000-0000-0000-0000-0000000002' || lpad(i::text, 2, '0'))::uuid,
     ('00000000-0000-0000-0000-0000000003' || lpad(i::text, 2, '0'))::uuid, true);
 $$;
+create temp table ids (k text primary key, v uuid);
+grant all on ids to authenticated;
 grant execute on all functions in schema pg_temp to authenticated;
 
 -- Three businesses join: the pool starts and the first charges are made.
@@ -156,6 +158,22 @@ select is(public.vendor_settings('00000000-0000-0000-0000-00000000a000') #>> '{t
 select pg_temp.as_('00000000-0000-0000-0000-0000000000a1');
 select throws_ok($$ select public.request_vetting_info('00000000-0000-0000-0000-00000000a000', 'test_login', 'Add a test login') $$,
   'P0001', 'WRONG_STATE', 'no requests once vetting is decided');
+reset role;
+update public.vetting_applications set decided_at = null, stage = 'product_review';
+set local role authenticated;
+select pg_temp.as_('00000000-0000-0000-0000-0000000000a1');
+insert into ids select 'req', (public.request_vetting_info('00000000-0000-0000-0000-00000000a000', 'test_login', 'Add a test login') ->> 'request_id')::uuid;
+select pg_temp.as_('00000000-0000-0000-0000-000000000900');
+select is(public.vendor_vetting_status('00000000-0000-0000-0000-00000000a000') #>> '{requests,0,title}', 'Add a test login',
+  'the vendor sees the staff request');
+select pg_temp.as_('00000000-0000-0000-0000-0000000000a1');
+select is(public.resolve_vetting_request((select v from ids where k = 'req')) ->> 'ok', 'true', 'staff resolve the request');
+select pg_temp.as_('00000000-0000-0000-0000-000000000900');
+select is(jsonb_array_length(public.vendor_vetting_status('00000000-0000-0000-0000-00000000a000') -> 'requests'), 0,
+  'a resolved request disappears');
+reset role;
+update public.vetting_applications set decided_at = now() - interval '200 days', stage = 'approved';
+set local role authenticated;
 select pg_temp.as_('00000000-0000-0000-0000-000000000900');
 select is(public.vendor_vetting_status('00000000-0000-0000-0000-00000000a000') #>> '{stages,4,status}', 'done',
   'an approved vendor sees every stage done');
