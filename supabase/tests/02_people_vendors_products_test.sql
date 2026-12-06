@@ -1,7 +1,7 @@
 -- Businesses, teams, vendor vetting and deals.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(31);
 
 -- Test users: owner (o), teammate (t), stranger (s), vendor owner (v), admin (a).
 insert into auth.users (id, email) values
@@ -39,6 +39,12 @@ create temp table ids as select (select id from public.team_invites) invite_id, 
 grant select on ids to authenticated;
 set local role authenticated;
 
+select pg_temp.login('00000000-0000-0000-0000-00000000000b', 'mate@test.local');
+select throws_ok($$ select public.accept_invite((select invite_id from ids)) $$, 'P0001', 'NOT_FOUND',
+  'an unconfirmed email cannot accept an invite');
+reset role;
+update auth.users set email_confirmed_at = now() where id = '00000000-0000-0000-0000-00000000000b';
+set local role authenticated;
 select pg_temp.login('00000000-0000-0000-0000-00000000000b', 'mate@test.local');
 select lives_ok($$ select public.accept_invite((select invite_id from ids)) $$, 'the invited teammate accepts');
 select is((select count(*) from public.businesses), 1::bigint, 'the teammate now sees the business');
