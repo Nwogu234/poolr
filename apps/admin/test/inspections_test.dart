@@ -81,15 +81,17 @@ void main() {
 
   testWidgets('A3 reads the waiting inspection, its vendor and its trend', (tester) async {
     final api = await _pump(tester);
-    expect(api.calls.map((c) => c.$1), ['table:inspections', 'table:vendors', 'table:inspections']);
-    expect(api.calls[0].$2, {'status': 'in_review', 'order': 'created_at.asc', 'limit': 1});
-    expect(api.calls[1].$2, {'id': 'vnd_payflow'});
-    expect(api.calls[2].$2, {'vendor_id': 'vnd_payflow', 'status': 'published', 'order': 'quarter.asc'});
+    // The side menu's queue badge reads risk_queue too; only the page's reads count here.
+    final reads = api.calls.where((c) => c.$1 != 'risk_queue').toList();
+    expect(reads.map((c) => c.$1), ['table:inspections', 'table:vendors', 'table:inspections']);
+    expect(reads[0].$2, {'status': 'in_review', 'order': 'created_at.asc', 'limit': 1});
+    expect(reads[1].$2, {'id': 'vnd_payflow'});
+    expect(reads[2].$2, {'vendor_id': 'vnd_payflow', 'status': 'published', 'order': 'quarter.asc'});
   });
 
   testWidgets('A3 opens a given inspection by id', (tester) async {
     final api = await _pump(tester, location: '${Routes.inspections}?id=insp_payflow_2026q4');
-    expect(api.calls.first.$2, {'id': 'insp_payflow_2026q4'});
+    expect(api.calls.firstWhere((c) => c.$1 == 'table:inspections').$2, {'id': 'insp_payflow_2026q4'});
     expect(find.text('Inspections · Payflow Ltd · Q4 2026'), findsOneWidget);
   });
 
@@ -238,7 +240,7 @@ void main() {
 
     await tester.tap(find.text('Sign off and send to vendor'));
     await tester.pumpAndSettle();
-    final writes = api.calls.where((c) => !c.$1.startsWith('table:')).toList();
+    final writes = api.calls.where((c) => !c.$1.startsWith('table:') && c.$1 != 'risk_queue').toList();
     expect(writes, hasLength(1));
     expect(writes.single.$1, 'sign_off_inspection');
     expect(writes.single.$2, {
@@ -266,7 +268,7 @@ void main() {
     await tester.tap(find.text('Sign off and send to vendor'));
     await tester.pumpAndSettle();
 
-    final writes = api.calls.where((c) => !c.$1.startsWith('table:')).toList();
+    final writes = api.calls.where((c) => !c.$1.startsWith('table:') && c.$1 != 'risk_queue').toList();
     expect(writes.map((c) => c.$1), ['save_inspection', 'sign_off_inspection']);
     expect(writes.first.$2, {
       'p_inspection_id': 'insp_payflow_2026q4',

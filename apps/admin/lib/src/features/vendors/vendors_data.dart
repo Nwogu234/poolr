@@ -19,7 +19,9 @@ class ListedVendor {
 
   factory ListedVendor.fromJson(Map<String, Object?> j) {
     final countryCode = j['country_code'] as String?;
-    final countries = (j['countries'] as List?)?.cast<String>() ?? [?countryCode];
+    final countries = [
+      for (final c in (j['countries'] as List?)?.cast<String>() ?? [?countryCode]) displayCountryCode(c),
+    ];
     return ListedVendor(
       id: j['id'] as String,
       name: j['name'] as String,
@@ -80,7 +82,7 @@ class CategorySlot {
   factory CategorySlot.fromJson(Map<String, Object?> j) => CategorySlot(
     categoryId: j['id'] as String,
     category: j['name'] as String,
-    countryCode: j['country_code'] as String? ?? '',
+    countryCode: displayCountryCode(j['country_code'] as String? ?? ''),
     slotsUsed: (j['slots_used'] as num?)?.toInt() ?? 0,
     maxVendors: (j['max_vendors'] as num?)?.toInt() ?? 0,
     waitlist: (j['waitlist'] as num?)?.toInt() ?? 0,
@@ -231,7 +233,7 @@ class VendorsRepository {
     ]);
     return VendorsOverview(
       vendors: res[0] as List<ListedVendor>,
-      slotsCountry: countryCode ?? 'UK',
+      slotsCountry: displayCountryCode(countryCode ?? 'GB'),
       slots: res[1] as List<CategorySlot>,
       gaps: res[2] as List<DemandGap>,
       connect: res[3] as List<ConnectDemand>,
@@ -245,5 +247,5 @@ final vendorsRepositoryProvider = Provider<VendorsRepository>((ref) => VendorsRe
 /// page shows the error with "Try again".
 final vendorsOverviewProvider = FutureProvider.autoDispose<VendorsOverview>((ref) {
   final country = ref.watch(countryFilterProvider);
-  return ref.watch(vendorsRepositoryProvider).overview(countryCode: country?.code);
+  return ref.watch(vendorsRepositoryProvider).overview(countryCode: country?.dbCode);
 }, retry: (_, _) => null);

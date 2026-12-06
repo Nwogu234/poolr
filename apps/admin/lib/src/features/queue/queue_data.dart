@@ -74,7 +74,7 @@ class QueueItem {
     },
     title: j['what'] as String? ?? '',
     kind: QueueKind.fromType(j['type'] as String?),
-    country: j['country_code'] as String? ?? '',
+    country: displayCountryCode(j['country_code'] as String? ?? ''),
     why: j['why'] as String? ?? '',
     due: j['due'] == null ? null : DateTime.parse(j['due'] as String).toLocal(),
     moneyMinor: (j['money_minor'] as num?)?.toInt(),
@@ -188,7 +188,7 @@ final queueRepositoryProvider = Provider<QueueRepository>((ref) => QueueReposito
 /// The queue for one filter pill, in the side menu's country (null = all).
 final queueProvider = FutureProvider.autoDispose.family<QueueSummary, QueueFilter>((ref, filter) {
   final country = ref.watch(countryFilterProvider);
-  return ref.watch(queueRepositoryProvider).riskQueue(countryCode: country?.code, filter: filter);
+  return ref.watch(queueRepositoryProvider).riskQueue(countryCode: country?.dbCode, filter: filter);
 });
 
 /// Count on the "Risk queue" link in the side navigation (0 while loading).

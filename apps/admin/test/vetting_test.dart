@@ -158,7 +158,7 @@ void main() {
     );
     app.container.read(countryFilterProvider.notifier).select(AdminCountry.uk);
     await tester.pumpAndSettle();
-    expect(api.calls.where((c) => c.$1 == 'admin_categories').last.$2, {'p_country_code': 'UK'});
+    expect(api.calls.where((c) => c.$1 == 'admin_categories').last.$2, {'p_country_code': 'GB'});
   });
 
   testWidgets('a filter that leaves out the vendor country says so on the category card', (tester) async {

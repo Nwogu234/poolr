@@ -6,14 +6,14 @@ import '../../data/fake_admin_api.dart';
 final disputesFixtures = <String, FakeHandler>{
   'table:disputes': (_) => [sampleDisputeRow],
   'table:businesses': (_) => [
-    {'id': 'biz_kettle', 'name': 'Kettle & Co', 'country_code': 'UK'},
+    {'id': 'biz_kettle', 'name': 'Kettle & Co', 'country_code': 'GB'},
   ],
   'table:vendors': (_) => [
     {
       'id': 'ven_clearbooks',
       'business_name': 'Clearbooks Ltd',
       'trading_name': 'Clearbooks',
-      'country_code': 'UK',
+      'country_code': 'GB',
       'status': 'approved',
       'grade': 'good',
     },

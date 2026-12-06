@@ -421,9 +421,6 @@ String shortDate(DateTime d) {
   return '${l.day} ${_months[l.month - 1]}';
 }
 
-/// The `countries` table writes the UK as 'GB'; the portal says 'UK'.
-String displayCountryCode(String code) => code == 'GB' ? 'UK' : code;
-
 bool _sameCountry(String? rowCode, AdminCountry country) =>
     rowCode != null && displayCountryCode(rowCode) == displayCountryCode(country.code);
 

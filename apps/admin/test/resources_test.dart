@@ -79,11 +79,11 @@ void main() {
       final api = FakeAdminApi();
       final repo = ResourcesRepository(api);
       await repo.reviewQueue();
-      final stats = await repo.stats(countryCode: 'UK');
+      final stats = await repo.stats(countryCode: 'GB');
       expect(api.calls.first.$1, 'resource_review_queue');
       expect(api.calls.first.$2, {'p_status': 'pending'});
       expect(api.calls.last.$1, 'resources_stats');
-      expect(api.calls.last.$2, {'p_country_code': 'UK'});
+      expect(api.calls.last.$2, {'p_country_code': 'GB'});
       expect(stats.postsPublished, 86);
       expect(stats.waiting, 2);
       expect(stats.sponsoredRevenueMinor, 420000);

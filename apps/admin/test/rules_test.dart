@@ -196,7 +196,7 @@ void main() {
       '2', '12%', '10%', '6', '5', '12', '3', '5', '30', '7', '30', '£500', '1', '2', '£150', '3', '7', '5%',
     ]);
     expect(_box('Standard fee'), findsOneWidget);
-    expect(api.calls.map((c) => c.$1).toSet(), {
+    expect(api.calls.map((c) => c.$1).where((fn) => fn != 'risk_queue').toSet(), {
       'table:rules',
       'table:countries',
       'rule_change_log',

@@ -4,7 +4,9 @@ import '../../data/fake_admin_api.dart';
 /// until picking a vendor from the risk queue lands.
 const vettingSampleVendorId = 'sample-clearcall';
 
-const _categoryId = 'sample-business-phones';
+/// The Business phones category, served by the vendors page's
+/// `admin_categories` fixture (one fake answers every page).
+const _categoryId = 'cat_phones';
 
 /// Contract-shaped sample answers for this page's RPCs (board sample data).
 final vettingFixtures = <String, FakeHandler>{
@@ -50,30 +52,6 @@ final vettingFixtures = <String, FakeHandler>{
       {'name': 'ADEYEMI, Tolu', 'role': 'director'},
     ],
   },
-  'admin_categories': (p) => [
-    {
-      'id': _categoryId,
-      'name': 'Business phones',
-      'country_code': 'GB',
-      'max_vendors': 3,
-      'waitlist_open': true,
-      'slots_used': 2,
-      'waitlist': 2,
-      'searches_30d': 61,
-      'pledges_waiting': 9,
-    },
-    {
-      'id': _categoryId,
-      'name': 'Business phones',
-      'country_code': 'US',
-      'max_vendors': 3,
-      'waitlist_open': true,
-      'slots_used': 0,
-      'waitlist': 0,
-      'searches_30d': 4,
-      'pledges_waiting': 0,
-    },
-  ],
   // FIXTURE ONLY (contract gap): `private.vetting_reviews.ai_precheck` is
   // "staff via admin RPCs only" and no admin RPC returns it yet. Shaped like
   // the `vetting-precheck` result `{findings[], risk, summary}`; the

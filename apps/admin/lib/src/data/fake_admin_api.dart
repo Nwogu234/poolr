@@ -15,15 +15,40 @@ typedef FakeHandler = Object? Function(Map<String, Object?> params);
 class FakeAdminApi implements AdminApi {
   FakeAdminApi({Map<String, FakeHandler>? extra})
     : _handlers = {
-        ...queueFixtures,
-        ...vettingFixtures,
-        ...inspectionsFixtures,
-        ...disputesFixtures,
-        ...vendorsFixtures,
-        ...resourcesFixtures,
-        ...rulesFixtures,
+        ..._combine([
+          queueFixtures,
+          vettingFixtures,
+          inspectionsFixtures,
+          disputesFixtures,
+          vendorsFixtures,
+          resourcesFixtures,
+          rulesFixtures,
+        ]),
         ...?extra,
       };
+
+  /// Merges the pages' fixtures. A table read that several pages answer
+  /// (`table:vendors`) returns every page's rows, narrowed by `id` when the
+  /// read asks for one, so pages never overwrite each other's sample rows.
+  /// Any other duplicate RPC is a mistake in the fixtures.
+  static Map<String, FakeHandler> _combine(List<Map<String, FakeHandler>> pages) {
+    final all = <String, List<FakeHandler>>{};
+    for (final page in pages) {
+      page.forEach((fn, h) => (all[fn] ??= []).add(h));
+    }
+    return {
+      for (final MapEntry(key: fn, value: hs) in all.entries)
+        fn: hs.length == 1
+            ? hs.single
+            : fn.startsWith('table:')
+            ? (p) => [
+                for (final h in hs)
+                  for (final row in (h(p) as List).cast<Map<String, Object?>>())
+                    if (p['id'] == null || row['id'] == p['id']) row,
+              ]
+            : throw StateError('Two pages fake $fn; give it one fixture.'),
+    };
+  }
 
   final Map<String, FakeHandler> _handlers;
 
