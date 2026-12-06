@@ -1846,4 +1846,125 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vendorInviteRateLimited => 'You\'ve sent today\'s invites. Try again tomorrow.';
+
+  @override
+  String get accountTitle => 'Account';
+
+  @override
+  String get accountRoleOwner => 'Owner';
+
+  @override
+  String get accountRoleCanJoin => 'Can join pools';
+
+  @override
+  String get accountRoleInvoicesOnly => 'Invoices only';
+
+  @override
+  String accountRoleAtBusiness(String role, String business) {
+    return '$role · $business';
+  }
+
+  @override
+  String get accountBusinessVerified => 'Business verified';
+
+  @override
+  String get accountTryPro => 'Try Poolr Pro';
+
+  @override
+  String get accountTryProBody => 'Start Connect pools, early access to deals';
+
+  @override
+  String get accountStandingMember => 'Member';
+
+  @override
+  String get accountYourStanding => 'Your standing';
+
+  @override
+  String accountPaymentsOnTime(int onTime, int due) {
+    return '$onTime of $due payments on time';
+  }
+
+  @override
+  String get accountGroupMoney => 'Money';
+
+  @override
+  String get accountPaymentMethods => 'Payment methods';
+
+  @override
+  String accountCardDefault(String brand, String last4) {
+    return '$brand ·· $last4, default';
+  }
+
+  @override
+  String get accountBilling => 'Payments and VAT invoices';
+
+  @override
+  String accountNextPayment(String amount, String date) {
+    return 'Next: $amount on $date';
+  }
+
+  @override
+  String get accountDisputes => 'Problems and disputes';
+
+  @override
+  String accountDisputesOpen(int count) {
+    return '$count open, Poolr is reviewing';
+  }
+
+  @override
+  String get accountGroupBusiness => 'Business';
+
+  @override
+  String get accountBusinessDetails => 'Business details';
+
+  @override
+  String get accountBusinessDetailsSub => 'Name, address, VAT number';
+
+  @override
+  String get accountTeam => 'Team and permissions';
+
+  @override
+  String accountTeamSub(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count people', one: '1 person');
+    return '$_temp0 · who can join pools';
+  }
+
+  @override
+  String get accountGroupApp => 'App';
+
+  @override
+  String get accountNotifications => 'Notifications';
+
+  @override
+  String get accountNotificationsSub => 'Push and email';
+
+  @override
+  String get accountSignInSecurity => 'Sign-in and security';
+
+  @override
+  String get accountPasskeyHere => 'Face ID passkey on this phone';
+
+  @override
+  String get accountPrivacy => 'Privacy and your data';
+
+  @override
+  String get accountPrivacySub => 'What other members see · download data';
+
+  @override
+  String get accountGroupHelp => 'Help';
+
+  @override
+  String get accountHelpCentre => 'Help centre';
+
+  @override
+  String get accountContact => 'Contact Poolr';
+
+  @override
+  String get accountContactSub => 'Chat, usually replies within an hour';
+
+  @override
+  String get accountSignOut => 'Sign out';
+
+  @override
+  String get accountCloseBusiness => 'Close my business account';
 }

@@ -2859,6 +2859,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'ve sent today\'s invites. Try again tomorrow.'**
   String get vendorInviteRateLimited;
+
+  /// No description provided for @accountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountTitle;
+
+  /// No description provided for @accountRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get accountRoleOwner;
+
+  /// No description provided for @accountRoleCanJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Can join pools'**
+  String get accountRoleCanJoin;
+
+  /// No description provided for @accountRoleInvoicesOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices only'**
+  String get accountRoleInvoicesOnly;
+
+  /// No description provided for @accountRoleAtBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'{role} · {business}'**
+  String accountRoleAtBusiness(String role, String business);
+
+  /// No description provided for @accountBusinessVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Business verified'**
+  String get accountBusinessVerified;
+
+  /// No description provided for @accountTryPro.
+  ///
+  /// In en, this message translates to:
+  /// **'Try Poolr Pro'**
+  String get accountTryPro;
+
+  /// No description provided for @accountTryProBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Connect pools, early access to deals'**
+  String get accountTryProBody;
+
+  /// No description provided for @accountStandingMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get accountStandingMember;
+
+  /// No description provided for @accountYourStanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Your standing'**
+  String get accountYourStanding;
+
+  /// No description provided for @accountPaymentsOnTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{onTime} of {due} payments on time'**
+  String accountPaymentsOnTime(int onTime, int due);
+
+  /// No description provided for @accountGroupMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Money'**
+  String get accountGroupMoney;
+
+  /// No description provided for @accountPaymentMethods.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment methods'**
+  String get accountPaymentMethods;
+
+  /// No description provided for @accountCardDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'{brand} ·· {last4}, default'**
+  String accountCardDefault(String brand, String last4);
+
+  /// No description provided for @accountBilling.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments and VAT invoices'**
+  String get accountBilling;
+
+  /// No description provided for @accountNextPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {amount} on {date}'**
+  String accountNextPayment(String amount, String date);
+
+  /// No description provided for @accountDisputes.
+  ///
+  /// In en, this message translates to:
+  /// **'Problems and disputes'**
+  String get accountDisputes;
+
+  /// No description provided for @accountDisputesOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} open, Poolr is reviewing'**
+  String accountDisputesOpen(int count);
+
+  /// No description provided for @accountGroupBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Business'**
+  String get accountGroupBusiness;
+
+  /// No description provided for @accountBusinessDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Business details'**
+  String get accountBusinessDetails;
+
+  /// No description provided for @accountBusinessDetailsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, address, VAT number'**
+  String get accountBusinessDetailsSub;
+
+  /// No description provided for @accountTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team and permissions'**
+  String get accountTeam;
+
+  /// No description provided for @accountTeamSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}} · who can join pools'**
+  String accountTeamSub(int count);
+
+  /// No description provided for @accountGroupApp.
+  ///
+  /// In en, this message translates to:
+  /// **'App'**
+  String get accountGroupApp;
+
+  /// No description provided for @accountNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get accountNotifications;
+
+  /// No description provided for @accountNotificationsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Push and email'**
+  String get accountNotificationsSub;
+
+  /// No description provided for @accountSignInSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in and security'**
+  String get accountSignInSecurity;
+
+  /// No description provided for @accountPasskeyHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Face ID passkey on this phone'**
+  String get accountPasskeyHere;
+
+  /// No description provided for @accountPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy and your data'**
+  String get accountPrivacy;
+
+  /// No description provided for @accountPrivacySub.
+  ///
+  /// In en, this message translates to:
+  /// **'What other members see · download data'**
+  String get accountPrivacySub;
+
+  /// No description provided for @accountGroupHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get accountGroupHelp;
+
+  /// No description provided for @accountHelpCentre.
+  ///
+  /// In en, this message translates to:
+  /// **'Help centre'**
+  String get accountHelpCentre;
+
+  /// No description provided for @accountContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Poolr'**
+  String get accountContact;
+
+  /// No description provided for @accountContactSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat, usually replies within an hour'**
+  String get accountContactSub;
+
+  /// No description provided for @accountSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get accountSignOut;
+
+  /// No description provided for @accountCloseBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Close my business account'**
+  String get accountCloseBusiness;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
