@@ -1,7 +1,7 @@
 -- Vendor portal reads: who can see what, and the shapes the screens use.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(30);
 
 insert into auth.users (id, email)
   select ('00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'))::uuid, 'u' || i || '@test.local' from generate_series(1, 3) i;
@@ -113,6 +113,12 @@ select public.set_feedback_visibility((select id from public.pool_seats where bu
 select pg_temp.as_('00000000-0000-0000-0000-000000000901');
 select is(jsonb_array_length(public.vendor_dashboard('00000000-0000-0000-0000-00000000a000') -> 'member_quotes'), 0,
   'a member can hide their quote at any time');
+select pg_temp.as_(pg_temp.u(1));
+select public.give_feedback((select id from public.pool_seats where business_id = '00000000-0000-0000-0000-000000000201'),
+  '{"delivery": 5}', 'Set up in a day, edited');
+select pg_temp.as_('00000000-0000-0000-0000-000000000901');
+select is(jsonb_array_length(public.vendor_dashboard('00000000-0000-0000-0000-00000000a000') -> 'member_quotes'), 0,
+  'editing feedback without the switch keeps it off');
 select pg_temp.as_(pg_temp.u(2));
 select throws_ok($$ select public.set_feedback_visibility((select id from public.pool_seats where business_id = '00000000-0000-0000-0000-000000000201'), true) $$,
   'P0001', 'NOT_FOUND', 'only the author changes the switch');
@@ -133,6 +139,16 @@ select ok((public.vendor_payouts('00000000-0000-0000-0000-00000000a000') #>> '{h
   'money waiting for set-up shows as held until delivery');
 select is(public.vendor_payouts('00000000-0000-0000-0000-00000000a000') #>> '{bank,last4}', '1234', 'payouts show the bank last 4');
 
+-- Money figures are for owner and finance only
+select pg_temp.as_('00000000-0000-0000-0000-000000000901');
+select ok(public.vendor_settings('00000000-0000-0000-0000-00000000a000') -> 'bank' = 'null'::jsonb, 'support does not see the bank');
+select ok(not (public.vendor_dashboard('00000000-0000-0000-0000-00000000a000') -> 'todos' @> '[{"kind": "confirm_setup"}]'
+           and (public.vendor_dashboard('00000000-0000-0000-0000-00000000a000') #>> '{todos,0,amount_minor}') is not null)
+          and public.vendor_dashboard('00000000-0000-0000-0000-00000000a000') -> 'next_payouts' = '[]'::jsonb,
+  'support does not see payout amounts');
+select pg_temp.as_('00000000-0000-0000-0000-000000000902');
+select is(public.vendor_settings('00000000-0000-0000-0000-00000000a000') #>> '{bank,last4}', '1234', 'finance sees the bank');
+
 -- Settings
 select is(public.vendor_settings('00000000-0000-0000-0000-00000000a000') #>> '{team,0,full_name}', 'Vera Vendor', 'settings list the team');
 
@@ -143,6 +159,17 @@ select throws_ok($$ select public.request_vetting_info('00000000-0000-0000-0000-
 select pg_temp.as_('00000000-0000-0000-0000-000000000900');
 select is(public.vendor_vetting_status('00000000-0000-0000-0000-00000000a000') #>> '{stages,4,status}', 'done',
   'an approved vendor sees every stage done');
+
+-- Deleting an account takes the comment off the vendor's dashboard
+reset role;
+update public.member_feedback set visible_to_vendor = true;
+update public.pool_seats set status = 'cancelled' where business_id = '00000000-0000-0000-0000-000000000201';
+set local role authenticated;
+select pg_temp.as_(pg_temp.u(1));
+select public.delete_account();
+reset role;
+select ok((select comment is null and not visible_to_vendor from public.member_feedback f join public.pool_seats s on s.id = f.seat_id
+            where s.business_id = '00000000-0000-0000-0000-000000000201'), 'a deleted account''s comment is removed and hidden');
 
 select * from finish();
 rollback;

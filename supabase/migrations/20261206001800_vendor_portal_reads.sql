@@ -156,7 +156,7 @@ alter table public.member_feedback add column visible_to_vendor boolean not null
 
 drop function public.give_feedback(uuid, jsonb, text);
 create or replace function public.give_feedback(p_seat_id uuid, p_ratings jsonb, p_comment text default null,
-  p_visible_to_vendor boolean default true)
+  p_visible_to_vendor boolean default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare s record; k text; v jsonb;
 begin
@@ -177,7 +177,7 @@ begin
   insert into public.member_feedback (seat_id, vendor_id, user_id, ratings, comment, visible_to_vendor)
   values (s.id, s.vendor_id, auth.uid(), p_ratings, p_comment, coalesce(p_visible_to_vendor, true))
   on conflict (seat_id) do update set ratings = excluded.ratings, comment = excluded.comment, user_id = excluded.user_id,
-    visible_to_vendor = excluded.visible_to_vendor, updated_at = now();
+    visible_to_vendor = coalesce(p_visible_to_vendor, public.member_feedback.visible_to_vendor), updated_at = now();
   return jsonb_build_object('ok', true);
 end $$;
 
@@ -192,11 +192,56 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+-- Deleting an account also takes the person's comments off vendor dashboards.
+create or replace function public.delete_account()
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_uid uuid := private.uid(); v_owned uuid[];
+begin
+  perform private.require_recent_auth();                     -- C5
+  if exists (select 1 from public.staff where user_id = v_uid and active) then
+    perform private.err('WRONG_STATE', 'Ask another admin to remove your staff access first.');
+  end if;
+  if exists (select 1 from public.vendor_members where user_id = v_uid and role = 'owner') then
+    perform private.err('WRONG_STATE', 'You own a vendor account. Contact Poolr to close it first.');
+  end if;
+  select coalesce(array_agg(business_id), '{}') into v_owned
+    from public.business_members where user_id = v_uid and role = 'owner';
+  if exists (select 1 from public.pool_seats where business_id = any (v_owned)
+              and status in ('pledged', 'active', 'notice')) then
+    perform private.err('HAS_ACTIVE_SEATS', 'Leave your pools first. You can delete your account once they end.');
+  end if;
+  if exists (select 1 from public.disputes where business_id = any (v_owned)
+              and status in ('open', 'vendor_replied', 'escalated')) then
+    perform private.err('WRONG_STATE', 'You have a problem report still open.');
+  end if;
+
+  update public.payment_methods set removed_at = now(), is_default = false
+   where business_id = any (v_owned) and removed_at is null;
+  update public.businesses set invoice_email = null where id = any (v_owned);
+  update public.member_feedback set comment = null, visible_to_vendor = false where user_id = v_uid;  -- ratings stay for scores
+  delete from public.team_invites where business_id = any (v_owned) and accepted_at is null;
+  delete from public.business_members where business_id = any (v_owned) or user_id = v_uid;
+  delete from public.vendor_members where user_id = v_uid;
+  delete from public.member_interests where user_id = v_uid;
+  delete from public.notification_prefs where user_id = v_uid;
+  delete from public.notifications where user_id = v_uid;
+  delete from private.push_tokens where user_id = v_uid;
+  delete from private.known_devices where user_id = v_uid;
+  delete from public.event_rsvps where user_id = v_uid;
+  update public.search_events set user_id = null where user_id = v_uid;
+  update public.profiles set full_name = null, job_title = null, phone = null, avatar_path = null,
+         is_pro = false, deleted_at = now()
+   where id = v_uid;
+  perform private.audit('account.delete', 'user', v_uid::text, jsonb_build_object('businesses_closed', v_owned));
+  return jsonb_build_object('ok', true);
+end $$;
+
+
 -- Up to 3 of this month's quotes the members chose to show: no names or ids.
 create or replace function private.member_quotes(p_vendor_id uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(q order by at desc), '[]') from (
-    select jsonb_build_object('text', f.comment, 'business_type', b.sector, 'town', b.town,
+    select jsonb_build_object('text', left(f.comment, 300), 'business_type', b.sector, 'town', b.town,
              'tone', case when r.avg >= 4 then 'good' when r.avg >= 3 then 'mixed' else 'bad' end) as q, f.updated_at as at
       from public.member_feedback f join public.pool_seats s on s.id = f.seat_id join public.businesses b on b.id = s.business_id
       cross join lateral (select avg(v.value::numeric) as avg from jsonb_each_text(f.ratings) v) r
@@ -211,8 +256,10 @@ $$;
 create or replace function public.vendor_dashboard(p_vendor_id uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare v public.vendors; t public.vendor_terms; m jsonb; v_next record; v_tip text; v_platform numeric;
+        v_money boolean;
 begin
   perform private.require_vendor_member(p_vendor_id);
+  v_money := private.is_vendor_member(p_vendor_id, '{owner,finance}') or private.is_staff();   -- money figures: owner and finance
   select * into v from public.vendors where id = p_vendor_id;
   select * into t from public.vendor_terms where vendor_id = p_vendor_id;
   m := private.inspection_metrics(p_vendor_id, now() - interval '90 days', now());
@@ -270,10 +317,10 @@ begin
          where pr.vendor_id = p_vendor_id
            and (q.asked_at is not null or p.status = 'forming' or (p.status = 'live' and r.renews_at is not null))
          limit 20) y), '[]'),
-    'next_payouts', coalesce((select jsonb_agg(jsonb_build_object('scheduled_for', scheduled_for, 'amount_minor', amount_minor,
+    'next_payouts', case when not v_money then '[]'::jsonb else coalesce((select jsonb_agg(jsonb_build_object('scheduled_for', scheduled_for, 'amount_minor', amount_minor,
                       'currency', currency) order by scheduled_for)
                     from (select * from public.payouts where vendor_id = p_vendor_id and status = 'scheduled'
-                           order by scheduled_for limit 3) po), '[]'),
+                           order by scheduled_for limit 3) po), '[]') end,
     'todos', coalesce((select jsonb_agg(x order by x ->> 'due_at') from (
         select jsonb_build_object('kind', 'reply', 'pool_id', c.pool_id, 'comment_id', c.id,
                  'title', 'Question in ' || private.pool_label(c.pool_id), 'due_at', c.created_at + interval '1 day') as x
@@ -283,13 +330,13 @@ begin
         select jsonb_build_object('kind', 'confirm_setup', 'seat_id', s.id, 'pool_id', s.pool_id,
                  'title', 'Set up ' || b.name || ' (' || private.pool_label(s.pool_id) || ')',
                  'due_at', private.setup_due_at(s.activated_at),
-                 'amount_minor', (select sum(ch.vendor_minor) from public.charges ch where ch.seat_id = s.id and ch.status = 'succeeded'))
+                 'amount_minor', case when v_money then (select sum(ch.vendor_minor) from public.charges ch where ch.seat_id = s.id and ch.status = 'succeeded') end)
           from public.pool_seats s join public.products pr on pr.id = s.product_id join public.businesses b on b.id = s.business_id
          where pr.vendor_id = p_vendor_id and s.status in ('active', 'notice') and s.setup_confirmed_at is null and s.received_at is null
         union all
         select jsonb_build_object('kind', 'dispute', 'dispute_id', d.id, 'pool_id', d.pool_id,
                  'title', 'Problem report #' || d.case_number, 'due_at', d.vendor_reply_due,
-                 'amount_minor', (select sum(ch.vendor_minor) from public.charges ch where ch.id = any (d.held_charge_ids)))
+                 'amount_minor', case when v_money then (select sum(ch.vendor_minor) from public.charges ch where ch.id = any (d.held_charge_ids)) end)
           from public.disputes d where d.vendor_id = p_vendor_id and d.status = 'open'
         limit 50) y), '[]'),
     'member_quotes', private.member_quotes(p_vendor_id));
@@ -447,7 +494,8 @@ begin
         'created_at', i.created_at, 'expires_at', i.expires_at) order by i.created_at desc)
       from public.team_invites i where i.vendor_id = p_vendor_id and i.accepted_at is null and i.expires_at > now()
         and private.is_vendor_member(p_vendor_id, '{owner}')), '[]'),
-    'bank', jsonb_build_object('bank_name', a.bank_name, 'last4', a.bank_last4));
+    'bank', case when private.is_vendor_member(p_vendor_id, '{owner,finance}') or private.is_staff()
+                 then jsonb_build_object('bank_name', a.bank_name, 'last4', a.bank_last4) end);
 end $$;
 
 create or replace function public.update_vendor_business(p_vendor_id uuid, p_address text default null, p_vat_number text default null)
