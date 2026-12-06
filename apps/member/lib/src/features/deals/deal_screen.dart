@@ -11,6 +11,7 @@ import '../../common/grade.dart';
 import '../../l10n.dart';
 import '../../providers.dart';
 import '../../routes.dart';
+import '../pools/next_pool_screen.dart';
 import '../pools/pledge_sheet.dart';
 import 'deal_providers.dart';
 
@@ -28,7 +29,13 @@ class DealScreen extends ConsumerWidget {
       value: ref.watch(dealListingProvider(dealId)),
       background: PoolrColors.mist,
       builder: (listing) {
-        if (listing.fullPoolNumber != null) return NextPoolView(listing: listing);
+        // Board 4c: the pool is full, so offer the next pool (or a seat if one frees up).
+        if (listing.fullPoolNumber != null) {
+          return NextPoolScreen(
+            dealId: dealId,
+            orElse: () => DealView(listing: listing),
+          );
+        }
         if (listing.deal.dealType == DealType.lifetime) return LifetimeDealView(listing: listing);
         return DealView(listing: listing);
       },
@@ -570,125 +577,6 @@ class _StampLine extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Board 4c. The pool the member saw is full; the next joiner starts a
-/// new pool with the same prices and terms.
-class NextPoolView extends ConsumerWidget {
-  const NextPoolView({super.key, required this.listing});
-
-  final DealListing listing;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final money = ref.watch(moneyFormatProvider);
-    final d = listing.deal;
-    final pool = listing.openPool;
-    final full = listing.fullPoolNumber!;
-    final sizes = d.tierPrices.keys.toList()..sort();
-    final best = d.bestPrice;
-    // The next price this pool unlocks: the start tier, or the next tier once started.
-    final nextSize = sizes.firstWhere((s) => s > pool.joined, orElse: () => sizes.last);
-    final nextPrice = d.tierPrices[nextSize]!;
-    final toNext = (nextSize - pool.joined).clamp(0, d.maxSeats);
-
-    return _WhitePage(
-      title: d.vendor.name,
-      action: l10n.joinPoolNumber(pool.number),
-      onAction: () => showPledgeSheet(context, listing),
-      caption: l10n.nobodyCharged(d.startAt),
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(color: PoolrColors.mist, borderRadius: BorderRadius.circular(12)),
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: l10n.poolFullLead(full),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                TextSpan(text: l10n.poolFullBody(d.maxSeats, money.format(best), pool.number)),
-              ],
-            ),
-            style: PoolrType.bodySm.copyWith(height: 1.45),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Text.rich(
-                TextSpan(
-                  text: money.format(d.startPrice),
-                  children: [
-                    TextSpan(
-                      text: l10n.priceAtSize(d.startAt),
-                      style: PoolrType.medium.copyWith(fontSize: 14, color: PoolrColors.slate),
-                    ),
-                  ],
-                ),
-                style: PoolrType.hero,
-              ),
-            ),
-            GradeBadge(stampOf(d.vendor.grade), compact: true),
-          ],
-        ),
-        const SizedBox(height: 2),
-        Text(
-          l10n.usuallyDownTo(money.format(d.normalPrice), money.format(best), d.maxSeats),
-          style: PoolrType.bodySm.copyWith(color: PoolrColors.slate),
-        ),
-        const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: PoolrColors.paleBlue,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: PoolrColors.blue, width: 1.5),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.poolJoined(pool.number, pool.joined), style: PoolrType.strong.copyWith(fontSize: 15)),
-              const SizedBox(height: 10),
-              SeatDots(joined: pool.joined, startAt: d.startAt, maxSeats: d.maxSeats, size: 22, gap: 6),
-              const SizedBox(height: 8),
-              if (!pool.isFull)
-                Text(
-                  l10n.moreToUnlockPricePct(toNext, money.format(nextPrice), nextPrice.percentOff(d.normalPrice)),
-                  style: PoolrType.strong.copyWith(fontSize: 13, color: PoolrColors.blue),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: PoolrColors.line),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.waitForSeatTitle, style: PoolrType.strong.copyWith(fontSize: 14, height: 1.45)),
-              Text(
-                l10n.waitForSeatBody(money.format(best)),
-                style: PoolrType.bodySm.copyWith(color: PoolrColors.ink, height: 1.45),
-              ),
-              // The seat waiting list arrives with the pool screens.
-              PoolrLink(label: l10n.tellMeSeat, fontSize: 13, onPressed: () => _notYet(context)),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(l10n.mergeNote(pool.number, d.vendor.name), style: PoolrType.caption.copyWith(height: 1.5)),
-      ],
     );
   }
 }

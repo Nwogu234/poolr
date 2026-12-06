@@ -25,8 +25,12 @@ What the apps call and what comes back. Backend owns this file; changes go throu
 | `invite_teammate` | `p_business_id`, `p_email`, `p_role` (can_join/invoices_only), `p_monthly_limit_minor?` | `{invite_id}`; email sent |
 | `accept_invite` | `p_invite_id` | `{business_id}` |
 | `remove_teammate` | `p_business_id`, `p_user_id` | `{ok}` |
-| `export_my_data` | none | `{download_path}` (signed URL via storage) |
-| `delete_account` | none | `{ok}`; blocked with `HAS_ACTIVE_SEATS` while committed |
+| `set_teammate_role` | `p_business_id`, `p_user_id`, `p_role` (can_join/invoices_only), `p_monthly_limit_minor?` | `{ok}`; owner only; the owner's own role can't change (`WRONG_STATE`) |
+| `set_default_payment_method` | `p_payment_method_id` | `{ok}`; owner only; the other cards stop being default |
+
+Download my data and Delete account are edge functions (`export-data`, `delete-account`, below).
+
+**"Confirm it's you" (C5).** Every call listed under `REAUTH_REQUIRED` needs a sign-in in the last 5 minutes (`auth.reauth_minutes`). The app gets one by sending an email code (`signInWithOtp` for the signed-in email) and verifying it (`verifyOtp`): the new session's JWT carries a fresh `amr` timestamp, and the call succeeds for 5 minutes after that. Then retry the call that failed.
 
 ### Deals and pools
 
@@ -79,7 +83,8 @@ New comments add a `pool_events` row with kind `comment`; re-fetch `pool_comment
 | `escalate_dispute` | `p_dispute_id` | `{status: 'escalated'}` after the vendor replies, or once the reply due date / `escalate_at` passes; a job also escalates on time |
 | `withdraw_dispute` | `p_dispute_id` | `{status: 'withdrawn'}`; releases the hold |
 | `accept_vendor_offer` | `p_dispute_id` | `{status: 'decided'}`; applies the vendor's offer (refund or leave free); resolved by the vendor |
-| `give_feedback` | `p_seat_id`, `p_ratings jsonb` (1-8 keys, values 1-5), `p_comment?` | `{ok}` (private; vendors never see rows) |
+| `give_feedback` | `p_seat_id`, `p_ratings jsonb` (1-8 keys, values 1-5), `p_comment?`, `p_visible_to_vendor bool?` ("Show my comment to the vendor" switch: on for new feedback; leaving it out on an edit keeps the current setting) | `{ok}`; vendors never read feedback rows; a shown comment can appear on the vendor dashboard with only business type and town |
+| `set_feedback_visibility` | `p_seat_id`, `p_visible bool` | `{ok}`; the author only, any time (`NOT_FOUND` otherwise) |
 
 Members read `disputes` (own business) and `dispute_events` directly (Claude's `ai` events are staff only). Case statuses: open, vendor_replied, escalated, decided, withdrawn.
 
@@ -130,10 +135,11 @@ Defaults: push on for everything; email on except pool chatter (category pools).
 
 | Function | Body | Returns |
 | --- | --- | --- |
-| `stripe-setup-intent` | `{business_id}` | `{client_secret, customer_id, ephemeral_key}` for Stripe's payment sheet; the card appears in `payment_methods` once Stripe's webhook confirms it (watch the table or re-fetch) |
-
-| `pro-checkout` | `{}` | `{client_secret}` for the Pro subscription |
-| `pro-cancel` | `{}` | `{current_period_end}` |
+| `stripe-setup-intent` | `{business_id}` | `{client_secret, customer_id, ephemeral_key}` for Stripe's payment sheet; the card appears in `payment_methods` once Stripe's webhook confirms it (watch the table or re-fetch); needs a recent sign-in (`REAUTH_REQUIRED`). To make the new card the default, call `set_default_payment_method` once it appears |
+| `export-data` | `{}` | `{download_url, expires_at}`: a JSON file of the person's profile, businesses (team, cards as brand/last 4 only, seats, invoices for owners and invoice viewers), comments, problems reported and notifications; the link works for 15 minutes; 3 a day (`RATE_LIMITED`); needs a recent sign-in |
+| `delete-account` | `{}` | `{ok}`; needs a recent sign-in; refused with `HAS_ACTIVE_SEATS` while a business they own is in a pool (pledged, active or on notice), `WRONG_STATE` while they own a vendor account or have a problem report open. Businesses they own close with them (cards removed, team removed); comments stay in pool history without a name. Sign the app out after `ok` |
+| `pro-checkout` | `{}` | `{client_secret, ephemeral_key, customer_id}` for Stripe's payment sheet (subscription's first payment); needs a recent sign-in; `WRONG_STATE` if already Pro. Pro switches on when Stripe confirms: watch `profiles.pro_status` |
+| `pro-cancel` | `{}` | `{pro_renews_at}`: Pro stays until then, then ends (`pro_status` = `cancelling` meanwhile) |
 | `company-lookup` | `{country_code: 'GB', company_number}` | `{supported, found, company_number, active, name, status, type, incorporated_on, town, postcode, sic_codes}` (UK, Companies House; other countries `{supported: false}`); 20 an hour; use it to fill business and vendor sign-up (name, town) |
 | `start-pool-search` | `{query}` | `{vendors_on_poolr[], suggestion: 'connect_pool'\|null}` (Claude-assisted) |
 | `invoice-pdf` | `{charge_id}` | `{signed_url}` |
@@ -162,12 +168,34 @@ Defaults: push on for everything; email on except pool chatter (category pools).
 
 | Edge function | Body | Returns |
 | --- | --- | --- |
-| `stripe-connect-onboarding` | `{vendor_id}` | `{url}` (Stripe-hosted onboarding, ID + selfie before first payout) |
-| `companies-house-lookup` | `{query}` (name or number; signed in, no business needed) | `{results: [{name, company_number, status, locality, postcode, incorporated_on}]}` |
+| `vendor-bank-account` | `{vendor_id, bank_token}` (a Stripe.js `bank_account` token made in the browser; raw bank fields never reach Poolr) | `{bank_name, last4, name_matches, payouts_paused_until}`; owner only; needs a recent sign-in (`REAUTH_REQUIRED`); 3 changes a day; `name_matches` compares the account holder with the company name (Ltd/Limited ignored). Any bank change pauses payouts for 3 days (C3) and tells the owner, finance and Poolr |
+| `stripe-connect-onboarding` | `{vendor_id}` | `{url, expires_at}`: Stripe-hosted onboarding (ID + selfie, business checks), owner only, recent sign-in; Stripe returns to `{APP_URL}/vendor/payouts/onboarding?done=1` (or `?retry=1` if the link expired: call again) |
+| `company-lookup` | `{country_code, company_number}` | see member edge functions |
+
+Reviewer test login (V1 "Add test login"; stored in Supabase Vault): `set_vendor_test_login(p_vendor_id, p_value)` → `{ok, saved_at}` (owner; up to 500 characters; no card or bank details; replaces any earlier one; closes Poolr's test-login request); `delete_vendor_test_login(p_vendor_id)` → `{ok}`; `vendor_test_login_status(p_vendor_id)` → `{saved, saved_at}`. The value is never shown back to the vendor. Staff: `reveal_vendor_test_login(p_vendor_id)` → `{value}` (recent sign-in, 20 an hour, audited; never put it in notes, AI prompts or messages). It is deleted 30 days after vetting ends.
 
 Public: `inspection_report(p_vendor_id, p_quarter?)` → `{quarter, published_at, next_due, score, grade, summary, strengths, improvements, report_md, areas{area: {weight, score, evidence}}, vendor_reply (if shown), past[{quarter, grade, score}]}` (works signed out).
 
-Vendor reads: `vendor_dashboard_v` (sales this month, active seats, renewals, payouts due, open disputes, grade, score, strikes, reserve balance), `vendor_sales_v`, `payouts`, `vetting_status_v`, own `products`, `pools`, `pool_comments`, `disputes`, `inspections`.
+### Vendor reads
+
+All take `p_vendor_id` and answer `NOT_ALLOWED` unless the caller is on that vendor's team (or staff). Money in minor units with `currency`.
+
+| RPC | Returns |
+| --- | --- |
+| `my_vendors()` (no params) | `[{vendor_id, business_name, trading_name, country_code, currency, status, role}]`; empty = "not a vendor" |
+| `vendor_vetting_status` | `{business_name, status, stage, decided_at, decision_note (declined only), stages[{key, label, status: done\|in_progress\|next\|later, done_at, due_at}], requests[{request_id, kind: document\|test_login\|question\|other, title, body, created_at}], answers{company, country, category, bank_verified}, contact{name, reply_hours}}` |
+| `vendor_dashboard` | `{grade, score, next_grade{grade, at_score, points_needed, tip, perks[]}\|null, fee_bps, renewals{renewed, total, pct, platform_pct}, first_reply_hours{value}, on_time{delivered, total, unit_label}, strikes{count, clean_since}, pools_needing_you[{pool_id, label, seats_now, max_seats, start_at, status: forming\|question_waiting\|renewing, asked_at, renews_at}], next_payouts[{scheduled_for, amount_minor, currency}], todos[{kind: reply\|confirm_setup\|dispute, pool_id, comment_id?, seat_id?, dispute_id?, title, due_at, amount_minor?}], member_quotes[{text, business_type, town, tone: good\|mixed\|bad}]}`. Figures cover the last 90 days. `next_payouts` and every `amount_minor` are for owner and finance only (empty or null for support). `member_quotes`: up to 3 (text capped at 300 characters) of this month's comments that members chose to show, newest first, no names or ids |
+| `vendor_pools(p_vendor_id, p_product_id?)` | `{products[{product_id, name, status, start_at, normal_price_minor, currency, tiers[{seats, price_minor}], pools, businesses}], pools[{pool_id, product_id, number, label, status, seats_now, max_seats, start_at, seats_to_start, price_now_minor, currency, started_at, needs_reply, renews_at, next_tier{seats, price_minor}\|null, seat_opening_at}]}` (forming and live pools) |
+| `pool_members(p_pool_id)` | as for members, plus for the vendor's team and staff: `started_at, setup_due_at, setup_confirmed_at, received_at` (null for members) |
+| `vendor_payouts` (owner, finance) | `{next{payout_id, scheduled_for, amount_minor, currency, held}\|null, after{…}\|null, bank{bank_name, last4}, held_until_delivery{amount_minor, items[{seat_id, pool_id, pool_label, business_name, joined_at, setup_due_at, release_at, amount_minor}]}, held_by_problem_reports_minor, protection_reserve_minor, new_vendor_reserve{pct, release_at}\|null, payouts_paused_until, rows[{payout_id, date, description, members_paid_minor, fee_minor, fee_pct, reserve_minor, you_receive_minor, currency, status, held}]}` |
+| `vendor_disputes` | `[{dispute_id, case_number, kind, status, category, business_name, pool_id, pool_label, product_name, created_at, vendor_reply_due, decide_by, outcome, held_minor}]` |
+| `vendor_settings` | `{business{name, trading_name, company_number, country_code, address, vat_number, website, companies_house_checked, id_verified}, products[{product_id, name, kind, deal_type, regions[], currencies[], radius_km, base_postcode}], team[{user_id, full_name, role, can[]}], invites[{invite_id, email, role, created_at, expires_at}] (owner only), bank{bank_name, last4} (owner and finance; null for support)}` |
+| `update_vendor_business(p_vendor_id, p_address?, p_vat_number?)` | `{ok}` (owner) |
+| `vendor_dispute_record` | see above |
+
+Inspections: the vendor's team can read their own `inspections` rows from `sent_to_vendor` on (RLS). `metrics` holds the evidence numbers: `{setups, setups_on_time, setups_not_done, members_at_start, members_kept, renewal_pct, disputes, disputes_upheld, disputes_resolved_by_vendor, feedback_ratings, feedback_avg, questions_and_cases, median_first_reply_hours, unanswered_questions}`; `area_scores` is `{area: points}` against the weights in `inspection_report().areas`.
+
+Staff, for vetting requests (admin portal): `request_vetting_info(p_vendor_id, p_kind, p_title, p_body?)` → `{request_id}` (the vendor is notified); `resolve_vetting_request(p_request_id)` → `{ok}`.
 
 ## Admin portal
 
@@ -189,8 +217,13 @@ All admin RPCs check `staff.role`. Every call is audited.
 | `resource_review_queue` | staff | `p_status?` (pending), `p_limit?` | posts with `ai_check {notes, suggestion}` and author name |
 | `review_resource_post` | staff | `p_post_id`, `p_action` (publish/question/reject), `p_note` (needed for question/reject) | `{status}`; the post's `ai_check` holds Claude's `{notes, suggestion}` |
 | `connect_demand` | staff | `p_country_code?` | `[{vendor_name, vendor_key, pools, businesses, invite_asks, website}]` (recruiting signal) |
-| `request_rule_change` | admin | `p_changes jsonb`, `p_reason` | `{request_id}` |
-| `decide_rule_change` | admin (not the requester) | `p_request_id`, `p_approve bool` | `{status}` |
+| `request_rule_change` | admin, fresh sign-in | `p_changes` = `[{key, country_code (null = all countries), value}]` (1-50), `p_reason` | `{request_id, status: 'pending'}` |
+| `decide_rule_change` | admin (not the requester: `SECOND_ADMIN_REQUIRED`), fresh sign-in | `p_request_id`, `p_approve bool` | `{status}` |
+| `rule_change_requests_pending` | admin | none | `[{request_id, kind: rules\|staff_role, reason, created_at, is_mine, requested_by, changes[{key, country_code, value, label, old_value}] (rules) \| changes{role, requested_display_name} (staff_role, typed by the requester), target{user_id, email, current_role, currently_active} (staff_role only, from the server)}]` |
+| `approval_queue` (second approvals) | finance, admin | none | `[{request_id, kind: refund\|payout_release, amount_minor, currency, reason, created_at, is_mine, requested_by, vendor_name, payee, context{charge_id, source, case_number}\|{payout_id, scheduled_for, hold_reason}, on_vendor_team (true when you are on that vendor's team)}]` (approve with `decide_approval`) |
+| `vetting_review` (A2) | staff, not on that vendor's team | `p_vendor_id` | `{vendor{…}, stage, submitted_at, updated_at, decided_at, answers, documents, ai_precheck, staff_notes, requests[], waiting_on_vendor, test_login_saved, bank{name_matches, id_verified}}`; ask the vendor for more with `request_vetting_info` |
+| `risk_queue_counts` | staff | `p_country_code?` | `{all, disputes, vetting, inspections, mine}` |
+| `job_health` | admin | none | see Scheduled jobs |
 | `set_staff` | admin, fresh sign-in | `p_user_id`, `p_role`, `p_active`, `p_display_name?` | `{ok, status: 'applied'}` for lowering, switching off, inspector and names; `{ok, status: 'pending', request_id}` when granting or raising admin/finance (a different admin approves it with `decide_rule_change`); `WRONG_STATE` if no active admin would be left |
 | `freeze_member` / `unfreeze_member` | admin | `p_user_id`, `p_reason` | `{ok}` |
 | `hold_payout` / `release_payout` | finance | `p_payout_id`, `p_reason` | `{status, held, approval_needed}` (releases over £500 need a second person, C4) |
@@ -203,7 +236,7 @@ All admin RPCs check `staff.role`. Every call is audited.
 | `notify-dispatch` | cron (CRON_SECRET) | fans out the outbox, then sends push (FCM) and email (Resend) for new inbox rows per preferences, and pool/vendor invite emails with unsubscribe. Secrets: `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL`, `FCM_SERVICE_ACCOUNT` (JSON; push is skipped until set). App routes it links to: `/inbox`, `/p/{share_slug}`, `/vendors`, `/unsubscribe?t={token}` (calls `unsubscribe_vendor_invites`) |
 | `unsubscribe` | `?t={token}`; POST = one-click unsubscribe (List-Unsubscribe-Post), GET redirects to the app's `/unsubscribe?t=` confirm page | 204 either way |
 
-Staff sign in with password and email code. A staff session works for 12 hours from sign-in (`staff.session_hours`), then they sign in again. Money decisions (`decide_dispute` with a refund, `decide_approval`, `release_payout`) and `decide_rule_change`, `request_rule_change`, `set_staff` need a fresh "Confirm it's you" (`REAUTH_REQUIRED` otherwise) and are capped at 20 money decisions an hour. Staff newly added or raised can't approve or refund for 24 hours.
+Staff sign in with password and email code, enforced on the server: (1) `signInWithPassword`; (2) `rpc('staff_password_ok')` returns `{ok, token, code_within_minutes}` (active staff, password session from the last 10 minutes, 10 an hour; refused for 24 hours after a staff password change). Keep `token` in memory or sessionStorage only, never localStorage or logs; (3) `signInWithOtp` + `verifyOtp` (email code, not a magic link) within 15 minutes; (4) `rpc('staff_session_start', {p_token})`. Only that session is staff; other sessions answer `NOT_ALLOWED`. After every later email code ("Confirm it's you" starts a new session) call `staff_session_start(token)` again; it works until 12 hours after step 1, then start again from the password. A staff session works for 12 hours from sign-in (`staff.session_hours`), then they sign in again. Money decisions (`decide_dispute` with a refund, `decide_approval`, `release_payout`) and `decide_rule_change`, `request_rule_change`, `set_staff` need a fresh "Confirm it's you" (`REAUTH_REQUIRED` otherwise) and are capped at 20 money decisions an hour. Staff newly added or raised can't approve or refund for 24 hours.
 
 | Admin read | Role | Params | Returns |
 | --- | --- | --- | --- |
@@ -212,12 +245,12 @@ Staff sign in with password and email code. A staff session works for 12 hours f
 | `admin_categories` (A2/A5) | staff | `p_country_code?` | `[{id, name, country_code, max_vendors, waitlist_open, slots_used, waitlist, searches_30d, pledges_waiting}]` |
 | `unmet_demand` (A5) | staff | `p_country_code?`, `p_days?` (30) | `{searches: [{query, searches, people, last_at}] (no results), connect_leads}` |
 | `resources_stats` (A6) | staff | `p_country_code?` | `{posts_published, waiting, sponsored_revenue_minor: null}` |
-| `rule_change_log` (A7) | admin | `p_limit?` | `[{at, setting, old_value, new_value, requested_by, approved_by}]` |
+| `rule_change_log` (A7) | admin | `p_limit?` | `[{at, setting, country_code, label, old_value, new_value, requested_by, approved_by}]` |
 | `audit_log` | admin | `p_before?`, `p_entity?`, `p_limit?` | `[{id, at, action, entity, entity_id, detail, actor}]` |
 
 Members: `record_search(p_query, p_results, p_category_id?, p_country_code?)` after each search (feeds demand; quietly stops counting past 200 a day).
 
-`request_rule_change` validates every key exists, the value is the same kind as now and not negative; `decide_rule_change` applies it per country (`country_code` null = all) and logs old and new values. Also readable: `disputes`, `inspections`, `vendors`, `rules`, `rule_change_requests`.
+`request_rule_change` validates every key exists, the value is the same kind as now and not negative; `decide_rule_change` applies it per country (`country_code` null = all) and logs old and new values. Countries use ISO codes (`GB`, `US`). Dates are ISO 8601. Also readable: `disputes` (incl. `escalated_at`), `inspections`, `vendors`, `rules`, `rule_change_requests`.
 
 ## Realtime channels
 
@@ -232,20 +265,25 @@ Realtime respects RLS, so subscribe with `postgres_changes` filtered by the id.
 
 ## Scheduled jobs (no app calls)
 
+pg_cron, times in UTC. Database jobs run through `private.run_job` (each run recorded; 3 failures in a row email staff). Edge-function jobs are called over pg_net with `CRON_SECRET`; the project URL and secret are read from Vault (`project_url`, `cron_secret`). Admin health panel: `job_health()` → `[{job, last_started_at, last_finished_at, ok, failures_in_a_row}]` (admins).
+
 | Job | When | Does |
 | --- | --- | --- |
-| `charge-runner` | every minute | bills due `charges`, retries failed ones (3 over 7 days), then removes + freezes |
-| `billing-cycle` | hourly | creates next-period charges for live pools, applies the price for the new pool size |
-| `leavers` | hourly | ends notice periods, applies leaver month, guarantee months, tier step-down |
-| `pool-merge` | hourly | merges pools of the same product when combined ≤ 5 and price goes down |
-| `one-off-close` | daily | closes one-off pools that did not start in time, releases pledges |
-| `payout-runner` | daily (pays on payout day / every 2 days at Outstanding) | releases held money after delivery + holds, transfers to vendors, takes reserve share |
-| `disputes-clock` | hourly | reminders, auto-escalation, overdue flags |
-| `strikes-expire` | daily | expires strikes after clean months, ends penalty windows |
-| `standing` | daily | updates member standing |
-| `fanout` (`private.fanout_outbox`) | every minute | turns queued events into inbox rows for the right people |
-| `notify-dispatch` | every minute | sends push and email for new inbox rows per preferences, and invite emails |
+| `charge-runner` | every minute | bills due `charges`, retries failed ones (3 over 7 days), then removes + freezes; sends pending refunds |
+| `notify-dispatch` | every minute | turns queued events into inbox rows (`fanout_outbox`), sends push and email per preferences, and invite emails |
 | `ai-runner` | every 2 minutes | Claude jobs (inspection drafts, dispute notes, post checks), 2 per run; a run that dies is retried after 15 minutes, 3 tries then staff |
+| `payout-runner` | daily 09:00 | builds today's payouts (payout day, every N days at Outstanding) and transfers vendor shares |
+| `housekeeping` | hourly :17 | deletes data-export files older than an hour; detaches cards at Stripe that were removed in Poolr |
+| `billing_cycle` | hourly :05 | next-period charges for live pools at the price for the pool size |
+| `leavers` | hourly :10 | ends notice periods, leaver month, guarantee months, tier step-down |
+| `pool_merge` | hourly :15 | merges pools of the same product when combined ≤ 5 and the price goes down |
+| `disputes_clock` | hourly :20 | auto-escalation and overdue flags |
+| `one_off_close` | daily 02:30 | closes one-off pools that did not start in time, releases pledges |
+| `strikes_expire` | daily 02:40 | expires strikes after clean months, ends penalty windows |
+| `inspections_publish` | daily 02:50 | publishes reports whose vendor reply window has ended |
+| `applications_expire` | daily 03:00 | closes vendor applications left unfinished |
+| `forget_searches` | daily 03:10 | removes who searched from searches older than 90 days |
+| `purge_vendor_secrets` | daily 03:20 | deletes reviewer test logins 30 days after vetting ends |
 
 ## Error codes
 
@@ -267,11 +305,11 @@ Realtime respects RLS, so subscribe with `postgres_changes` filtered by the id.
 | `WRONG_STATE` | Action not possible in the current status (e.g. cancel an active seat) |
 | `COMMITTED` | Fixed-term seat cannot give notice before `committed_until` |
 | `PRO_REQUIRED` | Pro-only action |
-| `HAS_ACTIVE_SEATS` | Account deletion while seats are active |
+| `HAS_ACTIVE_SEATS` | Account deletion while a business they own is still in a pool |
 | `CARD_IN_USE` | Card linked to an active seat |
 | `VENDOR_NOT_APPROVED` | Vendor action before approval |
 | `TIERS_INVALID` | Tiers not decreasing, outside 2-5, or above normal price |
 | `SECOND_ADMIN_REQUIRED` | Rule change decided by the requester |
 | `RATE_LIMITED` | Too many calls |
-| `REAUTH_REQUIRED` | Sign in again (email code) and retry: card add/remove, team invites/removals, payout bank, invoice email (C5) |
+| `REAUTH_REQUIRED` | Confirm it's you (email code) and retry: card add/remove/default, team invites/role changes/removals, payout bank, invoice email, data export, account deletion (C5) |
 | `COMMENT_HAS_PAYMENT_DETAILS` | A comment contains a card number or bank details (C5) |

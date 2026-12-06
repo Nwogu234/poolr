@@ -18,6 +18,12 @@ abstract final class Routes {
   /// A6. Resources feed.
   static const resources = '/resources';
 
-  /// A7. Rules and countries.
+  /// A7. Rules and countries (admins only).
   static const rules = '/rules';
+
+  /// Staff sign-in: password, then email code.
+  static const signIn = '/sign-in';
+
+  /// Signed in, but not active Poolr staff.
+  static const noAccess = '/no-access';
 }

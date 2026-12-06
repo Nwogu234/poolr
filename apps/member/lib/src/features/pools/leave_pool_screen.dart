@@ -57,8 +57,7 @@ class _LeaveBodyState extends ConsumerState<_LeaveBody> {
         messenger.showSnackBar(SnackBar(content: Text(l10n.noticeGiven(PoolrDates.dayMonth(widget.quote.leavesAt)))));
         router.go(Routes.pool(widget.myPool.pool.id));
       case _Way.problem:
-        // Report a problem (the Dispute Lab screens) arrives with the disputes PR.
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.notAvailableYet)));
+        await context.push(Routes.reportProblem(widget.myPool.pool.id));
     }
   }
 

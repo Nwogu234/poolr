@@ -1,14 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:poolr_core/poolr_core.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../../auth/reauth.dart';
+import '../../data/admin_api.dart';
+import '../../data/admin_errors.dart';
 import '../../providers.dart';
 import '../../widgets/admin_ui.dart';
-import '../../widgets/confirm_its_you.dart';
 import 'rules_data.dart';
-
-const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /// Row text of the rules cards: 14px with the boards' 2.4 line height.
 final _rowText = AdminText.body.copyWith(height: 2.4);
@@ -16,6 +15,12 @@ final _rowText = AdminText.body.copyWith(height: 2.4);
 /// Grey note text (`.k`) with the browser's normal line height.
 final _k = AdminText.k.copyWith(height: 1.3);
 final _rowBold = _rowText.copyWith(fontWeight: FontWeight.w700);
+
+const _header = AdminPageHeader(
+  kicker: 'Rules and countries',
+  title: 'The numbers that run Poolr',
+  subtitle: "Every grade cut-off, fee, strike and hold is set here, per country if needed. Changes need a second admin's approval and are logged.",
+);
 
 /// A7. Rules and countries: every number that runs Poolr. Edits go to a
 /// second admin for approval (request_rule_change / decide_rule_change).
@@ -34,18 +39,32 @@ class _RulesScreenState extends ConsumerState<RulesScreen> {
   final _baseline = <String, String>{};
   final _labels = <String, String>{};
 
+  /// Last live value seen per key: a box is only reset when this changes
+  /// (another admin's approval, a different country).
+  final _live = <String, String>{};
+  bool _busy = false;
+
   @override
   void initState() {
     super.initState();
-    final rules = ref.read(rulesProvider);
-    final limit = ref.read(moneyFormatProvider).format(Money(ref.read(secondApproverLimitProvider), 'GBP'));
-    for (final f in [
-      ...rules.allFields,
-      RuleField(secondApproverLimitKey, 'Refunds and releases over this need a second admin', limit),
-    ]) {
-      _controllers[f.key] = TextEditingController(text: f.value);
-      _baseline[f.key] = f.value;
+    ref.listenManual<AsyncValue<RulesData>>(rulesProvider, (_, next) {
+      final d = next.value;
+      if (d != null) _sync(d);
+    }, fireImmediately: true);
+  }
+
+  void _sync(RulesData d) {
+    for (final f in d.allFields) {
       _labels[f.key] = f.label;
+      if (_live[f.key] == f.value) continue;
+      _live[f.key] = f.value;
+      _baseline[f.key] = f.value;
+      final c = _controllers[f.key];
+      if (c == null) {
+        _controllers[f.key] = TextEditingController(text: f.value);
+      } else {
+        c.text = f.value;
+      }
     }
   }
 
@@ -69,43 +88,135 @@ class _RulesScreenState extends ConsumerState<RulesScreen> {
       ..showSnackBar(SnackBar(content: Text(text)));
   }
 
+  /// Shows a failed write in place. Backing out of "Confirm it's you"
+  /// leaves the page as it was.
+  void _showError(Object e) {
+    if (!mounted || (e is AdminApiException && e.code == 'REAUTH_REQUIRED')) return;
+    _snack(adminErrorMessage(e));
+  }
+
   Future<void> _requestApproval() async {
+    if (_busy) return;
     final edits = _edits;
     if (edits.isEmpty) {
       _snack('Change a number first.');
       return;
     }
+    final changes = <String, num>{};
+    for (final e in edits.entries) {
+      final v = parseRuleValue(e.key, e.value);
+      if (v == null) {
+        _snack('Check the values and try again.');
+        return;
+      }
+      changes[e.key] = v;
+    }
+    // The board has no reason box: the summary of the edits is the reason.
+    final summary = [for (final e in edits.entries) '${_labels[e.key]} ${_baseline[e.key]} → ${e.value}'].join(', ');
     final staff = ref.read(staffUserProvider);
-    final ok = await confirmItsYou(context, email: staff.email);
-    if (!ok || !mounted) return;
-    final request = RuleChangeRequest(
-      changes: edits,
-      summary: [for (final e in edits.entries) '${_labels[e.key]} ${_baseline[e.key]} → ${e.value}'].join(', '),
-    );
-    final now = ref.read(clockProvider)();
-    ref
-        .read(pendingRuleChangesProvider.notifier)
-        .add(RuleChangeEntry(date: '${now.day} ${_months[now.month - 1]}', what: request.summary, by: staff.name));
-    setState(() => _baseline.addAll(request.changes));
-    _snack('Sent to another admin for approval');
+    final repo = ref.read(rulesRepositoryProvider);
+    setState(() => _busy = true);
+    try {
+      final reason = summary.length > 1000 ? '${summary.substring(0, 999)}…' : summary;
+      final id = await withReauth(context, ref, () => repo.requestChange(changes, reason));
+      if (!mounted) return;
+      final now = ref.read(clockProvider)();
+      ref
+          .read(pendingRuleChangesProvider.notifier)
+          .add(RuleChangeEntry(date: shortDate(now), what: summary, by: staff.name, requestId: id, mine: true));
+      setState(() => _baseline.addAll(edits));
+      ref.invalidate(rulesProvider);
+      _snack('Sent to another admin for approval');
+    } catch (e) {
+      _showError(e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
-  Widget _input(RuleField f) => _RuleInput(controller: _controllers[f.key]!, label: f.label);
+  Future<void> _decide(RuleChangeEntry e, {required bool approve}) async {
+    if (_busy || e.requestId == null) return;
+    final repo = ref.read(rulesRepositoryProvider);
+    setState(() => _busy = true);
+    try {
+      await withReauth(context, ref, () => repo.decide(e.requestId!, approve: approve));
+      if (!mounted) return;
+      ref.invalidate(rulesProvider);
+      _snack(approve ? 'Approved. The change is live.' : 'Rejected. Nothing changed.');
+    } catch (err) {
+      _showError(err);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  TextEditingController _controller(RuleField f) =>
+      _controllers.putIfAbsent(f.key, () => TextEditingController(text: f.value));
+
+  Widget _input(RuleField f) => _RuleInput(controller: _controller(f), label: f.label);
 
   Widget _inputRow(RuleField f) => _RuleRow(label: f.label, trailing: _input(f));
 
+  Widget _logLine(RuleChangeEntry e) {
+    final text = Text(e.line, style: AdminText.body.copyWith(height: 1.9));
+    if (!e.pending || e.requestId == null) return text;
+    if (e.mine) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          text,
+          Text('Someone else must approve this.', style: _k),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: text),
+        AdminLink('Approve', semanticLabel: 'Approve: ${e.what}', onPressed: () => _decide(e, approve: true)),
+        const SizedBox(width: 12),
+        AdminLink('Reject', semanticLabel: 'Reject: ${e.what}', onPressed: () => _decide(e, approve: false)),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final r = ref.watch(rulesProvider);
-    final log = [...ref.watch(pendingRuleChangesProvider), ...r.changeLog];
+    return ref
+        .watch(rulesProvider)
+        .when(
+          loading: () => AdminPage(
+            children: [
+              _header,
+              const SizedBox(height: 20),
+              Text('Loading the rules…', style: _k),
+            ],
+          ),
+          error: (e, _) => AdminPage(
+            children: [
+              _header,
+              const SizedBox(height: 20),
+              Text("Couldn't load the rules. ${adminErrorMessage(e)}", style: AdminText.body),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: AdminLink('Try again', onPressed: () => ref.invalidate(rulesProvider)),
+              ),
+            ],
+          ),
+          data: _page,
+        );
+  }
+
+  Widget _page(RulesData r) {
+    final fetched = {for (final e in r.changeLog) ?e.requestId};
+    final log = [
+      for (final e in ref.watch(pendingRuleChangesProvider))
+        if (!fetched.contains(e.requestId)) e,
+      ...r.changeLog,
+    ];
 
     return AdminPage(
       children: [
-        const AdminPageHeader(
-          kicker: 'Rules and countries',
-          title: 'The numbers that run Poolr',
-          subtitle: "Every grade cut-off, fee, strike and hold is set here, per country if needed. Changes need a second admin's approval and are logged.",
-        ),
+        _header,
         const SizedBox(height: 20),
         AutoGrid(
           minWidth: 340,
@@ -120,12 +231,12 @@ class _RulesScreenState extends ConsumerState<RulesScreen> {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      _RuleInput(controller: _controllers[r.lowerRateAbove.key]!, label: 'Lower rate above'),
+                      _RuleInput(controller: _controller(r.lowerRateAbove), label: 'Lower rate above'),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         child: Text('at', style: _rowText),
                       ),
-                      _RuleInput(controller: _controllers[r.lowerRate.key]!, label: 'Lower rate'),
+                      _RuleInput(controller: _controller(r.lowerRate), label: 'Lower rate'),
                     ],
                   ),
                 ),
@@ -186,13 +297,7 @@ class _RulesScreenState extends ConsumerState<RulesScreen> {
               rows: [
                 for (final f in r.pools) _inputRow(f),
                 // C4 (approved extra, not on the board).
-                _RuleRow(
-                  label: _labels[secondApproverLimitKey]!,
-                  trailing: _RuleInput(
-                    controller: _controllers[secondApproverLimitKey]!,
-                    label: _labels[secondApproverLimitKey]!,
-                  ),
-                ),
+                _inputRow(r.secondApproverLimit),
               ],
             ),
             _RulesCard(
@@ -243,11 +348,7 @@ class _RulesScreenState extends ConsumerState<RulesScreen> {
               ],
               footer: [AdminLink('+ Add a country', onPressed: () => _snack('Adding a country is not built yet.'))],
             ),
-            _RulesCard(
-              title: 'Change log',
-              gap: 8,
-              rows: [for (final e in log) Text(e.line, style: AdminText.body.copyWith(height: 1.9))],
-            ),
+            _RulesCard(title: 'Change log', gap: 8, rows: [for (final e in log) _logLine(e)]),
           ],
         ),
         const SizedBox(height: 16),

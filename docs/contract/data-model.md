@@ -10,7 +10,7 @@ Legend for "Read by": **self** = the signed-in user, **biz** = members of that b
 
 | Table | Key fields | Read by |
 | --- | --- | --- |
-| `profiles` | `id` (= auth user), `full_name`, `avatar_path`, `job_title`, `phone`, `standing` (member/trusted/long_standing), `is_pro`, `frozen`, `banned` | self; first name + avatar visible to pool/vendor via `pool_members_v` |
+| `profiles` | `id` (= auth user), `full_name`, `avatar_path`, `job_title`, `phone`, `standing` (member/trusted/long_standing), `is_pro`, `pro_status` (none/active/cancelling/past_due), `pro_renews_at`, `frozen`, `banned`, `deleted_at` | self; first name + avatar visible to pool/vendor via `pool_members_v` |
 | `businesses` | `id`, `name`, `country_code`, `company_number`, `sector`, `size_band`, `postcode`, `logo_path`, `verified_at`, `invoice_email` | biz, staff |
 | `business_members` | `business_id`, `user_id`, `role` (owner/can_join/invoices_only), `monthly_limit_minor` | biz |
 | `team_invites` | `id`, `business_id` or `vendor_id`, `email`, `member_role` / `vendor_role`, `monthly_limit_minor`, `expires_at`, `accepted_at` | the invited email, the team owner, staff |
@@ -75,7 +75,8 @@ Cross-business reads are RPCs, not views: `my_pools(p_business_id)`, `pool_membe
 
 | Table | Key fields | Read by |
 | --- | --- | --- |
-| `disputes` | `id`, `case_number`, `seat_id`, `pool_id`, `vendor_id`, `opened_by`, `category`, `details`, `wanted_fix`, `evidence` (storage paths), `status`, `vendor_reply_due`, `escalate_at`, `decide_by`, `outcome`, `decided_fix`, `refund_minor`, `strike_given`, `decided_by`, `decided_at`, `kind` (member_problem/vendor_removal), `business_id`, `vendor_offer`, `vendor_offer_fix`, `vendor_offer_refund_minor`, `held_charge_ids`, `resolved_by_vendor`, `decision_note` | opener's biz, vendor, staff |
+| `disputes` | `id`, `case_number`, `seat_id`, `pool_id`, `vendor_id`, `opened_by`, `category`, `details`, `wanted_fix`, `evidence` (storage paths), `status`, `vendor_reply_due`, `escalate_at`, `decide_by`, `outcome`, `decided_fix`, `refund_minor`, `strike_given`, `decided_by`, `decided_at`, `kind` (member_problem/vendor_removal), `business_id`, `vendor_offer`, `vendor_offer_fix`, `vendor_offer_refund_minor`, `held_charge_ids`, `resolved_by_vendor`, `decision_note`, `escalated_at` | opener's biz, vendor, staff |
+| `approval_requests` | `id`, `kind` (refund/payout_release), `target_id` (refund or payout), `vendor_id`, `amount_minor`, `currency`, `reason`, `requested_by`, `status` (pending/approved/rejected), `decided_by` (never the requester), `decided_at`, `created_at` | finance, admin (read the card through `approval_queue`) |
 | `dispute_events` | `dispute_id`, `actor_role` (member/vendor/staff/system/ai), `body`, `created_at` | as disputes, except `ai` events: staff only |
 | `strikes` | `vendor_id`, `dispute_id`, `given_at`, `expires_at`, `active` | vendor, staff |
 | `inspections` | `id`, `vendor_id`, `quarter`, `status` (drafting/in_review/sent_to_vendor/published), `area_scores jsonb` ({area: {ai, inspector}}), `score`, `grade`, `report_md`, `vendor_reply`, `vendor_reply_due`, `signed_off_by`, `published_at` | vendor (from sent_to_vendor), public sees published via `inspections_public_v`, staff |
@@ -115,5 +116,6 @@ Cross-business reads are RPCs, not views: `my_pools(p_business_id)`, `pool_membe
 | `logos` | `business/{id}/…`, `vendor/{id}/…` (png/jpeg/webp, 2 MB) | public read; the business or vendor owner writes |
 | `resource-images` | `{uid}/…` (png/jpeg/webp, 5 MB) | uploader and staff; everyone once the post is published |
 | `vetting` | `{vendor_id}/…` | vendor team + staff |
-| `evidence` | `dispute/{dispute_id}/…` | dispute parties + staff |
+| `evidence` | `<user id>/<file>` (each person uploads only into their own folder) | the uploader, the dispute's parties once the path is on a dispute, staff |
+| `exports` | `<user id>/poolr-data-<time>.json` (written by `export-data` only) | nobody directly; a 15-minute signed link |
 | `resources` | `{post_id}/…` | public read, author write |

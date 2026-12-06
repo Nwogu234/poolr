@@ -2,13 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:poolr_core/poolr_core.dart';
+import 'package:poolr_core/poolr_core.dart' hide DisputeEvent;
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../../auth/reauth.dart';
+import '../../data/admin_api.dart';
+import '../../data/admin_errors.dart';
 import '../../providers.dart';
 import '../../routes.dart';
 import '../../widgets/admin_ui.dart';
-import '../../widgets/confirm_its_you.dart';
 import 'dispute_data.dart';
 
 /// A4. Dispute decision: both sides' evidence, Claude's summary, and the
@@ -24,6 +26,13 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
   final _reason = TextEditingController();
   DisputeOutcome? _outcome;
 
+  /// The last Money and Vendor record lines, kept on screen while the next
+  /// preview loads.
+  DecisionPreview? _lastPreview;
+
+  bool _sending = false;
+  String? _error;
+
   /// Sent for a second approver (C4); the button gives way to a notice.
   bool _waitingForApprover = false;
 
@@ -35,8 +44,29 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final d = ref.watch(disputeProvider);
+    final async = ref.watch(disputeCaseProvider);
     final money = ref.watch(moneyFormatProvider);
+
+    if (!async.hasValue) {
+      return AdminPage(
+        children: [
+          if (async.hasError)
+            _LoadError(message: adminErrorMessage(async.error!), onRetry: () => ref.invalidate(disputeCaseProvider))
+          else
+            Text('Loading the case…', style: AdminText.k),
+        ],
+      );
+    }
+    final d = async.requireValue;
+    if (d == null) {
+      return AdminPage(
+        children: [
+          const AdminPageHeader(kicker: 'Disputes', title: 'Dispute decision', subtitle: ''),
+          const SizedBox(height: 20),
+          Text('No disputes are waiting for a decision.', style: AdminText.body),
+        ],
+      );
+    }
     String fmt(int minor) => money.format(Money(minor, d.currency));
 
     return AdminPage(
@@ -48,7 +78,10 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
         ),
         const SizedBox(height: 20),
         _FlexColumns(
-          left: [_WhatHappened(d.events), _ClaudeSummary(d)],
+          left: [
+            _WhatHappened(d.events),
+            _ClaudeSummary(d, fmt: fmt),
+          ],
           right: [_decisionCard(d, fmt), const _ApprovalQueueCard()],
         ),
       ],
@@ -57,12 +90,16 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
 
   Widget _decisionCard(DisputeCase d, String Function(int) fmt) {
     final outcome = _outcome ?? d.recommendedOutcome;
-    final preview = DecisionPreview.of(d, outcome);
     final limit = ref.watch(secondApproverLimitProvider);
-    final needsSecond = preview.refundMinor > limit || preview.releasedMinor > limit;
+    final needsSecond = outcome != null && d.refundFor(outcome) > limit;
 
     void choose(DisputeOutcome o) {
-      if (!_waitingForApprover) setState(() => _outcome = o);
+      if (!_waitingForApprover && !_sending) {
+        setState(() {
+          _outcome = o;
+          _error = null;
+        });
+      }
     }
 
     return AdminCard(
@@ -80,7 +117,7 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
             ChoiceTile<DisputeOutcome>(value: o, groupValue: outcome, label: label, onChanged: choose),
           ],
           const SizedBox(height: 12),
-          _PreviewBox(d: d, preview: preview, fmt: fmt),
+          _preview(d, outcome, fmt),
           const SizedBox(height: 12),
           Theme(
             data: Theme.of(context).copyWith(
@@ -103,39 +140,123 @@ class _DisputeScreenState extends ConsumerState<DisputeScreen> {
           else
             AdminPrimaryButton(
               label: needsSecond ? 'Send for second approval' : 'Approve and send',
-              onPressed: () => needsSecond ? _sendForApproval(d, preview, limit) : _approve(),
+              onPressed: outcome == null || _sending ? null : () => _decide(d, outcome),
             ),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(_error!, style: AdminText.k.copyWith(color: PoolrColors.red)),
+          ],
         ],
       ),
     );
   }
 
-  /// `decide_dispute`. Under the limit it settles straight away.
-  void _approve() {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Decision sent to both sides')));
-    context.go(Routes.queue);
+  /// The grey box, from `dispute_decision_preview` for the chosen outcome.
+  Widget _preview(DisputeCase d, DisputeOutcome? outcome, String Function(int) fmt) {
+    if (outcome == null) return const _GreyBox(child: Text('Choose an outcome to see what it does.'));
+    final args = (
+      disputeId: d.id,
+      outcome: outcome,
+      refundMinor: d.refundFor(outcome),
+      giveStrike: d.strikeFor(outcome),
+    );
+    final async = ref.watch(decisionPreviewProvider(args));
+    if (async.hasValue) _lastPreview = async.value;
+    if (async.hasError && !async.isLoading) {
+      return _GreyBox(
+        child: _LoadError(
+          message: adminErrorMessage(async.error!),
+          onRetry: () => ref.invalidate(decisionPreviewProvider(args)),
+        ),
+      );
+    }
+    final p = async.value ?? _lastPreview;
+    if (p == null) return _GreyBox(child: Text('Working it out…', style: AdminText.k));
+    return _PreviewBox(d: d, preview: p, fmt: fmt);
   }
 
-  /// `decide_dispute` over the limit: the server records the decision and
-  /// waits for a second admin (C4). Each amount over the limit joins the
-  /// approval queue; the requester can never approve it
-  /// (SECOND_ADMIN_REQUIRED).
-  void _sendForApproval(DisputeCase d, DecisionPreview p, int limit) {
-    final staff = ref.read(staffUserProvider);
-    final queue = ref.read(approvalQueueProvider.notifier);
-    ApprovalRequest request(ApprovalKind kind, int minor, String payee) => ApprovalRequest(
-      id: '${d.id}_${kind.name}',
-      kind: kind,
-      amountMinor: minor,
-      currency: d.currency,
-      payee: payee,
-      context: '${d.vendorName} dispute',
-      requestedById: staff.id,
-      requestedByName: staff.name,
+  /// `decide_dispute`. A refund needs a fresh "Confirm it's you" (asked
+  /// when the server says REAUTH_REQUIRED). A refund over the limit is
+  /// recorded but waits for a second admin (C4): the server then counts
+  /// less than the asked refund in `refund_minor` and adds an
+  /// `approval_requests` row.
+  Future<void> _decide(DisputeCase d, DisputeOutcome outcome) async {
+    final repo = ref.read(disputeRepositoryProvider);
+    Future<DisputeDecision> send() => repo.decide(d, outcome, _reason.text);
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      final decision = d.refundFor(outcome) > 0 ? await withReauth(context, ref, send) : await send();
+      if (!mounted) return;
+      if (decision.waitingForSecondApprover) {
+        setState(() => _waitingForApprover = true);
+        ref.invalidate(approvalRequestsProvider);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Decision sent to both sides')));
+        ref.invalidate(disputeCaseProvider);
+        context.go(Routes.queue);
+      }
+    } on AdminApiException catch (e) {
+      if (mounted) setState(() => _error = adminErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+}
+
+/// A plain error line with a "Try again" link.
+class _LoadError extends StatelessWidget {
+  const _LoadError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      children: [
+        Text(message, style: AdminText.body),
+        Semantics(
+          button: true,
+          label: 'Try again',
+          excludeSemantics: true,
+          child: InkWell(
+            onTap: onRetry,
+            borderRadius: BorderRadius.circular(6),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: PoolrSpace.tap, minWidth: PoolrSpace.tap),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  'Try again',
+                  style: AdminText.body.copyWith(color: PoolrColors.blue, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
-    if (p.refundMinor > limit) queue.add(request(ApprovalKind.refund, p.refundMinor, d.memberName));
-    if (p.releasedMinor > limit) queue.add(request(ApprovalKind.release, p.releasedMinor, d.vendorName));
-    setState(() => _waitingForApprover = true);
+  }
+}
+
+/// The grey Money and Vendor record box's frame.
+class _GreyBox extends StatelessWidget {
+  const _GreyBox({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: PoolrColors.mist, borderRadius: BorderRadius.circular(12)),
+      child: DefaultTextStyle.merge(style: AdminText.body.copyWith(fontSize: 13, height: 1.6), child: child),
+    );
   }
 }
 
@@ -292,39 +413,59 @@ class _AttachmentLink extends StatelessWidget {
   }
 }
 
-/// "Claude's summary and recommendation". Claude's text is untrusted and
-/// shown as plain text.
+/// "Claude's summary and recommendation", from the case's staff-only `ai`
+/// event. Claude's text is untrusted and shown as plain text.
 class _ClaudeSummary extends StatelessWidget {
-  const _ClaudeSummary(this.d);
+  const _ClaudeSummary(this.d, {required this.fmt});
 
   final DisputeCase d;
+  final String Function(int) fmt;
+
+  String _recommendation(ClaudeNote c) {
+    final o = c.recommendedOutcome;
+    if (o == null) return c.recommendationLine ?? '';
+    final words = switch (o) {
+      DisputeOutcome.upheld => 'upheld',
+      DisputeOutcome.partlyUpheld => 'partly upheld',
+      DisputeOutcome.notUpheld => 'not upheld',
+    };
+    final refund = c.recommendedRefundMinor;
+    return 'Claude recommends: $words${refund == null ? '' : ', refund ${fmt(refund)}'}.';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final c = d.claude;
     return AdminCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const _CardTitle("Claude's summary and recommendation"),
           const SizedBox(height: 8),
-          Text(d.aiSummary, style: AdminText.body.copyWith(color: PoolrColors.ink, height: 1.6)),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(color: PoolrColors.goodTint, borderRadius: BorderRadius.circular(12)),
-            child: Text.rich(
-              TextSpan(
-                style: AdminText.body.copyWith(height: 1.5),
-                children: [
+          if (c == null)
+            Text("Claude hasn't written a summary for this case yet.", style: AdminText.k)
+          else ...[
+            Text(c.summary, style: AdminText.body.copyWith(color: PoolrColors.ink, height: 1.6)),
+            if (c.recommendationLine != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(color: PoolrColors.goodTint, borderRadius: BorderRadius.circular(12)),
+                child: Text.rich(
                   TextSpan(
-                    text: d.aiRecommendation,
-                    style: const TextStyle(fontWeight: FontWeight.w700, color: PoolrColors.blue),
+                    style: AdminText.body.copyWith(height: 1.5),
+                    children: [
+                      TextSpan(
+                        text: _recommendation(c),
+                        style: const TextStyle(fontWeight: FontWeight.w700, color: PoolrColors.blue),
+                      ),
+                      TextSpan(text: '\n${'${c.reasons} You approve or change this; Claude never decides.'.trim()}'),
+                    ],
                   ),
-                  TextSpan(text: '\n${d.aiReasons}'),
-                ],
+                ),
               ),
-            ),
-          ),
+            ],
+          ],
         ],
       ),
     );
@@ -349,10 +490,15 @@ class _PreviewBox extends StatelessWidget {
     };
     final strike = switch (p.strikeNumber) {
       null => 'No strike.',
-      1 => 'Strike 1, a warning.',
+      final n when p.isWarning => 'Strike $n, a warning.',
       final n => 'Strike $n.',
     };
-    final recordLine = 'upheld rate ${p.upheld} of ${p.pools} pools (${p.upheldRatePct}%). $strike No fee change.';
+    final bps = p.penaltyFeeBps;
+    final fee = bps == null
+        ? 'No fee change.'
+        : 'Fee rises to ${bps % 100 == 0 ? '${bps ~/ 100}' : '${bps / 100}'}% while the penalty runs.';
+    final suspended = p.suspends ? ' The vendor is suspended.' : '';
+    final recordLine = 'upheld rate ${p.upheld} of ${p.pools} pools (${p.upheldRatePct}%). $strike $fee$suspended';
     const bold = TextStyle(fontWeight: FontWeight.w700);
     return Container(
       padding: const EdgeInsets.all(12),
@@ -379,37 +525,58 @@ class _ApprovalQueueCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final requests = ref.watch(approvalQueueProvider);
+    final async = ref.watch(approvalQueueProvider);
     final staff = ref.watch(staffUserProvider);
     final money = ref.watch(moneyFormatProvider);
 
-    Future<void> approve(ApprovalRequest r) async {
-      // A fresh email code before money moves (C5).
-      if (!await confirmItsYou(context, email: staff.email)) return;
-      ref.read(approvalQueueProvider.notifier).decide(r.id, approve: true);
+    // `decide_approval`. The server asks for a fresh "Confirm it's you"
+    // (REAUTH_REQUIRED) on any money decision, Reject included; withReauth
+    // asks only when it does.
+    Future<void> decide(ApprovalRequest r, {required bool approve}) async {
+      try {
+        await withReauth(context, ref, () => ref.read(approvalQueueProvider.notifier).decide(r.id, approve: approve));
+      } on AdminApiException catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(adminErrorMessage(e))));
+        }
+      }
     }
 
+    final requests = async.value ?? const <ApprovalRequest>[];
     return AdminCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const _CardTitle('Waiting for a second approver'),
           const SizedBox(height: 4),
-          for (var i = 0; i < requests.length; i++)
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              decoration: BoxDecoration(
-                border: i == 0 ? null : const Border(top: BorderSide(color: PoolrColors.divider)),
+          if (!async.hasValue)
+            async.hasError
+                ? _LoadError(
+                    message: adminErrorMessage(async.error!),
+                    onRetry: () => ref.invalidate(approvalRequestsProvider),
+                  )
+                : Text('Loading…', style: AdminText.k)
+          else ...[
+            for (var i = 0; i < requests.length; i++)
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(
+                  border: i == 0 ? null : const Border(top: BorderSide(color: PoolrColors.divider)),
+                ),
+                child: _ApprovalRow(
+                  request: requests[i],
+                  line: _line(
+                    requests[i],
+                    money.format(Money(requests[i].amountMinor, requests[i].currency)),
+                    staff.id,
+                  ),
+                  canApprove: requests[i].canBeApprovedBy(staff.id),
+                  onApprove: () => decide(requests[i], approve: true),
+                  onReject: () => decide(requests[i], approve: false),
+                ),
               ),
-              child: _ApprovalRow(
-                request: requests[i],
-                line: _line(requests[i], money.format(Money(requests[i].amountMinor, requests[i].currency)), staff.id),
-                canApprove: requests[i].canBeApprovedBy(staff.id),
-                onApprove: () => approve(requests[i]),
-                onReject: () => ref.read(approvalQueueProvider.notifier).decide(requests[i].id, approve: false),
-              ),
-            ),
-          if (requests.isEmpty) Text('Nothing waiting.', style: AdminText.k),
+            if (requests.isEmpty) Text('Nothing waiting.', style: AdminText.k),
+          ],
         ],
       ),
     );
@@ -442,7 +609,7 @@ class _ApprovalRow extends StatelessWidget {
       ApprovalStatus.approved => const AdminPill('Approved', tone: PillTone.green),
       ApprovalStatus.rejected => const AdminPill('Rejected', tone: PillTone.red),
       // The requester and the vendor's own team never see Approve
-      // (the server refuses them with SECOND_ADMIN_REQUIRED).
+      // (the server refuses them: SECOND_ADMIN_REQUIRED or NOT_ALLOWED).
       ApprovalStatus.waiting when !canApprove => Text('Someone else must approve this.', style: AdminText.k),
       ApprovalStatus.waiting => Wrap(
         spacing: 8,

@@ -1,8 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
-/// Board V4 sample data: Payflow's products, their pools, and the pool
-/// detail on the right. Names follow the backend contract where obvious
-/// (`pools`, `pool_seats`, `pool_comments`); money is in pence.
+import '../../common/portal_widgets.dart' show money;
+import '../../data/backend.dart';
+import '../../providers.dart';
+import 'pools_repository.dart';
+
+/// Board V4 view models: the vendor's products, their pools, and the pool
+/// open on the right, built from `vendor_pools`, `pool_members` and
+/// `pool_comments` (see pools_repository.dart). Money is in minor units.
 
 /// One of the vendor's products, shown as a tab above the page title.
 class VendorProduct {
@@ -76,12 +82,25 @@ class VendorPool {
 
 /// A business with a seat in the pool, as `pool_members()` returns it.
 class PoolMember {
-  const PoolMember({required this.businessName, required this.note});
+  const PoolMember({
+    required this.businessName,
+    required this.note,
+    this.seatId,
+    this.setupWaiting = false,
+    this.removable = false,
+  });
 
   final String businessName;
 
   /// "joined 2 Dec · setup due 11 Dec", "since Sep".
   final String note;
+  final String? seatId;
+
+  /// Set-up not yet confirmed by the vendor or the member.
+  final bool setupWaiting;
+
+  /// Active or giving notice: Poolr can be asked to remove them.
+  final bool removable;
 }
 
 /// A comment in the pool's Questions thread (`pool_comments`).
@@ -108,16 +127,21 @@ class PoolComment {
   final bool isQuestion;
   final bool pinned;
 
-  PoolComment copyWith({bool? pinned}) => PoolComment(
-    id: id,
-    authorName: authorName,
-    body: body,
-    age: age,
-    asVendor: asVendor,
-    asPoolr: asPoolr,
-    isQuestion: isQuestion,
-    pinned: pinned ?? this.pinned,
-  );
+  /// Only the vendor's own replies can be pinned, never Poolr notices.
+  bool get canPin => asVendor && !asPoolr;
+}
+
+/// The open pool's members and thread.
+class PoolDetail {
+  const PoolDetail({required this.members, required this.comments, this.openQuestionId});
+
+  final List<PoolMember> members;
+
+  /// Oldest first.
+  final List<PoolComment> comments;
+
+  /// The question a reply from the box answers.
+  final String? openQuestionId;
 }
 
 class PoolsData {
@@ -128,10 +152,11 @@ class PoolsData {
   /// In the board's order (pools that need the vendor first).
   final List<VendorPool> pools;
 
-  /// The pool open on the right when no pool is chosen (Pool 7).
-  final String defaultPoolId;
+  /// The pool open on the right when no pool is chosen (the first one);
+  /// null when the vendor has no pools.
+  final String? defaultPoolId;
 
-  VendorPool? pool(String id) {
+  VendorPool? pool(String? id) {
     for (final p in pools) {
       if (p.id == id) return p;
     }
@@ -139,213 +164,192 @@ class PoolsData {
   }
 }
 
-const _sinceSep = 'since Sep';
+/// A pool counts as "Renewing soon" when its next renewal is this close.
+// TODO(contract): `renews_at` is the earliest seat's next billing date; the
+// board's "Renewing in 14 days" needs a clear renewal rule from Backend.
+const renewingSoonDays = 14;
 
-/// Payflow Ltd's pools from board V4. Pools 2, 3 and 5 (behind "Show all")
-/// and the two Payflow Pensions pools are not on the board.
-const poolsSample = PoolsData(
-  defaultPoolId: 'pool-7',
-  products: [
-    VendorProduct(
-      id: 'payflow-payroll',
-      name: 'Payflow Payroll',
-      businessCount: 38,
-      seatNote: 'Pool 1 has a seat opening on 4 Jan.',
-    ),
-    VendorProduct(id: 'payflow-pensions', name: 'Payflow Pensions', businessCount: 7),
-  ],
-  pools: [
-    VendorPool(
-      id: 'pool-7',
-      productId: 'payflow-payroll',
-      number: 7,
-      name: 'Leeds Salons',
-      seatsNow: 4,
-      currentPriceMinor: 3400,
-      started: 'Sep 2026',
-      status: PoolStatusKind.questionWaiting,
+/// Text already typed in the reply box when a pool opens.
+// TODO(contract): drafts are not stored by the backend. Only the sample data's
+// Pool 7 has one, as on board V4.
+const sampleDraftReplies = {
+  'pool-7': "Yes. Send us your Sage export and we'll do the import for you before 11 Dec. No charge.",
+};
+
+/// The order the pools were first listed in, for this vendor and visit, so
+/// rows don't jump (and the open pool doesn't change) once a question is
+/// answered. Filled by [poolsDataProvider].
+final _poolOrderProvider = Provider<List<String>>((ref) {
+  ref.watch(currentVendorProvider.select((v) => v?.vendorId));
+  return [];
+});
+
+/// The vendor's products and pools from `vendor_pools`.
+final poolsDataProvider = FutureProvider<PoolsData>((ref) async {
+  final order = ref.watch(_poolOrderProvider);
+  final payload = await ref.watch(vendorPoolsProvider.future);
+  final data = poolsDataFrom(payload, ref.watch(clockProvider)());
+  if (order.isEmpty) {
+    order.addAll(data.pools.map((p) => p.id));
+    return data;
+  }
+  // Pools seen before keep their place; new ones go after them.
+  int rank(int i) {
+    final at = order.indexOf(data.pools[i].id);
+    return at < 0 ? order.length + i : at;
+  }
+
+  final indexes = List.generate(data.pools.length, (i) => i)..sort((a, b) => rank(a).compareTo(rank(b)));
+  final pools = [for (final i in indexes) data.pools[i]];
+  order.addAll(pools.map((p) => p.id).where((id) => !order.contains(id)));
+  return PoolsData(products: data.products, pools: pools, defaultPoolId: pools.isEmpty ? null : pools.first.id);
+});
+
+/// The open pool's members (`pool_members`) and thread (`pool_comments`).
+final poolDetailProvider = FutureProvider.family<PoolDetail, String>((ref, poolId) async {
+  final (members, comments, pools) = await (
+    ref.watch(poolMembersProvider(poolId).future),
+    ref.watch(poolCommentsProvider(poolId).future),
+    ref.watch(vendorPoolsProvider.future),
+  ).wait;
+  return poolDetailFrom(members, comments, pools.pool(poolId), ref.watch(clockProvider)());
+});
+
+PoolsData poolsDataFrom(VendorPoolsPayload payload, DateTime now) {
+  final pools = [for (final r in payload.pools) vendorPoolFrom(r, payload.product(r.productId), now)];
+  // Pools that need the vendor first; otherwise the backend's order.
+  final ordered = [
+    ...pools.where((p) => p.status == PoolStatusKind.questionWaiting),
+    ...pools.where((p) => p.status == PoolStatusKind.renewing),
+    ...pools.where((p) => p.status != PoolStatusKind.questionWaiting && p.status != PoolStatusKind.renewing),
+  ];
+  return PoolsData(
+    products: [
+      for (final p in payload.products)
+        VendorProduct(id: p.id, name: p.name, businessCount: p.businesses, seatNote: _seatNote(payload, p.id)),
+    ],
+    pools: ordered,
+    defaultPoolId: ordered.isEmpty ? null : ordered.first.id,
+  );
+}
+
+VendorPool vendorPoolFrom(PoolRow r, ProductRow? product, DateTime now) {
+  final renewsIn = r.renewsAt == null ? null : _daysBetween(now, r.renewsAt!);
+  final status = r.needsReply
+      ? PoolStatusKind.questionWaiting
+      : r.forming
+      ? PoolStatusKind.forming
+      : (renewsIn != null && renewsIn <= renewingSoonDays)
+      ? PoolStatusKind.renewing
+      : PoolStatusKind.allGood;
+  final toNext = r.nextTierSeats == null ? 0 : r.nextTierSeats! - r.seatsNow;
+  return VendorPool(
+    id: r.id,
+    productId: r.productId,
+    number: r.number,
+    name: poolName(r, product),
+    seatsNow: r.seatsNow,
+    seatsMax: r.maxSeats,
+    // A forming pool has no price yet: the table shows a dash.
+    currentPriceMinor: r.forming ? null : r.priceNowMinor,
+    currency: r.currency,
+    started: r.forming || r.startedAt == null ? 'Forming' : DateFormat('MMM y').format(r.startedAt!.toLocal()),
+    status: status,
+    renewsInDays: renewsIn,
+    seatsToStart: r.seatsToStart,
+    priceDropNote: !r.forming && toNext > 0 && r.nextTierPriceMinor != null
+        ? '$toNext more and everyone drops to ${money(r.nextTierPriceMinor!, currency: r.currency)}'
+        : null,
+    draftReply: sampleDraftReplies[r.id] ?? '',
+  );
+}
+
+PoolDetail poolDetailFrom(List<PoolMemberRow> members, PoolCommentsPayload comments, PoolRow? pool, DateTime now) =>
+    PoolDetail(
+      // Members whose set-up waits on the vendor first, otherwise in joining order.
       members: [
-        PoolMember(businessName: 'Glow Studio', note: 'joined 2 Dec · setup due 11 Dec'),
-        PoolMember(businessName: 'Cut & Co', note: _sinceSep),
-        PoolMember(businessName: 'Hair by Nia', note: _sinceSep),
-        PoolMember(businessName: 'The Barber Room', note: _sinceSep),
+        for (final m in [...members.where((m) => m.setupWaiting), ...members.where((m) => !m.setupWaiting)])
+          PoolMember(
+            businessName: m.businessName,
+            note: memberNote(m, pool, now),
+            seatId: m.seatId,
+            setupWaiting: m.setupWaiting,
+            removable: m.status == 'active' || m.status == 'notice',
+          ),
       ],
-      priceDropNote: '1 more and everyone drops to £30',
       comments: [
-        PoolComment(
-          id: 'c-7-1',
-          authorName: 'Glow Studio',
-          body: 'Can we import our old payroll from Sage before the first run?',
-          age: '9 hrs ago',
-          isQuestion: true,
-        ),
+        for (final c in comments.comments)
+          PoolComment(
+            id: c.id,
+            authorName: c.authorName,
+            body: c.body,
+            age: timeAgo(c.createdAt, now),
+            asVendor: c.isVendor,
+            asPoolr: c.isPoolr,
+            isQuestion: c.isQuestion,
+            pinned: c.pinned,
+          ),
       ],
-      draftReply: "Yes. Send us your Sage export and we'll do the import for you before 11 Dec. No charge.",
-    ),
-    VendorPool(
-      id: 'pool-1',
-      productId: 'payflow-payroll',
-      number: 1,
-      name: 'Harrogate Vets',
-      seatsNow: 5,
-      currentPriceMinor: 3000,
-      started: 'Dec 2025',
-      status: PoolStatusKind.renewing,
-      renewsInDays: 14,
-      members: [
-        PoolMember(businessName: 'Ripon Road Vets', note: 'since Dec 2025'),
-        PoolMember(businessName: 'Valley Animal Clinic', note: 'since Dec 2025'),
-        PoolMember(businessName: 'Paws & Claws', note: 'since Dec 2025 · leaving 4 Jan'),
-        PoolMember(businessName: 'Stray Lane Vets', note: 'since Jan'),
-        PoolMember(businessName: 'Knaresborough Pets', note: 'since Mar'),
-      ],
-    ),
-    VendorPool(
-      id: 'pool-9',
-      productId: 'payflow-payroll',
-      number: 9,
-      name: 'Bright Dental',
-      seatsNow: 2,
-      currentPriceMinor: null,
-      started: 'Forming',
-      status: PoolStatusKind.forming,
-      seatsToStart: 1,
-      members: [
-        PoolMember(businessName: 'Bright Dental', note: 'joined 28 Nov'),
-        PoolMember(businessName: 'Smile Leeds', note: 'joined 1 Dec'),
-      ],
-    ),
-    VendorPool(
-      id: 'pool-8',
-      productId: 'payflow-payroll',
-      number: 8,
-      name: 'York Cafés',
-      seatsNow: 3,
-      currentPriceMinor: 3800,
-      started: 'Oct 2026',
-      status: PoolStatusKind.allGood,
-      members: [
-        PoolMember(businessName: 'Bean There', note: 'since Oct'),
-        PoolMember(businessName: 'The Shambles Café', note: 'since Oct'),
-        PoolMember(businessName: 'Minster Coffee', note: 'since Oct'),
-      ],
-    ),
-    VendorPool(
-      id: 'pool-4',
-      productId: 'payflow-payroll',
-      number: 4,
-      name: 'Sheffield Builders',
-      seatsNow: 5,
-      currentPriceMinor: 3000,
-      started: 'Jun 2026',
-      status: PoolStatusKind.allGood,
-      members: [
-        PoolMember(businessName: 'Steel City Build', note: 'since Jun'),
-        PoolMember(businessName: 'Don Valley Joinery', note: 'since Jun'),
-        PoolMember(businessName: 'Hillsborough Roofing', note: 'since Jun'),
-        PoolMember(businessName: 'Peak Plastering', note: 'since Jul'),
-        PoolMember(businessName: 'Kelham Brickwork', note: 'since Aug'),
-      ],
-    ),
-    VendorPool(
-      id: 'pool-6',
-      productId: 'payflow-payroll',
-      number: 6,
-      name: 'Manchester Gyms',
-      seatsNow: 1,
-      currentPriceMinor: null,
-      started: 'Forming',
-      status: PoolStatusKind.forming,
-      seatsToStart: 2,
-      members: [PoolMember(businessName: 'Ancoats Strength', note: 'joined 30 Nov')],
-    ),
-    VendorPool(
-      id: 'pool-2',
-      productId: 'payflow-payroll',
-      number: 2,
-      name: 'Bradford Opticians',
-      seatsNow: 5,
-      currentPriceMinor: 3000,
-      started: 'Feb 2026',
-      status: PoolStatusKind.allGood,
-      members: [
-        PoolMember(businessName: 'Clear Sight', note: 'since Feb'),
-        PoolMember(businessName: 'Manningham Eyecare', note: 'since Feb'),
-        PoolMember(businessName: 'Focus Opticians', note: 'since Feb'),
-        PoolMember(businessName: 'Saltaire Optical', note: 'since Mar'),
-        PoolMember(businessName: 'Ilkley Eyes', note: 'since Apr'),
-      ],
-    ),
-    VendorPool(
-      id: 'pool-3',
-      productId: 'payflow-payroll',
-      number: 3,
-      name: 'Wakefield Florists',
-      seatsNow: 5,
-      currentPriceMinor: 3000,
-      started: 'Mar 2026',
-      status: PoolStatusKind.allGood,
-      members: [
-        PoolMember(businessName: 'Petal & Stem', note: 'since Mar'),
-        PoolMember(businessName: 'The Flower Cart', note: 'since Mar'),
-        PoolMember(businessName: 'Bloom Wakefield', note: 'since Mar'),
-        PoolMember(businessName: 'Wild Rose Florist', note: 'since Apr'),
-        PoolMember(businessName: 'Ossett Flowers', note: 'since May'),
-      ],
-    ),
-    VendorPool(
-      id: 'pool-5',
-      productId: 'payflow-payroll',
-      number: 5,
-      name: 'Hull Estate Agents',
-      seatsNow: 5,
-      currentPriceMinor: 3000,
-      started: 'Jul 2026',
-      status: PoolStatusKind.allGood,
-      members: [
-        PoolMember(businessName: 'Humber Homes', note: 'since Jul'),
-        PoolMember(businessName: 'Marina Lettings', note: 'since Jul'),
-        PoolMember(businessName: 'Old Town Property', note: 'since Jul'),
-        PoolMember(businessName: 'Beverley Road Sales', note: 'since Aug'),
-        PoolMember(businessName: 'Hessle Estates', note: 'since Sep'),
-      ],
-    ),
-    VendorPool(
-      id: 'pool-p1',
-      productId: 'payflow-pensions',
-      number: 1,
-      name: 'Leeds Dentists',
-      seatsNow: 5,
-      currentPriceMinor: 2200,
-      started: 'Mar 2026',
-      status: PoolStatusKind.allGood,
-      members: [
-        PoolMember(businessName: 'Headingley Dental', note: 'since Mar'),
-        PoolMember(businessName: 'Roundhay Smiles', note: 'since Mar'),
-        PoolMember(businessName: 'Chapel Allerton Dental', note: 'since Mar'),
-        PoolMember(businessName: 'Kirkstall Dental Care', note: 'since Apr'),
-        PoolMember(businessName: 'Bright Dental', note: 'since May'),
-      ],
-    ),
-    VendorPool(
-      id: 'pool-p2',
-      productId: 'payflow-pensions',
-      number: 2,
-      name: 'York Vets',
-      seatsNow: 2,
-      currentPriceMinor: null,
-      started: 'Forming',
-      status: PoolStatusKind.forming,
-      seatsToStart: 1,
-      members: [
-        PoolMember(businessName: 'Clifton Moor Vets', note: 'joined 25 Nov'),
-        PoolMember(businessName: 'Ouse Valley Vets', note: 'joined 3 Dec'),
-      ],
-    ),
-  ],
-);
+      openQuestionId: comments.openQuestionId,
+    );
 
-final poolsDataProvider = Provider<PoolsData>((ref) => poolsSample);
+/// "joined 28 Nov", "joined 2 Dec · setup due 11 Dec", "since Sep",
+/// "since Dec 2025 · leaving 4 Jan".
+String memberNote(PoolMemberRow m, PoolRow? pool, DateTime now) {
+  final day = DateFormat('d MMM');
+  if (m.status == 'pledged' || m.startedAt == null) {
+    return m.joinedAt == null ? 'joined' : 'joined ${day.format(m.joinedAt!.toLocal())}';
+  }
+  final String start;
+  if (m.setupWaiting) {
+    start =
+        'joined ${day.format((m.joinedAt ?? m.startedAt!).toLocal())} · setup due ${day.format(m.setupDueAt!.toLocal())}';
+  } else {
+    final since = m.startedAt!.toLocal();
+    start = 'since ${DateFormat(since.year == now.year ? 'MMM' : 'MMM y').format(since)}';
+  }
+  // TODO(contract): pool_members has no leaves_at; this uses the pool's
+  // seat_opening_at, the earliest leaving date.
+  if (m.status == 'notice' && pool?.seatOpeningAt != null) {
+    return '$start · leaving ${day.format(pool!.seatOpeningAt!.toLocal())}';
+  }
+  return start;
+}
+
+/// "Leeds Salons" from "Pool 7 · Leeds Salons"; the product's name when the
+/// label has no town.
+// TODO(contract): `label` carries the first business's town ("Pool 7 · Leeds");
+// the board names pools ("Leeds Salons").
+String poolName(PoolRow r, ProductRow? product) {
+  final name = r.label.replaceFirst(RegExp(r'^Pool \d+\s*·?\s*'), '').trim();
+  return name.isNotEmpty ? name : (product?.name ?? '');
+}
+
+/// "Pool 1 has a seat opening on 4 Jan." for the product's first opening.
+String? _seatNote(VendorPoolsPayload payload, String productId) {
+  PoolRow? first;
+  for (final p in payload.pools) {
+    if (p.productId != productId || p.seatOpeningAt == null) continue;
+    if (first == null || p.seatOpeningAt!.isBefore(first.seatOpeningAt!)) first = p;
+  }
+  if (first == null) return null;
+  return 'Pool ${first.number} has a seat opening on ${DateFormat('d MMM').format(first.seatOpeningAt!.toLocal())}.';
+}
+
+/// Whole calendar days from [now] to [at], in the device's time zone.
+int _daysBetween(DateTime now, DateTime at) {
+  final a = at.toLocal();
+  return DateTime.utc(a.year, a.month, a.day).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+}
+
+/// "9 hrs ago", "just now".
+String timeAgo(DateTime at, DateTime now) {
+  final d = now.difference(at);
+  if (d.inMinutes < 1) return 'just now';
+  if (d.inHours < 1) return d.inMinutes == 1 ? '1 min ago' : '${d.inMinutes} mins ago';
+  if (d.inDays < 1) return d.inHours == 1 ? '1 hr ago' : '${d.inHours} hrs ago';
+  return d.inDays == 1 ? '1 day ago' : '${d.inDays} days ago';
+}
 
 /// Card numbers (13 to 19 digits, spaces or dashes allowed) and UK sort
 /// code + 8-digit account number pairs, in either order. Comments holding
@@ -357,48 +361,27 @@ final _accountThenSort = RegExp(r'(?<!\d)\d{8}(?!\d)\D{0,30}?(?<!\d)\d{2}[ -]?\d
 bool hasPaymentDetails(String text) =>
     _cardNumber.hasMatch(text) || _sortThenAccount.hasMatch(text) || _accountThenSort.hasMatch(text);
 
-/// The page's local state: chosen product tab and filter, "Show all", the
-/// vendor's replies, pins and drafts. Kept outside the screen so it survives
-/// opening another pool (a new address).
+/// The page's local state: chosen product tab and filter, "Show all" and
+/// unsent drafts. Kept outside the screen so it survives opening another
+/// pool (a new address).
 class PoolsViewState {
-  const PoolsViewState({
-    this.productId,
-    this.filter = PoolFilter.all,
-    this.showAll = false,
-    this.posted = const {},
-    this.pinned = const {},
-    this.drafts = const {},
-  });
+  const PoolsViewState({this.productId, this.filter = PoolFilter.all, this.showAll = false, this.drafts = const {}});
 
   /// Null until a tab is tapped: then the open pool's product.
   final String? productId;
   final PoolFilter filter;
   final bool showAll;
 
-  /// The vendor's own replies, by pool id.
-  final Map<String, List<PoolComment>> posted;
-
-  /// Ids of pinned comments.
-  final Set<String> pinned;
-
   /// Unsent reply text, by pool id.
   final Map<String, String> drafts;
 
-  PoolsViewState copyWith({
-    String? productId,
-    PoolFilter? filter,
-    bool? showAll,
-    Map<String, List<PoolComment>>? posted,
-    Set<String>? pinned,
-    Map<String, String>? drafts,
-  }) => PoolsViewState(
-    productId: productId ?? this.productId,
-    filter: filter ?? this.filter,
-    showAll: showAll ?? this.showAll,
-    posted: posted ?? this.posted,
-    pinned: pinned ?? this.pinned,
-    drafts: drafts ?? this.drafts,
-  );
+  PoolsViewState copyWith({String? productId, PoolFilter? filter, bool? showAll, Map<String, String>? drafts}) =>
+      PoolsViewState(
+        productId: productId ?? this.productId,
+        filter: filter ?? this.filter,
+        showAll: showAll ?? this.showAll,
+        drafts: drafts ?? this.drafts,
+      );
 }
 
 enum PoolFilter { all, needReply, forming, renewingSoon }
@@ -414,18 +397,6 @@ class PoolsController extends Notifier<PoolsViewState> {
   void showAll() => state = state.copyWith(showAll: true);
 
   void saveDraft(String poolId, String text) => state = state.copyWith(drafts: {...state.drafts, poolId: text});
-
-  void reply(String poolId, PoolComment comment) => state = state.copyWith(
-    posted: {
-      ...state.posted,
-      poolId: [...?state.posted[poolId], comment],
-    },
-    drafts: {...state.drafts, poolId: ''},
-  );
-
-  void togglePin(String commentId) => state = state.copyWith(
-    pinned: state.pinned.contains(commentId) ? ({...state.pinned}..remove(commentId)) : {...state.pinned, commentId},
-  );
 }
 
 final poolsControllerProvider = NotifierProvider<PoolsController, PoolsViewState>(PoolsController.new);

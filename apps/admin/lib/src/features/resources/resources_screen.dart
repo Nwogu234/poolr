@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:poolr_core/poolr_core.dart' hide ResourceKind;
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../../data/admin_api.dart';
+import '../../data/admin_errors.dart';
 import '../../providers.dart';
 import '../../widgets/admin_ui.dart';
 import 'resources_data.dart';
@@ -14,19 +16,45 @@ class ResourcesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final country = ref.watch(countryFilterProvider);
-    final posts = ref.watch(resourcePostsProvider).where((p) => country == null || p.country == country.code).toList();
-    final month = ref.watch(resourcesMonthProvider);
+    final postsAsync = ref.watch(resourcePostsProvider);
+    final statsAsync = ref.watch(resourcesStatsProvider);
+
+    const header = AdminPageHeader(
+      kicker: 'Resources feed',
+      title: 'Posts to check',
+      subtitle:
+          "Members' Resources feed: freebies, new vendors, guides and events. Sponsored posts come only from "
+          'vetted vendors and are always labelled.',
+    );
+
+    final allPosts = postsAsync.value;
+    final stats = statsAsync.value;
+    if (allPosts == null || stats == null) {
+      final failed = postsAsync.hasError || statsAsync.hasError;
+      return AdminPage(
+        children: [
+          header,
+          const SizedBox(height: 20),
+          if (failed)
+            _LoadError(
+              onRetry: () {
+                ref.invalidate(resourcePostsProvider);
+                ref.invalidate(resourcesStatsProvider);
+              },
+            )
+          else
+            Text('Loading posts…', style: AdminText.k),
+        ],
+      );
+    }
+
+    final posts = allPosts.where((p) => country == null || p.country == null || p.country == country.code).toList();
     final money = ref.watch(moneyFormatProvider);
+    final revenue = stats.sponsoredRevenueMinor;
 
     return AdminPage(
       children: [
-        const AdminPageHeader(
-          kicker: 'Resources feed',
-          title: 'Posts to check',
-          subtitle:
-              "Members' Resources feed: freebies, new vendors, guides and events. Sponsored posts come only from "
-              'vetted vendors and are always labelled.',
-        ),
+        header,
         const SizedBox(height: 20),
         _Columns(
           left: [
@@ -46,12 +74,13 @@ class ResourcesScreen extends ConsumerWidget {
                   Expanded(
                     child: _Figure(
                       label: 'Sponsored revenue',
-                      value: money.format(Money(month.sponsoredRevenueMinor, month.currency)),
+                      // The contract returns null until the backend counts it.
+                      value: revenue == null ? '–' : money.format(Money(revenue, country?.currency ?? 'GBP')),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: _Figure(label: 'Posts published', value: '${month.postsPublished}'),
+                    child: _Figure(label: 'Posts published', value: '${stats.postsPublished}'),
                   ),
                 ],
               ),
@@ -68,6 +97,22 @@ class ResourcesScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// A plain error line with a "Try again" link.
+class _LoadError extends StatelessWidget {
+  const _LoadError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Flexible(child: Text("Couldn't load the posts.", style: AdminText.k)),
+      const SizedBox(width: 8),
+      AdminLink('Try again', onPressed: onRetry),
+    ],
+  );
 }
 
 /// The board's two columns: `flex: 3 1 520px` and `flex: 2 1 300px` with a
@@ -171,12 +216,7 @@ class _PostCard extends ConsumerWidget {
       p.country,
     ];
 
-    void moderate(ModerationAction action, String message) {
-      ref.read(resourcePostsProvider.notifier).moderate(p.id, action);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
-    }
+    Future<void> moderate(ModerationAction action) => _review(context, ref, action);
 
     return AdminCard(
       child: Column(
@@ -201,13 +241,13 @@ class _PostCard extends ConsumerWidget {
           Text(p.title, style: AdminText.h2),
           const SizedBox(height: 6),
           Text(p.body, style: AdminText.body.copyWith(color: PoolrColors.ink, height: 1.6)),
-          if (p.aiCheck != null) ...[
+          if (p.aiCheckText != null) ...[
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(color: PoolrColors.mist, borderRadius: BorderRadius.circular(10)),
-              child: Text(p.aiCheck!, style: AdminText.body.copyWith(fontSize: 13)),
+              child: Text(p.aiCheckText!, style: AdminText.body.copyWith(fontSize: 13)),
             ),
           ],
           // 12 on the board; the buttons carry 2 of tap area above them.
@@ -215,17 +255,17 @@ class _PostCard extends ConsumerWidget {
           Wrap(
             spacing: 10,
             children: [
-              _ActionButton(
-                label: 'Publish',
-                filled: true,
-                onPressed: () => moderate(ModerationAction.publish, 'Published'),
-              ),
+              _ActionButton(label: 'Publish', filled: true, onPressed: () => moderate(ModerationAction.publish)),
               if (p.vendorName != null)
-                _ActionButton(label: 'Ask a question', color: PoolrColors.blue, onPressed: () => _ask(context, ref)),
+                _ActionButton(
+                  label: 'Ask a question',
+                  color: PoolrColors.blue,
+                  onPressed: () => moderate(ModerationAction.question),
+                ),
               _ActionButton(
                 label: 'Reject',
                 color: PoolrColors.red,
-                onPressed: () => moderate(ModerationAction.reject, 'Rejected'),
+                onPressed: () => moderate(ModerationAction.reject),
               ),
             ],
           ),
@@ -234,24 +274,50 @@ class _PostCard extends ConsumerWidget {
     );
   }
 
-  Future<void> _ask(BuildContext context, WidgetRef ref) async {
-    final vendor = post.vendorName!;
-    final question = await showDialog<String>(
-      context: context,
-      builder: (_) => _AskDialog(vendor: vendor),
-    );
-    if (question == null || !context.mounted) return;
-    ref.read(resourcePostsProvider.notifier).moderate(post.id, ModerationAction.ask, note: question);
-    ScaffoldMessenger.of(context)
+  /// Asks for the note the contract needs (question, reject), calls
+  /// `review_resource_post`, then refreshes the queue and the figures.
+  Future<void> _review(BuildContext context, WidgetRef ref, ModerationAction action) async {
+    String? note;
+    if (action.needsNote) {
+      final vendor = post.vendorName ?? post.authorName;
+      note = await showDialog<String>(
+        context: context,
+        builder: (_) => action == ModerationAction.question
+            ? _NoteDialog(title: 'Ask $vendor a question', label: 'Your question', action: 'Send')
+            : const _NoteDialog(
+                title: 'Reject this post?',
+                label: 'Reason for rejecting',
+                action: 'Reject',
+                actionColor: PoolrColors.red,
+              ),
+      );
+      if (note == null || !context.mounted) return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    String message;
+    try {
+      await ref.read(resourcesRepositoryProvider).review(post.id, action, note: note);
+      message = switch (action) {
+        ModerationAction.publish => 'Published',
+        ModerationAction.question => 'Question sent to ${post.vendorName ?? post.authorName}',
+        ModerationAction.reject => 'Rejected',
+      };
+      ref
+        ..invalidate(resourcePostsProvider)
+        ..invalidate(resourcesStatsProvider);
+    } on AdminApiException catch (e) {
+      message = adminErrorMessage(e);
+    }
+    messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('Question sent to $vendor')));
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
 /// Board button: 10x16 padding, 10 radius, bold 14. Drawn 40 high with a
 /// 44-high tap area around it.
 class _ActionButton extends StatelessWidget {
-  const _ActionButton({required this.label, required this.onPressed, this.filled = false, this.color});
+  const _ActionButton({required this.label, required this.onPressed, this.filled = false, this.color, this.fill});
 
   final String label;
 
@@ -259,6 +325,9 @@ class _ActionButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool filled;
   final Color? color;
+
+  /// Fill of a filled button; null = blue.
+  final Color? fill;
 
   @override
   Widget build(BuildContext context) {
@@ -274,7 +343,7 @@ class _ActionButton extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: Material(
-            color: filled ? PoolrColors.blue : PoolrColors.white,
+            color: filled ? fill ?? PoolrColors.blue : PoolrColors.white,
             shape: RoundedRectangleBorder(
               borderRadius: radius,
               side: filled ? BorderSide.none : const BorderSide(color: PoolrColors.field),
@@ -282,7 +351,7 @@ class _ActionButton extends StatelessWidget {
             child: InkWell(
               onTap: onPressed,
               borderRadius: radius,
-              hoverColor: filled ? PoolrColors.deepBlue : null,
+              hoverColor: filled && fill == null ? PoolrColors.deepBlue : null,
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: filled ? 16 : 15, vertical: filled ? 10 : 9),
                 child: Text(
@@ -303,17 +372,23 @@ class _ActionButton extends StatelessWidget {
   }
 }
 
-/// Approved extra: a small box to ask the vendor a question.
-class _AskDialog extends StatefulWidget {
-  const _AskDialog({required this.vendor});
+/// Approved extra: a small box for the note the contract needs, to ask the
+/// vendor a question or give the reason for rejecting.
+class _NoteDialog extends StatefulWidget {
+  const _NoteDialog({required this.title, required this.label, required this.action, this.actionColor});
 
-  final String vendor;
+  final String title;
+  final String label;
+  final String action;
+
+  /// Fill of the action button; null = blue.
+  final Color? actionColor;
 
   @override
-  State<_AskDialog> createState() => _AskDialogState();
+  State<_NoteDialog> createState() => _NoteDialogState();
 }
 
-class _AskDialogState extends State<_AskDialog> {
+class _NoteDialogState extends State<_NoteDialog> {
   final _controller = TextEditingController();
 
   @override
@@ -342,9 +417,9 @@ class _AskDialogState extends State<_AskDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Semantics(header: true, child: Text('Ask ${widget.vendor} a question', style: AdminText.h2)),
+              Semantics(header: true, child: Text(widget.title, style: AdminText.h2)),
               const SizedBox(height: 12),
-              AdminTextArea(controller: _controller, label: 'Your question', hint: 'Your question', height: 100),
+              AdminTextArea(controller: _controller, label: widget.label, hint: widget.label, height: 100),
               const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
@@ -352,8 +427,9 @@ class _AskDialogState extends State<_AskDialog> {
                   _ActionButton(label: 'Cancel', color: PoolrColors.navy, onPressed: () => Navigator.pop(context)),
                   const SizedBox(width: 10),
                   _ActionButton(
-                    label: 'Send',
+                    label: widget.action,
                     filled: true,
+                    fill: widget.actionColor,
                     onPressed: text.isEmpty ? null : () => Navigator.pop(context, text),
                   ),
                 ],

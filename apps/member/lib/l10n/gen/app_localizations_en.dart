@@ -1848,6 +1848,222 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vendorInviteRateLimited => 'You\'ve sent today\'s invites. Try again tomorrow.';
 
   @override
+  String get disputesTitle => 'Problems and disputes';
+
+  @override
+  String get disputesOpen => 'Open';
+
+  @override
+  String get disputesSettled => 'Settled';
+
+  @override
+  String disputesCaseLine(String vendor, String caseNumber) {
+    return '$vendor pool · case $caseNumber';
+  }
+
+  @override
+  String get disputesStatusReviewing => 'Reviewing';
+
+  @override
+  String get disputesStatusWaiting => 'Waiting';
+
+  @override
+  String disputesStatusReplied(String vendor) {
+    return '$vendor replied';
+  }
+
+  @override
+  String get disputesStepReported => 'You reported it';
+
+  @override
+  String disputesScreenshots(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count screenshots', one: '1 screenshot');
+    return '$_temp0';
+  }
+
+  @override
+  String disputesStepReplied(String vendor) {
+    return '$vendor replied';
+  }
+
+  @override
+  String disputesStepWaiting(String vendor) {
+    return '$vendor to reply';
+  }
+
+  @override
+  String disputesReplyBy(String date) {
+    return 'By $date';
+  }
+
+  @override
+  String get disputesStepReviewing => 'Poolr is reviewing';
+
+  @override
+  String get disputesStepPoolrReview => 'Poolr review';
+
+  @override
+  String disputesDecideBy(String date) {
+    return 'Now · we\'ll decide by $date';
+  }
+
+  @override
+  String get disputesStepDecision => 'Decision';
+
+  @override
+  String disputesHeld(String vendor) {
+    return '$vendor\'s payment for your seat is on hold until this is settled.';
+  }
+
+  @override
+  String get disputesAddEvidence => 'Add evidence';
+
+  @override
+  String get disputesMessage => 'Message';
+
+  @override
+  String disputesSettledLine(String vendor, String date) {
+    return '$vendor · settled $date';
+  }
+
+  @override
+  String disputesRefunded(String amount) {
+    return '$amount refunded';
+  }
+
+  @override
+  String get disputesClosed => 'Closed';
+
+  @override
+  String get disputesWithdrawn => 'Withdrawn';
+
+  @override
+  String get disputesReportCta => 'Report a problem';
+
+  @override
+  String get disputesTryVendorFirst => 'Try the vendor first? Poolr steps in if it isn\'t sorted.';
+
+  @override
+  String get disputesEmpty => 'No problems reported.';
+
+  @override
+  String disputesMessageTitle(String caseNumber) {
+    return 'Message about case $caseNumber';
+  }
+
+  @override
+  String get disputesMessageHint => 'Write your message';
+
+  @override
+  String get disputesMessageSent => 'Message sent';
+
+  @override
+  String disputesStepNoReply(String vendor) {
+    return 'No reply from $vendor';
+  }
+
+  @override
+  String get reportProblemTitle => 'Report a problem';
+
+  @override
+  String get reportProblemWhichPool => 'Which pool?';
+
+  @override
+  String reportProblemPoolLine(String price, String month) {
+    return '$price/month · live since $month';
+  }
+
+  @override
+  String reportProblemPoolPrice(String price) {
+    return '$price/month';
+  }
+
+  @override
+  String get reportProblemWhatWentWrong => 'What went wrong?';
+
+  @override
+  String get reportProblemNotAsDescribed => 'Not as described';
+
+  @override
+  String get reportProblemNotDelivered => 'Not delivered';
+
+  @override
+  String get reportProblemChargedWrongly => 'Charged wrongly';
+
+  @override
+  String get reportProblemPoorSupport => 'Poor support';
+
+  @override
+  String get reportProblemSomethingElse => 'Something else';
+
+  @override
+  String get reportProblemTellUs => 'Tell us what happened';
+
+  @override
+  String get reportProblemTypeOrSpeak => 'Type or speak';
+
+  @override
+  String get reportProblemSpeak => 'Speak instead';
+
+  @override
+  String get reportProblemAddProof => 'Add proof (optional)';
+
+  @override
+  String get reportProblemAddProofButton => 'Add screenshots or emails';
+
+  @override
+  String get reportProblemPutRight => 'What would put it right?';
+
+  @override
+  String get reportProblemGiveWhatPromised => 'Give me what was promised';
+
+  @override
+  String get reportProblemRefundThisMonth => 'Refund this month';
+
+  @override
+  String get reportProblemLeaveFree => 'Let me leave the pool for free';
+
+  @override
+  String reportProblemSend(String vendor) {
+    return 'Send to $vendor and Poolr';
+  }
+
+  @override
+  String reportProblemReplyNote(String vendor, int days) {
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '$days working days', one: '1 working day');
+    return '$vendor has $_temp0 to reply. Their payment is held meanwhile.';
+  }
+
+  @override
+  String reportProblemSent(String vendor, int number) {
+    return 'Sent to $vendor and Poolr. Your case number is $number.';
+  }
+
+  @override
+  String get reportProblemRateLimited => 'You\'ve reported a lot of problems today. Try again tomorrow.';
+
+  @override
+  String get reportProblemAlreadyOpen => 'There\'s already an open problem for this pool.';
+
+  @override
+  String get reportProblemNotReportable =>
+      'You can report a problem on a pool you\'re in, or one you left in the last 90 days.';
+
+  @override
+  String get reportProblemNotSent => 'That didn\'t send. Try again.';
+
+  @override
+  String reportProblemRemoveFile(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String get nextPoolOnList => 'You\'re on the list. We\'ll tell you if a seat frees up.';
+
+  @override
+  String get nextPoolListFailed => 'We couldn\'t add you to the list. Please try again.';
+
+  @override
   String get reauthTitle => 'Confirm it\'s you';
 
   @override
@@ -1855,6 +2071,473 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reauthSub2 => ' to confirm this change.';
+
+  @override
+  String get accountTitle => 'Account';
+
+  @override
+  String get accountRoleOwner => 'Owner';
+
+  @override
+  String get accountRoleCanJoin => 'Can join pools';
+
+  @override
+  String get accountRoleInvoicesOnly => 'Invoices only';
+
+  @override
+  String accountRoleAtBusiness(String role, String business) {
+    return '$role · $business';
+  }
+
+  @override
+  String get accountBusinessVerified => 'Business verified';
+
+  @override
+  String get accountTryPro => 'Try Poolr Pro';
+
+  @override
+  String get accountTryProBody => 'Start Connect pools, early access to deals';
+
+  @override
+  String get accountStandingMember => 'Member';
+
+  @override
+  String get accountYourStanding => 'Your standing';
+
+  @override
+  String accountPaymentsOnTime(int onTime, int due) {
+    return '$onTime of $due payments on time';
+  }
+
+  @override
+  String get accountGroupMoney => 'Money';
+
+  @override
+  String get accountPaymentMethods => 'Payment methods';
+
+  @override
+  String accountCardDefault(String brand, String last4) {
+    return '$brand ·· $last4, default';
+  }
+
+  @override
+  String get accountBilling => 'Payments and VAT invoices';
+
+  @override
+  String accountNextPayment(String amount, String date) {
+    return 'Next: $amount on $date';
+  }
+
+  @override
+  String get accountDisputes => 'Problems and disputes';
+
+  @override
+  String accountDisputesOpen(int count) {
+    return '$count open, Poolr is reviewing';
+  }
+
+  @override
+  String get accountGroupBusiness => 'Business';
+
+  @override
+  String get accountBusinessDetails => 'Business details';
+
+  @override
+  String get accountBusinessDetailsSub => 'Name, address, VAT number';
+
+  @override
+  String get accountTeam => 'Team and permissions';
+
+  @override
+  String accountTeamSub(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count people', one: '1 person');
+    return '$_temp0 · who can join pools';
+  }
+
+  @override
+  String get accountGroupApp => 'App';
+
+  @override
+  String get accountNotifications => 'Notifications';
+
+  @override
+  String get accountNotificationsSub => 'Push and email';
+
+  @override
+  String get accountSignInSecurity => 'Sign-in and security';
+
+  @override
+  String get accountPasskeyHere => 'Face ID passkey on this phone';
+
+  @override
+  String get accountPrivacy => 'Privacy and your data';
+
+  @override
+  String get accountPrivacySub => 'What other members see · download data';
+
+  @override
+  String get accountGroupHelp => 'Help';
+
+  @override
+  String get accountHelpCentre => 'Help centre';
+
+  @override
+  String get accountContact => 'Contact Poolr';
+
+  @override
+  String get accountContactSub => 'Chat, usually replies within an hour';
+
+  @override
+  String get accountSignOut => 'Sign out';
+
+  @override
+  String get accountCloseBusiness => 'Close my business account';
+
+  @override
+  String get businessTeamTitle => 'Business and team';
+
+  @override
+  String get businessTeamDetails => 'Business details';
+
+  @override
+  String get businessTeamName => 'Name';
+
+  @override
+  String get businessTeamCompanyNo => 'Company no.';
+
+  @override
+  String businessTeamCompanyNoValue(String number) {
+    return '$number · from Companies House';
+  }
+
+  @override
+  String get businessTeamAddress => 'Address';
+
+  @override
+  String get businessTeamSector => 'Sector';
+
+  @override
+  String businessTeamSectorValue(String sector, int count) {
+    return '$sector · $count staff';
+  }
+
+  @override
+  String get businessTeamCountry => 'Country';
+
+  @override
+  String businessTeamCountryValue(String country, String currency, String vat) {
+    return '$country · $currency · $vat% VAT';
+  }
+
+  @override
+  String get businessTeamShownAs => 'Shown to members as';
+
+  @override
+  String get businessTeamAutoUpdate => 'Name and address update from Companies House automatically.';
+
+  @override
+  String get businessTeamSomethingWrong => 'Something wrong?';
+
+  @override
+  String get businessTeamTeam => 'Team';
+
+  @override
+  String get businessTeamYou => 'You';
+
+  @override
+  String get businessTeamRoleOwner => 'Owner';
+
+  @override
+  String get businessTeamRoleCanJoin => 'Can join pools';
+
+  @override
+  String get businessTeamRoleInvoices => 'Invoices only';
+
+  @override
+  String get businessTeamInvite => 'Invite someone';
+
+  @override
+  String get businessTeamRolesTitle => 'What each role can do';
+
+  @override
+  String get businessTeamRoleOwnerBody => 'everything, including cards and closing the account.';
+
+  @override
+  String get businessTeamRoleCanJoinBody => 'join and start pools up to a monthly limit you set.';
+
+  @override
+  String get businessTeamRoleInvoicesBody => 'see and download invoices. Handy for your accountant.';
+
+  @override
+  String get businessTeamMonthlyLimit => 'Monthly limit for team pools';
+
+  @override
+  String get businessTeamNameLabel => 'Business name';
+
+  @override
+  String get businessTeamNameInvalid => 'Names can\'t contain web or email addresses.';
+
+  @override
+  String get businessTeamSave => 'Save';
+
+  @override
+  String get businessTeamEmail => 'Work email';
+
+  @override
+  String get businessTeamRole => 'Role';
+
+  @override
+  String get businessTeamSendInvite => 'Send invite';
+
+  @override
+  String businessTeamInviteSent(String email) {
+    return 'Invite sent to $email.';
+  }
+
+  @override
+  String get businessTeamInvited => 'Invite sent';
+
+  @override
+  String get businessTeamRemove => 'Remove from team';
+
+  @override
+  String businessTeamRemoved(String name) {
+    return '$name removed from the team.';
+  }
+
+  @override
+  String businessTeamRoleChanged(String name, String role) {
+    return '$name\'s role is now $role.';
+  }
+
+  @override
+  String get privacyTitle => 'Privacy and security';
+
+  @override
+  String get privacySigningIn => 'Signing in';
+
+  @override
+  String get privacyFaceId => 'Open the app with Face ID';
+
+  @override
+  String privacyFaceIdDevice(String device, String date) {
+    return 'This $device · added $date';
+  }
+
+  @override
+  String get privacyOn => 'On';
+
+  @override
+  String get privacyOff => 'Off';
+
+  @override
+  String get privacyAddPasskey => 'Add a passkey on another device';
+
+  @override
+  String get privacyDevices => 'Signed-in devices';
+
+  @override
+  String get privacyThisDevice => 'This device';
+
+  @override
+  String privacyLastActive(String date) {
+    return 'Last active $date';
+  }
+
+  @override
+  String get privacyWhatOthersSee => 'What others see';
+
+  @override
+  String get privacyMembersWho => 'Other pool members';
+
+  @override
+  String get privacyMembersSee => ' see your business name and when you joined.';
+
+  @override
+  String get privacyVendorsWho => 'Vendors';
+
+  @override
+  String get privacyVendorsSee => ' see your business name, the pool, and what you need to get set up.';
+
+  @override
+  String get privacyNobodyWho => 'Nobody';
+
+  @override
+  String get privacyNobodySee => ' sees your card, your contact details, or your other pools.';
+
+  @override
+  String get privacyShowInitials => 'Show initials instead of my business name in pools';
+
+  @override
+  String get privacyYourData => 'Your data';
+
+  @override
+  String get privacyDownload => 'Download my data';
+
+  @override
+  String get privacyDownloadSub => 'Pools, payments, invoices and messages';
+
+  @override
+  String get privacyDownloadFailed => 'We couldn\'t prepare your data. Try again.';
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get standingTitle => 'Your standing';
+
+  @override
+  String get standingLevelMember => 'Member';
+
+  @override
+  String get standingLevelTrusted => 'Trusted member';
+
+  @override
+  String get standingLevelLongStanding => 'Long-standing member';
+
+  @override
+  String get standingBadgeNote => 'Vendors and other members see this badge next to your business name.';
+
+  @override
+  String standingToTrusted(int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months more months of on-time payments to Trusted',
+      one: '1 more month of on-time payments to Trusted',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String standingToLongStanding(int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months more months of on-time payments to Long-standing',
+      one: '1 more month of on-time payments to Long-standing',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get standingBasedOn => 'What it\'s based on';
+
+  @override
+  String get standingPaymentsOnTime => 'Payments on time';
+
+  @override
+  String get standingPoolsCompleted => 'Pools completed or still in';
+
+  @override
+  String get standingLeftWithReplacement => 'Left a pool with a replacement';
+
+  @override
+  String get standingProblemsRaised => 'Problems raised fairly';
+
+  @override
+  String get standingLostChargebacks => 'Lost chargebacks';
+
+  @override
+  String standingOf(int n, int total) {
+    return '$n of $total';
+  }
+
+  @override
+  String get standingNone => 'None';
+
+  @override
+  String standingProblemsAllUpheld(int count) {
+    return '$count, upheld';
+  }
+
+  @override
+  String standingProblemsSomeUpheld(int count, int upheld) {
+    return '$count, $upheld upheld';
+  }
+
+  @override
+  String get standingLevels => 'The levels';
+
+  @override
+  String get standingLevelMemberRule => ' · when you join';
+
+  @override
+  String get standingLevelTrustedRule => ' · 6 months of on-time payments';
+
+  @override
+  String get standingLevelLongStandingRule => ' · 12 months, no missed payments';
+
+  @override
+  String get standingDropsNote =>
+      'Standing only drops for missed payments or a lost chargeback. Leaving a pool the fair way never counts against you.';
+
+  @override
+  String get notificationSettingsTitle => 'Notifications';
+
+  @override
+  String get notificationSettingsIntro =>
+      'We only tell you what matters. Money messages are always on, so you\'re never charged without warning.';
+
+  @override
+  String get notificationSettingsMoney => 'Money · always on';
+
+  @override
+  String get notificationSettingsBeforeCharged => 'Before you\'re charged';
+
+  @override
+  String get notificationSettingsBeforeChargedSub => '3 days before every payment';
+
+  @override
+  String get notificationSettingsPaymentTaken => 'Payment taken or failed';
+
+  @override
+  String get notificationSettingsOn => 'On';
+
+  @override
+  String get notificationSettingsYourPools => 'Your pools';
+
+  @override
+  String get notificationSettingsPoolStarted => 'Pool started';
+
+  @override
+  String get notificationSettingsPoolStartedSub => 'When the pool you joined reaches 3';
+
+  @override
+  String get notificationSettingsSomeoneJoined => 'Someone joined';
+
+  @override
+  String get notificationSettingsSomeoneJoinedSub => 'And your price dropped';
+
+  @override
+  String get notificationSettingsGrade => 'Vendor grade changed';
+
+  @override
+  String get notificationSettingsGradeSub => 'After each inspection';
+
+  @override
+  String get notificationSettingsComments => 'New comments in your pools';
+
+  @override
+  String get notificationSettingsFeed => 'Resources feed';
+
+  @override
+  String get notificationSettingsFreebies => 'Freebies and new vendors';
+
+  @override
+  String get notificationSettingsFreebiesSub => 'Weekly round-up';
+
+  @override
+  String get notificationSettingsEvents => 'Events near you';
+
+  @override
+  String get notificationSettingsSponsored => 'Sponsored offers';
+
+  @override
+  String get notificationSettingsSponsoredSub => 'Labelled, never more than one a week';
+
+  @override
+  String get notificationSettingsSaveFailed => 'Couldn\'t save that change. Try again.';
 
   @override
   String get paymentMethodsTitle => 'Payment methods';

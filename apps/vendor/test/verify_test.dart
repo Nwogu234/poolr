@@ -15,7 +15,7 @@ Future<void> _fillBoardSample(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-const _confirm = 'Your bank confirms this account belongs to Clearcall Ltd, the same name as Companies House.';
+const _copNote = 'We confirm this account with your bank (Confirmation of Payee) before your first payout.';
 
 void main() {
   testWidgets('shows step 2 of 2 with the board copy', (tester) async {
@@ -61,10 +61,13 @@ void main() {
     expect(find.textContaining('Your bank confirms'), findsNothing);
   });
 
-  testWidgets('filled as on the board: confirmation shows, golden, Continue goes to vetting', (tester) async {
+  testWidgets('filled as on the board: no instant confirmation, golden, Continue goes to vetting', (tester) async {
     final app = await pumpVendorApp(tester, location: Routes.signUpBank);
     await _fillBoardSample(tester);
-    expect(find.textContaining(_confirm, findRichText: true), findsOneWidget);
+    // Poolr checks the account during vetting, so nothing claims it's confirmed yet.
+    expect(find.textContaining('Your bank confirms'), findsNothing);
+    expect(find.text(_copNote), findsOneWidget);
+    expect(find.textContaining('in seconds'), findsNothing);
     await expectScreen(tester, 'verify');
 
     await tester.tap(find.text('Continue to your product'));

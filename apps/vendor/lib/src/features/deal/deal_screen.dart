@@ -5,42 +5,97 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../../common/async_page.dart';
 import '../../common/portal_widgets.dart';
+import '../../data/backend.dart';
 import 'deal_data.dart';
+import 'deal_repository.dart';
 
 /// Board V3. Deals and pricing: the vendor sets the price per pool size and
 /// sees how members will see it and what they would earn.
-class DealScreen extends ConsumerStatefulWidget {
+class DealScreen extends ConsumerWidget {
   const DealScreen({super.key});
 
   @override
-  ConsumerState<DealScreen> createState() => _DealScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    return AsyncPage(
+      value: ref.watch(vendorDealProvider),
+      onRetry: () => ref.invalidate(vendorDealProvider),
+      data: (record) => record == null ? const _NoDeal() : _DealEditor(key: ValueKey(record.productId), record: record),
+    );
+  }
+}
+
+/// A vendor with no product yet (not on the board).
+class _NoDeal extends StatelessWidget {
+  const _NoDeal();
+
+  @override
+  Widget build(BuildContext context) {
+    return PortalPage(
+      children: [
+        Text('Deals and pricing', style: PortalType.kicker),
+        const SizedBox(height: 2),
+        Semantics(header: true, child: Text('Your deal', style: PortalType.pageTitle.copyWith(height: 1.22))),
+        const SizedBox(height: 20),
+        PortalCard(
+          child: Text(
+            "You don't have a deal on Poolr yet.",
+            style: PoolrType.bodySm.copyWith(color: PoolrColors.slate),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DealEditor extends ConsumerStatefulWidget {
+  const _DealEditor({super.key, required this.record});
+
+  final DealRecord record;
+
+  @override
+  ConsumerState<_DealEditor> createState() => _DealScreenState();
 }
 
 /// Pool sizes with their own price field on the board.
 const _tierSeats = [3, 4, 5];
 
-class _DealScreenState extends ConsumerState<DealScreen> {
-  late final VendorDeal _deal = ref.read(vendorDealProvider);
+class _DealScreenState extends ConsumerState<_DealEditor> {
+  late final VendorDeal _deal = widget.record.deal;
 
   /// Normal price, then the 3, 4 and 5 business prices.
   late final List<TextEditingController> _priceFields = [
-    _deal.normalPriceMinor,
-    for (final seats in _tierSeats) _deal.tierPricesMinor[seats]!,
-  ].map((minor) => TextEditingController(text: money(minor, currency: _deal.currency))).toList();
+    for (final minor in _prices) TextEditingController(text: money(minor, currency: _deal.currency)),
+  ];
 
   /// The last valid price of each field, in pence.
-  late final List<int> _prices = [
-    _deal.normalPriceMinor,
-    for (final seats in _tierSeats) _deal.tierPricesMinor[seats]!,
-  ];
+  late final List<int> _prices = [_deal.normalPriceMinor, for (final seats in _tierSeats) _startingPrice(seats)];
+
+  /// The stored price for [seats], or for the nearest size that has one
+  /// when the deal has no tier there (a pool that starts at 4 has no 3
+  /// price).
+  int _startingPrice(int seats) {
+    final tiers = _deal.tierPricesMinor;
+    for (var n = seats; n <= 5; n++) {
+      if (tiers[n] != null) return tiers[n]!;
+    }
+    for (var n = seats - 1; n >= 2; n--) {
+      if (tiers[n] != null) return tiers[n]!;
+    }
+    return _deal.normalPriceMinor;
+  }
 
   late final List<String> _includes = [..._deal.includes];
   late int _startAt = _deal.startAt;
   int _previewSeats = 3;
   bool _saved = false;
+  bool _saving = false;
   String? _priceError;
   int? _errorField;
+
+  /// Why the last save was refused, shown under the button.
+  String? _saveError;
 
   @override
   void dispose() {
@@ -78,13 +133,46 @@ class _DealScreenState extends ConsumerState<DealScreen> {
       _priceError = error;
       _errorField = errorField;
       _saved = false;
+      _saveError = null;
     });
   }
 
   void _changed(VoidCallback change) => setState(() {
     change();
     _saved = false;
+    _saveError = null;
   });
+
+  Future<void> _save() async {
+    final vendorId = ref.read(currentVendorProvider)?.vendorId;
+    if (vendorId == null) return;
+    setState(() {
+      _saving = true;
+      _saveError = null;
+    });
+    String? error;
+    try {
+      await ref
+          .read(dealRepositoryProvider)
+          .save(
+            vendorId: vendorId,
+            record: widget.record,
+            normalPriceMinor: _prices[0],
+            tierPricesMinor: {for (var i = 0; i < _tierSeats.length; i++) _tierSeats[i]: _prices[i + 1]},
+            startAt: _startAt,
+            includes: [..._includes],
+          );
+    } catch (e) {
+      error = saveErrorText(e);
+    }
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      _saved = error == null;
+      _saveError = error;
+    });
+    if (error == null) ref.invalidate(vendorDealProvider);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -102,7 +190,7 @@ class _DealScreenState extends ConsumerState<DealScreen> {
           PoolrButton(
             label: 'Save changes',
             height: 50,
-            onPressed: _saved || _priceError != null ? null : () => setState(() => _saved = true),
+            onPressed: _saved || _saving || _priceError != null ? null : _save,
           ),
           const SizedBox(height: 8),
           Text(
@@ -110,6 +198,17 @@ class _DealScreenState extends ConsumerState<DealScreen> {
             textAlign: TextAlign.center,
             style: PoolrType.small,
           ),
+          if (_saveError != null) ...[
+            const SizedBox(height: 8),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                _saveError!,
+                textAlign: TextAlign.center,
+                style: PoolrType.caption.copyWith(color: PoolrColors.red, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
         ],
       ),
     ];
@@ -425,7 +524,11 @@ class _DealScreenState extends ConsumerState<DealScreen> {
           child: Text.rich(
             TextSpan(
               children: [
-                TextSpan(text: 'If ${_deal.renewalsInTen} in 10 members renew, like now, each one is worth about '),
+                TextSpan(
+                  text: _deal.renewalsInTen == null
+                      ? 'If members renew, each one is worth about '
+                      : 'If ${_deal.renewalsInTen} in 10 members renew, like now, each one is worth about ',
+                ),
                 TextSpan(
                   text: '${m(perMember)} over 2 years',
                   style: const TextStyle(fontWeight: FontWeight.w700),

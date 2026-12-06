@@ -5,6 +5,7 @@ import type Stripe from "stripe";
 import { db } from "../_shared/db.ts";
 import { env, json } from "../_shared/http.ts";
 import { cryptoProvider, stripe } from "../_shared/stripe.ts";
+import { currentDefaultBank } from "../_shared/vendor.ts";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
@@ -99,10 +100,25 @@ async function handle(event: Stripe.Event): Promise<void> {
       return;
     }
     case "account.external_account.created":
-    case "account.external_account.updated": {
-      // C3: a vendor's payout bank changed; payouts pause and the vendor is told.
+    case "account.external_account.updated":
+    case "account.external_account.deleted": {
+      // C3: re-read the account's current default bank from Stripe; only a
+      // different bank (fingerprint) pauses payouts and tells the vendor.
       if (!event.account) return;
-      await sql`select private.vendor_bank_changed(${event.account})`;
+      const current = await currentDefaultBank(s.accounts, event.account);
+      if (!current) return;
+      await sql`select private.vendor_bank_seen(${event.account}, ${current.fingerprint}, ${current.bank_name},
+                                                ${current.last4}, ${current.account_holder_name})`;
+      return;
+    }
+    case "customer.subscription.created":
+    case "customer.subscription.updated":
+    case "customer.subscription.deleted": {
+      // Poolr Pro. Re-fetch so the latest state wins whatever order events arrive in.
+      const sub = await s.subscriptions.retrieve(id);
+      if (sub.metadata?.purpose !== "poolr_pro" || typeof sub.customer !== "string") return;
+      await sql`select private.pro_subscription_changed(${sub.id}, ${sub.customer}, ${sub.status},
+        ${sub.cancel_at_period_end}, ${new Date(sub.current_period_end * 1000).toISOString()})`;
       return;
     }
     default:

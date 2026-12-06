@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
-import '../../providers.dart';
+import '../../data/admin_errors.dart';
 import '../../routes.dart';
 import '../../widgets/admin_ui.dart';
 import 'vendors_data.dart';
@@ -15,9 +15,7 @@ class VendorsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final data = ref.watch(vendorsOverviewProvider);
-    final country = ref.watch(countryFilterProvider);
-    final vendors = data.vendors.where((v) => country == null || v.countries.contains(country.code)).toList();
+    final overview = ref.watch(vendorsOverviewProvider);
 
     return AdminPage(
       children: [
@@ -27,87 +25,119 @@ class VendorsScreen extends ConsumerWidget {
           subtitle: 'Few vendors per category, chosen on quality. Demand tells you where to recruit next.',
         ),
         const SizedBox(height: 20),
-        _VendorsColumns(
-          left: AdminCard(
-            title: 'Listed vendors',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AdminTable(
-                  columns: const ['Vendor', 'Category', 'Country', 'Grade', 'Score', 'Strikes', 'Fee'],
-                  rows: [
-                    for (final v in vendors)
-                      [
-                        Text(v.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                        Text(v.category),
-                        CountryCode(v.countries),
-                        v.grade == StampGrade.vetted ? const _VettedPill() : AdminGradePill(v.grade),
-                        Text(v.score?.toString() ?? '–'),
-                        Text('${v.strikes}'),
-                        Text(v.feeLabel),
-                      ],
-                  ],
-                ),
-                if (vendors.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text('No vendors listed here yet.', style: AdminText.k),
-                  ),
-              ],
-            ),
+        overview.when(
+          skipLoadingOnReload: true,
+          data: (data) => _VendorsBody(data: data),
+          loading: () => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text('Loading vendors…', style: AdminText.k),
           ),
-          right: [
-            _SideCard(
-              title: 'Category slots · ${data.slotsCountry}',
-              children: [
-                const SizedBox(height: 8),
-                AdminTable(
-                  columns: const ['Category', 'Slots', 'Waitlist'],
-                  rows: [
-                    for (final s in data.slots)
-                      [Text(s.category), Text('${s.listed} of ${s.maxVendors}'), Text('${s.waitlist}')],
+          error: (e, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(adminErrorMessage(e), style: AdminText.body),
+              AdminLink('Try again', onPressed: () => ref.invalidate(vendorsOverviewProvider)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The loaded page. Every list comes from the server already narrowed to
+/// the side menu's country.
+class _VendorsBody extends StatelessWidget {
+  const _VendorsBody({required this.data});
+
+  final VendorsOverview data;
+
+  @override
+  Widget build(BuildContext context) {
+    final vendors = data.vendors;
+    return _VendorsColumns(
+      left: AdminCard(
+        title: 'Listed vendors',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AdminTable(
+              columns: const ['Vendor', 'Category', 'Country', 'Grade', 'Score', 'Strikes', 'Fee'],
+              rows: [
+                for (final v in vendors)
+                  [
+                    Text(v.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text(v.category),
+                    CountryCode(v.countries),
+                    v.grade == StampGrade.vetted ? const _VettedPill() : AdminGradePill(v.grade),
+                    Text(v.score?.toString() ?? '–'),
+                    Text('${v.strikes}'),
+                    Text(v.feeLabel),
                   ],
-                ),
-                AdminLink('Change slots', onPressed: () => context.go(Routes.rules)),
               ],
             ),
-            _SideCard(
-              title: 'Demand with no vendor',
-              color: PoolrColors.lightBlue,
-              borderColor: PoolrColors.onBlueMuted,
-              children: [
-                const SizedBox(height: 8),
-                Text(data.gaps.map((g) => g.label).join('\n'), style: AdminText.body.copyWith(height: 1.9)),
-                AdminLink(
-                  'Invite vendors to apply',
-                  onPressed: () => ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(
-                      const SnackBar(content: Text('Invites to apply go out once vendor sign-up is connected')),
-                    ),
-                ),
+            if (vendors.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text('No vendors listed here yet.', style: AdminText.k),
+              ),
+          ],
+        ),
+      ),
+      right: [
+        _SideCard(
+          title: 'Category slots · ${data.slotsCountry}',
+          children: [
+            const SizedBox(height: 8),
+            AdminTable(
+              columns: const ['Category', 'Slots', 'Waitlist'],
+              rows: [
+                for (final s in data.slots)
+                  [Text(s.category), Text('${s.slotsUsed} of ${s.maxVendors}'), Text('${s.waitlist}')],
               ],
             ),
-            _SideCard(
-              title: 'Connect pools: vendors members want',
-              children: [
-                const SizedBox(height: 4),
-                Text('Pro members arranging deals outside Poolr. Each is a recruiting lead.', style: AdminText.k),
-                const SizedBox(height: 8),
-                AdminTable(
-                  columns: const ['Vendor', 'Pools', 'Businesses', 'Invites'],
-                  rows: [
-                    for (final c in data.connect)
-                      [Text(c.vendor), Text('${c.pools}'), Text('${c.businesses}'), Text('${c.invites}')],
-                  ],
+            if (data.slots.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text('No categories set up here yet.', style: AdminText.k),
+              ),
+            AdminLink('Change slots', onPressed: () => context.go(Routes.rules)),
+          ],
+        ),
+        _SideCard(
+          title: 'Demand with no vendor',
+          color: PoolrColors.lightBlue,
+          borderColor: PoolrColors.onBlueMuted,
+          children: [
+            const SizedBox(height: 8),
+            Text(data.gaps.map((g) => g.label).join('\n'), style: AdminText.body.copyWith(height: 1.9)),
+            AdminLink(
+              'Invite vendors to apply',
+              onPressed: () => ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  const SnackBar(content: Text('Invites to apply go out once vendor sign-up is connected')),
                 ),
-                if (data.connect.isNotEmpty)
-                  AdminLink(
-                    'Invite ${data.connect.first.vendor} to apply',
-                    onPressed: () => context.go(Routes.vetting),
-                  ),
+            ),
+          ],
+        ),
+        _SideCard(
+          title: 'Connect pools: vendors members want',
+          children: [
+            const SizedBox(height: 4),
+            Text('Pro members arranging deals outside Poolr. Each is a recruiting lead.', style: AdminText.k),
+            const SizedBox(height: 8),
+            // Vendor names and websites are typed by members: plain text,
+            // and the website is never shown as a link.
+            AdminTable(
+              columns: const ['Vendor', 'Pools', 'Businesses', 'Invites'],
+              rows: [
+                for (final c in data.connect)
+                  [Text(c.vendor), Text('${c.pools}'), Text('${c.businesses}'), Text('${c.invites}')],
               ],
             ),
+            if (data.connect.isNotEmpty)
+              AdminLink('Invite ${data.connect.first.vendor} to apply', onPressed: () => context.go(Routes.vetting)),
           ],
         ),
       ],

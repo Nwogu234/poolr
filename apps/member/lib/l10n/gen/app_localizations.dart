@@ -2860,6 +2860,360 @@ abstract class AppLocalizations {
   /// **'You\'ve sent today\'s invites. Try again tomorrow.'**
   String get vendorInviteRateLimited;
 
+  /// No description provided for @disputesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Problems and disputes'**
+  String get disputesTitle;
+
+  /// No description provided for @disputesOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get disputesOpen;
+
+  /// No description provided for @disputesSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Settled'**
+  String get disputesSettled;
+
+  /// No description provided for @disputesCaseLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{vendor} pool · case {caseNumber}'**
+  String disputesCaseLine(String vendor, String caseNumber);
+
+  /// No description provided for @disputesStatusReviewing.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewing'**
+  String get disputesStatusReviewing;
+
+  /// No description provided for @disputesStatusWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get disputesStatusWaiting;
+
+  /// No description provided for @disputesStatusReplied.
+  ///
+  /// In en, this message translates to:
+  /// **'{vendor} replied'**
+  String disputesStatusReplied(String vendor);
+
+  /// No description provided for @disputesStepReported.
+  ///
+  /// In en, this message translates to:
+  /// **'You reported it'**
+  String get disputesStepReported;
+
+  /// No description provided for @disputesScreenshots.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 screenshot} other{{count} screenshots}}'**
+  String disputesScreenshots(int count);
+
+  /// No description provided for @disputesStepReplied.
+  ///
+  /// In en, this message translates to:
+  /// **'{vendor} replied'**
+  String disputesStepReplied(String vendor);
+
+  /// No description provided for @disputesStepWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{vendor} to reply'**
+  String disputesStepWaiting(String vendor);
+
+  /// No description provided for @disputesReplyBy.
+  ///
+  /// In en, this message translates to:
+  /// **'By {date}'**
+  String disputesReplyBy(String date);
+
+  /// No description provided for @disputesStepReviewing.
+  ///
+  /// In en, this message translates to:
+  /// **'Poolr is reviewing'**
+  String get disputesStepReviewing;
+
+  /// No description provided for @disputesStepPoolrReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Poolr review'**
+  String get disputesStepPoolrReview;
+
+  /// No description provided for @disputesDecideBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Now · we\'ll decide by {date}'**
+  String disputesDecideBy(String date);
+
+  /// No description provided for @disputesStepDecision.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision'**
+  String get disputesStepDecision;
+
+  /// No description provided for @disputesHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'{vendor}\'s payment for your seat is on hold until this is settled.'**
+  String disputesHeld(String vendor);
+
+  /// No description provided for @disputesAddEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Add evidence'**
+  String get disputesAddEvidence;
+
+  /// No description provided for @disputesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get disputesMessage;
+
+  /// No description provided for @disputesSettledLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{vendor} · settled {date}'**
+  String disputesSettledLine(String vendor, String date);
+
+  /// No description provided for @disputesRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} refunded'**
+  String disputesRefunded(String amount);
+
+  /// No description provided for @disputesClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get disputesClosed;
+
+  /// No description provided for @disputesWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawn'**
+  String get disputesWithdrawn;
+
+  /// No description provided for @disputesReportCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get disputesReportCta;
+
+  /// No description provided for @disputesTryVendorFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the vendor first? Poolr steps in if it isn\'t sorted.'**
+  String get disputesTryVendorFirst;
+
+  /// No description provided for @disputesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No problems reported.'**
+  String get disputesEmpty;
+
+  /// No description provided for @disputesMessageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Message about case {caseNumber}'**
+  String disputesMessageTitle(String caseNumber);
+
+  /// No description provided for @disputesMessageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write your message'**
+  String get disputesMessageHint;
+
+  /// No description provided for @disputesMessageSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Message sent'**
+  String get disputesMessageSent;
+
+  /// No description provided for @disputesStepNoReply.
+  ///
+  /// In en, this message translates to:
+  /// **'No reply from {vendor}'**
+  String disputesStepNoReply(String vendor);
+
+  /// No description provided for @reportProblemTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get reportProblemTitle;
+
+  /// No description provided for @reportProblemWhichPool.
+  ///
+  /// In en, this message translates to:
+  /// **'Which pool?'**
+  String get reportProblemWhichPool;
+
+  /// No description provided for @reportProblemPoolLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{price}/month · live since {month}'**
+  String reportProblemPoolLine(String price, String month);
+
+  /// No description provided for @reportProblemPoolPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'{price}/month'**
+  String reportProblemPoolPrice(String price);
+
+  /// No description provided for @reportProblemWhatWentWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'What went wrong?'**
+  String get reportProblemWhatWentWrong;
+
+  /// No description provided for @reportProblemNotAsDescribed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not as described'**
+  String get reportProblemNotAsDescribed;
+
+  /// No description provided for @reportProblemNotDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Not delivered'**
+  String get reportProblemNotDelivered;
+
+  /// No description provided for @reportProblemChargedWrongly.
+  ///
+  /// In en, this message translates to:
+  /// **'Charged wrongly'**
+  String get reportProblemChargedWrongly;
+
+  /// No description provided for @reportProblemPoorSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Poor support'**
+  String get reportProblemPoorSupport;
+
+  /// No description provided for @reportProblemSomethingElse.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get reportProblemSomethingElse;
+
+  /// No description provided for @reportProblemTellUs.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what happened'**
+  String get reportProblemTellUs;
+
+  /// No description provided for @reportProblemTypeOrSpeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Type or speak'**
+  String get reportProblemTypeOrSpeak;
+
+  /// No description provided for @reportProblemSpeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak instead'**
+  String get reportProblemSpeak;
+
+  /// No description provided for @reportProblemAddProof.
+  ///
+  /// In en, this message translates to:
+  /// **'Add proof (optional)'**
+  String get reportProblemAddProof;
+
+  /// No description provided for @reportProblemAddProofButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add screenshots or emails'**
+  String get reportProblemAddProofButton;
+
+  /// No description provided for @reportProblemPutRight.
+  ///
+  /// In en, this message translates to:
+  /// **'What would put it right?'**
+  String get reportProblemPutRight;
+
+  /// No description provided for @reportProblemGiveWhatPromised.
+  ///
+  /// In en, this message translates to:
+  /// **'Give me what was promised'**
+  String get reportProblemGiveWhatPromised;
+
+  /// No description provided for @reportProblemRefundThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund this month'**
+  String get reportProblemRefundThisMonth;
+
+  /// No description provided for @reportProblemLeaveFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Let me leave the pool for free'**
+  String get reportProblemLeaveFree;
+
+  /// No description provided for @reportProblemSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to {vendor} and Poolr'**
+  String reportProblemSend(String vendor);
+
+  /// No description provided for @reportProblemReplyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{vendor} has {days, plural, =1{1 working day} other{{days} working days}} to reply. Their payment is held meanwhile.'**
+  String reportProblemReplyNote(String vendor, int days);
+
+  /// No description provided for @reportProblemSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {vendor} and Poolr. Your case number is {number}.'**
+  String reportProblemSent(String vendor, int number);
+
+  /// No description provided for @reportProblemRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve reported a lot of problems today. Try again tomorrow.'**
+  String get reportProblemRateLimited;
+
+  /// No description provided for @reportProblemAlreadyOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s already an open problem for this pool.'**
+  String get reportProblemAlreadyOpen;
+
+  /// No description provided for @reportProblemNotReportable.
+  ///
+  /// In en, this message translates to:
+  /// **'You can report a problem on a pool you\'re in, or one you left in the last 90 days.'**
+  String get reportProblemNotReportable;
+
+  /// No description provided for @reportProblemNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t send. Try again.'**
+  String get reportProblemNotSent;
+
+  /// No description provided for @reportProblemRemoveFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String reportProblemRemoveFile(String name);
+
+  /// No description provided for @nextPoolOnList.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on the list. We\'ll tell you if a seat frees up.'**
+  String get nextPoolOnList;
+
+  /// No description provided for @nextPoolListFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t add you to the list. Please try again.'**
+  String get nextPoolListFailed;
+
   /// No description provided for @reauthTitle.
   ///
   /// In en, this message translates to:
@@ -2877,6 +3231,834 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **' to confirm this change.'**
   String get reauthSub2;
+
+  /// No description provided for @accountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountTitle;
+
+  /// No description provided for @accountRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get accountRoleOwner;
+
+  /// No description provided for @accountRoleCanJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Can join pools'**
+  String get accountRoleCanJoin;
+
+  /// No description provided for @accountRoleInvoicesOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices only'**
+  String get accountRoleInvoicesOnly;
+
+  /// No description provided for @accountRoleAtBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'{role} · {business}'**
+  String accountRoleAtBusiness(String role, String business);
+
+  /// No description provided for @accountBusinessVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Business verified'**
+  String get accountBusinessVerified;
+
+  /// No description provided for @accountTryPro.
+  ///
+  /// In en, this message translates to:
+  /// **'Try Poolr Pro'**
+  String get accountTryPro;
+
+  /// No description provided for @accountTryProBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Connect pools, early access to deals'**
+  String get accountTryProBody;
+
+  /// No description provided for @accountStandingMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get accountStandingMember;
+
+  /// No description provided for @accountYourStanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Your standing'**
+  String get accountYourStanding;
+
+  /// No description provided for @accountPaymentsOnTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{onTime} of {due} payments on time'**
+  String accountPaymentsOnTime(int onTime, int due);
+
+  /// No description provided for @accountGroupMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Money'**
+  String get accountGroupMoney;
+
+  /// No description provided for @accountPaymentMethods.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment methods'**
+  String get accountPaymentMethods;
+
+  /// No description provided for @accountCardDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'{brand} ·· {last4}, default'**
+  String accountCardDefault(String brand, String last4);
+
+  /// No description provided for @accountBilling.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments and VAT invoices'**
+  String get accountBilling;
+
+  /// No description provided for @accountNextPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {amount} on {date}'**
+  String accountNextPayment(String amount, String date);
+
+  /// No description provided for @accountDisputes.
+  ///
+  /// In en, this message translates to:
+  /// **'Problems and disputes'**
+  String get accountDisputes;
+
+  /// No description provided for @accountDisputesOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} open, Poolr is reviewing'**
+  String accountDisputesOpen(int count);
+
+  /// No description provided for @accountGroupBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Business'**
+  String get accountGroupBusiness;
+
+  /// No description provided for @accountBusinessDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Business details'**
+  String get accountBusinessDetails;
+
+  /// No description provided for @accountBusinessDetailsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, address, VAT number'**
+  String get accountBusinessDetailsSub;
+
+  /// No description provided for @accountTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team and permissions'**
+  String get accountTeam;
+
+  /// No description provided for @accountTeamSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}} · who can join pools'**
+  String accountTeamSub(int count);
+
+  /// No description provided for @accountGroupApp.
+  ///
+  /// In en, this message translates to:
+  /// **'App'**
+  String get accountGroupApp;
+
+  /// No description provided for @accountNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get accountNotifications;
+
+  /// No description provided for @accountNotificationsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Push and email'**
+  String get accountNotificationsSub;
+
+  /// No description provided for @accountSignInSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in and security'**
+  String get accountSignInSecurity;
+
+  /// No description provided for @accountPasskeyHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Face ID passkey on this phone'**
+  String get accountPasskeyHere;
+
+  /// No description provided for @accountPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy and your data'**
+  String get accountPrivacy;
+
+  /// No description provided for @accountPrivacySub.
+  ///
+  /// In en, this message translates to:
+  /// **'What other members see · download data'**
+  String get accountPrivacySub;
+
+  /// No description provided for @accountGroupHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get accountGroupHelp;
+
+  /// No description provided for @accountHelpCentre.
+  ///
+  /// In en, this message translates to:
+  /// **'Help centre'**
+  String get accountHelpCentre;
+
+  /// No description provided for @accountContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Poolr'**
+  String get accountContact;
+
+  /// No description provided for @accountContactSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat, usually replies within an hour'**
+  String get accountContactSub;
+
+  /// No description provided for @accountSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get accountSignOut;
+
+  /// No description provided for @accountCloseBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Close my business account'**
+  String get accountCloseBusiness;
+
+  /// No description provided for @businessTeamTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Business and team'**
+  String get businessTeamTitle;
+
+  /// No description provided for @businessTeamDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Business details'**
+  String get businessTeamDetails;
+
+  /// No description provided for @businessTeamName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get businessTeamName;
+
+  /// No description provided for @businessTeamCompanyNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Company no.'**
+  String get businessTeamCompanyNo;
+
+  /// No description provided for @businessTeamCompanyNoValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} · from Companies House'**
+  String businessTeamCompanyNoValue(String number);
+
+  /// No description provided for @businessTeamAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get businessTeamAddress;
+
+  /// No description provided for @businessTeamSector.
+  ///
+  /// In en, this message translates to:
+  /// **'Sector'**
+  String get businessTeamSector;
+
+  /// No description provided for @businessTeamSectorValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{sector} · {count} staff'**
+  String businessTeamSectorValue(String sector, int count);
+
+  /// No description provided for @businessTeamCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get businessTeamCountry;
+
+  /// No description provided for @businessTeamCountryValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{country} · {currency} · {vat}% VAT'**
+  String businessTeamCountryValue(String country, String currency, String vat);
+
+  /// No description provided for @businessTeamShownAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown to members as'**
+  String get businessTeamShownAs;
+
+  /// No description provided for @businessTeamAutoUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Name and address update from Companies House automatically.'**
+  String get businessTeamAutoUpdate;
+
+  /// No description provided for @businessTeamSomethingWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Something wrong?'**
+  String get businessTeamSomethingWrong;
+
+  /// No description provided for @businessTeamTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get businessTeamTeam;
+
+  /// No description provided for @businessTeamYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get businessTeamYou;
+
+  /// No description provided for @businessTeamRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get businessTeamRoleOwner;
+
+  /// No description provided for @businessTeamRoleCanJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Can join pools'**
+  String get businessTeamRoleCanJoin;
+
+  /// No description provided for @businessTeamRoleInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices only'**
+  String get businessTeamRoleInvoices;
+
+  /// No description provided for @businessTeamInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite someone'**
+  String get businessTeamInvite;
+
+  /// No description provided for @businessTeamRolesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What each role can do'**
+  String get businessTeamRolesTitle;
+
+  /// No description provided for @businessTeamRoleOwnerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'everything, including cards and closing the account.'**
+  String get businessTeamRoleOwnerBody;
+
+  /// No description provided for @businessTeamRoleCanJoinBody.
+  ///
+  /// In en, this message translates to:
+  /// **'join and start pools up to a monthly limit you set.'**
+  String get businessTeamRoleCanJoinBody;
+
+  /// No description provided for @businessTeamRoleInvoicesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'see and download invoices. Handy for your accountant.'**
+  String get businessTeamRoleInvoicesBody;
+
+  /// No description provided for @businessTeamMonthlyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly limit for team pools'**
+  String get businessTeamMonthlyLimit;
+
+  /// No description provided for @businessTeamNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Business name'**
+  String get businessTeamNameLabel;
+
+  /// No description provided for @businessTeamNameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Names can\'t contain web or email addresses.'**
+  String get businessTeamNameInvalid;
+
+  /// No description provided for @businessTeamSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get businessTeamSave;
+
+  /// No description provided for @businessTeamEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Work email'**
+  String get businessTeamEmail;
+
+  /// No description provided for @businessTeamRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get businessTeamRole;
+
+  /// No description provided for @businessTeamSendInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Send invite'**
+  String get businessTeamSendInvite;
+
+  /// No description provided for @businessTeamInviteSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite sent to {email}.'**
+  String businessTeamInviteSent(String email);
+
+  /// No description provided for @businessTeamInvited.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite sent'**
+  String get businessTeamInvited;
+
+  /// No description provided for @businessTeamRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from team'**
+  String get businessTeamRemove;
+
+  /// No description provided for @businessTeamRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed from the team.'**
+  String businessTeamRemoved(String name);
+
+  /// No description provided for @businessTeamRoleChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s role is now {role}.'**
+  String businessTeamRoleChanged(String name, String role);
+
+  /// No description provided for @privacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy and security'**
+  String get privacyTitle;
+
+  /// No description provided for @privacySigningIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in'**
+  String get privacySigningIn;
+
+  /// No description provided for @privacyFaceId.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app with Face ID'**
+  String get privacyFaceId;
+
+  /// No description provided for @privacyFaceIdDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This {device} · added {date}'**
+  String privacyFaceIdDevice(String device, String date);
+
+  /// No description provided for @privacyOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get privacyOn;
+
+  /// No description provided for @privacyOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get privacyOff;
+
+  /// No description provided for @privacyAddPasskey.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a passkey on another device'**
+  String get privacyAddPasskey;
+
+  /// No description provided for @privacyDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed-in devices'**
+  String get privacyDevices;
+
+  /// No description provided for @privacyThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get privacyThisDevice;
+
+  /// No description provided for @privacyLastActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Last active {date}'**
+  String privacyLastActive(String date);
+
+  /// No description provided for @privacyWhatOthersSee.
+  ///
+  /// In en, this message translates to:
+  /// **'What others see'**
+  String get privacyWhatOthersSee;
+
+  /// No description provided for @privacyMembersWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Other pool members'**
+  String get privacyMembersWho;
+
+  /// No description provided for @privacyMembersSee.
+  ///
+  /// In en, this message translates to:
+  /// **' see your business name and when you joined.'**
+  String get privacyMembersSee;
+
+  /// No description provided for @privacyVendorsWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendors'**
+  String get privacyVendorsWho;
+
+  /// No description provided for @privacyVendorsSee.
+  ///
+  /// In en, this message translates to:
+  /// **' see your business name, the pool, and what you need to get set up.'**
+  String get privacyVendorsSee;
+
+  /// No description provided for @privacyNobodyWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody'**
+  String get privacyNobodyWho;
+
+  /// No description provided for @privacyNobodySee.
+  ///
+  /// In en, this message translates to:
+  /// **' sees your card, your contact details, or your other pools.'**
+  String get privacyNobodySee;
+
+  /// No description provided for @privacyShowInitials.
+  ///
+  /// In en, this message translates to:
+  /// **'Show initials instead of my business name in pools'**
+  String get privacyShowInitials;
+
+  /// No description provided for @privacyYourData.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get privacyYourData;
+
+  /// No description provided for @privacyDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download my data'**
+  String get privacyDownload;
+
+  /// No description provided for @privacyDownloadSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Pools, payments, invoices and messages'**
+  String get privacyDownloadSub;
+
+  /// No description provided for @privacyDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t prepare your data. Try again.'**
+  String get privacyDownloadFailed;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyPolicy;
+
+  /// No description provided for @standingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your standing'**
+  String get standingTitle;
+
+  /// No description provided for @standingLevelMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get standingLevelMember;
+
+  /// No description provided for @standingLevelTrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted member'**
+  String get standingLevelTrusted;
+
+  /// No description provided for @standingLevelLongStanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-standing member'**
+  String get standingLevelLongStanding;
+
+  /// No description provided for @standingBadgeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendors and other members see this badge next to your business name.'**
+  String get standingBadgeNote;
+
+  /// No description provided for @standingToTrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'{months, plural, =1{1 more month of on-time payments to Trusted} other{{months} more months of on-time payments to Trusted}}'**
+  String standingToTrusted(int months);
+
+  /// No description provided for @standingToLongStanding.
+  ///
+  /// In en, this message translates to:
+  /// **'{months, plural, =1{1 more month of on-time payments to Long-standing} other{{months} more months of on-time payments to Long-standing}}'**
+  String standingToLongStanding(int months);
+
+  /// No description provided for @standingBasedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'What it\'s based on'**
+  String get standingBasedOn;
+
+  /// No description provided for @standingPaymentsOnTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments on time'**
+  String get standingPaymentsOnTime;
+
+  /// No description provided for @standingPoolsCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Pools completed or still in'**
+  String get standingPoolsCompleted;
+
+  /// No description provided for @standingLeftWithReplacement.
+  ///
+  /// In en, this message translates to:
+  /// **'Left a pool with a replacement'**
+  String get standingLeftWithReplacement;
+
+  /// No description provided for @standingProblemsRaised.
+  ///
+  /// In en, this message translates to:
+  /// **'Problems raised fairly'**
+  String get standingProblemsRaised;
+
+  /// No description provided for @standingLostChargebacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost chargebacks'**
+  String get standingLostChargebacks;
+
+  /// No description provided for @standingOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {total}'**
+  String standingOf(int n, int total);
+
+  /// No description provided for @standingNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get standingNone;
+
+  /// No description provided for @standingProblemsAllUpheld.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}, upheld'**
+  String standingProblemsAllUpheld(int count);
+
+  /// No description provided for @standingProblemsSomeUpheld.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}, {upheld} upheld'**
+  String standingProblemsSomeUpheld(int count, int upheld);
+
+  /// No description provided for @standingLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'The levels'**
+  String get standingLevels;
+
+  /// No description provided for @standingLevelMemberRule.
+  ///
+  /// In en, this message translates to:
+  /// **' · when you join'**
+  String get standingLevelMemberRule;
+
+  /// No description provided for @standingLevelTrustedRule.
+  ///
+  /// In en, this message translates to:
+  /// **' · 6 months of on-time payments'**
+  String get standingLevelTrustedRule;
+
+  /// No description provided for @standingLevelLongStandingRule.
+  ///
+  /// In en, this message translates to:
+  /// **' · 12 months, no missed payments'**
+  String get standingLevelLongStandingRule;
+
+  /// No description provided for @standingDropsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Standing only drops for missed payments or a lost chargeback. Leaving a pool the fair way never counts against you.'**
+  String get standingDropsNote;
+
+  /// No description provided for @notificationSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationSettingsTitle;
+
+  /// No description provided for @notificationSettingsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'We only tell you what matters. Money messages are always on, so you\'re never charged without warning.'**
+  String get notificationSettingsIntro;
+
+  /// No description provided for @notificationSettingsMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Money · always on'**
+  String get notificationSettingsMoney;
+
+  /// No description provided for @notificationSettingsBeforeCharged.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you\'re charged'**
+  String get notificationSettingsBeforeCharged;
+
+  /// No description provided for @notificationSettingsBeforeChargedSub.
+  ///
+  /// In en, this message translates to:
+  /// **'3 days before every payment'**
+  String get notificationSettingsBeforeChargedSub;
+
+  /// No description provided for @notificationSettingsPaymentTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment taken or failed'**
+  String get notificationSettingsPaymentTaken;
+
+  /// No description provided for @notificationSettingsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get notificationSettingsOn;
+
+  /// No description provided for @notificationSettingsYourPools.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pools'**
+  String get notificationSettingsYourPools;
+
+  /// No description provided for @notificationSettingsPoolStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Pool started'**
+  String get notificationSettingsPoolStarted;
+
+  /// No description provided for @notificationSettingsPoolStartedSub.
+  ///
+  /// In en, this message translates to:
+  /// **'When the pool you joined reaches 3'**
+  String get notificationSettingsPoolStartedSub;
+
+  /// No description provided for @notificationSettingsSomeoneJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone joined'**
+  String get notificationSettingsSomeoneJoined;
+
+  /// No description provided for @notificationSettingsSomeoneJoinedSub.
+  ///
+  /// In en, this message translates to:
+  /// **'And your price dropped'**
+  String get notificationSettingsSomeoneJoinedSub;
+
+  /// No description provided for @notificationSettingsGrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor grade changed'**
+  String get notificationSettingsGrade;
+
+  /// No description provided for @notificationSettingsGradeSub.
+  ///
+  /// In en, this message translates to:
+  /// **'After each inspection'**
+  String get notificationSettingsGradeSub;
+
+  /// No description provided for @notificationSettingsComments.
+  ///
+  /// In en, this message translates to:
+  /// **'New comments in your pools'**
+  String get notificationSettingsComments;
+
+  /// No description provided for @notificationSettingsFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Resources feed'**
+  String get notificationSettingsFeed;
+
+  /// No description provided for @notificationSettingsFreebies.
+  ///
+  /// In en, this message translates to:
+  /// **'Freebies and new vendors'**
+  String get notificationSettingsFreebies;
+
+  /// No description provided for @notificationSettingsFreebiesSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly round-up'**
+  String get notificationSettingsFreebiesSub;
+
+  /// No description provided for @notificationSettingsEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Events near you'**
+  String get notificationSettingsEvents;
+
+  /// No description provided for @notificationSettingsSponsored.
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsored offers'**
+  String get notificationSettingsSponsored;
+
+  /// No description provided for @notificationSettingsSponsoredSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Labelled, never more than one a week'**
+  String get notificationSettingsSponsoredSub;
+
+  /// No description provided for @notificationSettingsSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save that change. Try again.'**
+  String get notificationSettingsSaveFailed;
 
   /// No description provided for @paymentMethodsTitle.
   ///

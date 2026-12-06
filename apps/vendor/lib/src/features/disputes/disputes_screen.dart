@@ -279,12 +279,12 @@ class _ResponseCardState extends ConsumerState<_ResponseCard> {
   }
 
   Future<void> _send() async {
+    final action = _action;
+    if (action == null) return;
     setState(() {
       _sending = true;
       _error = null;
     });
-    final action = _action;
-    if (action == null) return;
     try {
       await ref
           .read(disputesRepositoryProvider)

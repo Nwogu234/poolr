@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:poolr_admin/src/data/admin_api.dart';
+import 'package:poolr_admin/src/data/fake_admin_api.dart';
 import 'package:poolr_admin/src/features/rules/rules_data.dart';
+import 'package:poolr_admin/src/features/rules/rules_fixtures.dart';
 import 'package:poolr_admin/src/providers.dart';
 import 'package:poolr_admin/src/routes.dart';
 
@@ -24,9 +29,135 @@ Future<void> _confirmCode(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Pumps A7 as Sam the admin on [api] (board fixtures by default).
+Future<FakeAdminApi> _pump(WidgetTester tester, {FakeAdminApi? api, Size size = _size}) async {
+  final fake = api ?? FakeAdminApi();
+  await pumpAdminApp(
+    tester,
+    location: Routes.rules,
+    staff: samAdmin,
+    size: size,
+    overrides: [adminApiProvider.overrideWithValue(fake)],
+  );
+  return fake;
+}
+
+List<(String, Map<String, Object?>)> _callsTo(FakeAdminApi api, String fn) => [
+  for (final c in api.calls)
+    if (c.$1 == fn) c,
+];
+
+/// Throws REAUTH_REQUIRED on the first call, then answers with [then].
+FakeHandler _reauthOnce(FakeHandler then) {
+  var first = true;
+  return (p) {
+    if (first) {
+      first = false;
+      throw const AdminApiException('REAUTH_REQUIRED');
+    }
+    return then(p);
+  };
+}
+
+/// A pending request by Ada (another admin) and one by Sam.
+Object? _pendingRequests(Map<String, Object?> p) => [
+  {
+    'id': 'rcr_clem',
+    'requested_by': 'staff_ada',
+    'changes': {'leave.notice_days': 28},
+    'reason': 'Notice to leave a pool (days) 30 → 28',
+    'status': 'pending',
+    'decided_by': null,
+    'created_at': '2026-12-05T09:00:00Z',
+    'requested_by_name': 'Ada',
+  },
+  {
+    'id': 'rcr_sam',
+    'requested_by': 'staff_sam',
+    'changes': {'billing.retries': 4},
+    'reason': 'Payment retries 3 → 4',
+    'status': 'pending',
+    'decided_by': null,
+    'created_at': '2026-12-04T09:00:00Z',
+    'requested_by_name': 'Sam Okafor',
+  },
+];
+
 void main() {
+  group('repository mapping', () {
+    test('fixture JSON maps to the board values', () async {
+      final repo = RulesRepository(FakeAdminApi());
+      final data = buildRulesData(
+        rules: await repo.rules(),
+        countries: await repo.countries(),
+        log: await repo.changeLog(),
+        pending: await repo.pendingRequests(),
+        staffId: 'staff_sam',
+      );
+      expect(data.fee.map((f) => (f.key, f.value)), [('fee.standard_bps', '10%'), ('fee.min_per_seat_minor', '£2')]);
+      expect(data.lowerRateAbove.value, '£500');
+      expect(data.lowerRate.value, '6%');
+      expect(data.grades.first.fee!.value, '7%');
+      expect(data.grades.first.payouts, 'Every 2 days');
+      expect(data.leaving.last.value, '£150');
+      expect(data.missedReserve.value, '5%');
+      expect(data.secondApproverLimit.key, 'refund.second_approval_minor');
+      expect(data.secondApproverLimit.value, '£500');
+      expect(data.countries.map((c) => (c.code, c.businessCheck, c.live)), [
+        ('UK', 'Companies House', true),
+        ('US', 'EIN + state registry', false),
+      ]);
+      expect(data.changeLog.map((e) => e.line), [
+        '3 Dec · Payroll slots 2 → 3 · Ada, approved by Sam',
+        '28 Nov · US sales tax turned on · Sam, approved by Ada',
+      ]);
+    });
+
+    test('a country row wins over the global default; log rows without a summary read from the rule', () {
+      final data = buildRulesData(
+        rules: const [
+          RuleRow(key: 'fee.standard_bps', countryCode: null, value: 1000),
+          RuleRow(key: 'fee.standard_bps', countryCode: 'US', value: 1150),
+          RuleRow(key: 'leave.guarantee_cap_minor', countryCode: null, value: 15000),
+        ],
+        countries: const [],
+        log: [
+          RuleLogRow(
+            at: DateTime.utc(2026, 12, 1, 12),
+            setting: 'fee.standard_bps:US',
+            oldValue: 1000,
+            newValue: 1150,
+            requestedBy: 'Sam',
+            approvedBy: 'Ada',
+          ),
+        ],
+        pending: [RuleChangeRequestRow.fromJson((_pendingRequests(const {})! as List).first as Map<String, Object?>)],
+        staffId: 'staff_sam',
+        country: AdminCountry.us,
+      );
+      expect(data.fee.first.value, '11.5%');
+      expect(data.leaving.last.value, r'$150');
+      expect(data.changeLog.map((e) => e.line), [
+        '5 Dec · Notice to leave a pool (days) 30 → 28 · Ada, waiting for a second admin',
+        '1 Dec · Standard fee (US) 10% → 11.5% · Sam, approved by Ada',
+      ]);
+      expect(data.changeLog.first.requestId, 'rcr_clem');
+      expect(data.changeLog.first.mine, isFalse);
+    });
+
+    test('typed values read back into stored numbers', () {
+      expect(parseRuleValue('fee.standard_bps', '11%'), 1100);
+      expect(parseRuleValue('fee.standard_bps', '6.5'), 650);
+      expect(parseRuleValue('refund.second_approval_minor', '£400'), 40000);
+      expect(parseRuleValue('leave.guarantee_cap_minor', '£1,250.50'), 125050);
+      expect(parseRuleValue('billing.retries', '4'), 4);
+      expect(parseRuleValue('billing.retries', 'four'), isNull);
+      expect(parseRuleValue('fee.standard_bps', '-1%'), isNull);
+    });
+  });
+
   testWidgets('A7 shows every card with the board values', (tester) async {
-    await pumpAdminApp(tester, location: Routes.rules, size: _size);
+    final api = await _pump(tester);
     for (final t in [
       'The numbers that run Poolr',
       'Poolr fee',
@@ -53,51 +184,113 @@ void main() {
       'Sales tax, Stripe Tax',
       'EIN + state registry',
       'Setting up',
-      '3 Dec · Payroll slots 2 → 3 · Clemence, approved by Sam',
-      '28 Nov · US sales tax turned on · Sam, approved by Clemence',
+      '3 Dec · Payroll slots 2 → 3 · Ada, approved by Sam',
+      '28 Nov · US sales tax turned on · Sam, approved by Ada',
       'Refunds and releases over this need a second admin',
     ]) {
       expect(find.text(t), findsWidgets, reason: t);
     }
     final values = tester.widgetList<TextField>(find.byType(TextField)).map((f) => f.controller!.text).toList();
-    expect(values.toSet(), {...sampleRules.allFields.map((f) => f.value), '£500'});
-    expect(values.length, sampleRules.allFields.length + 1);
+    expect(values, [
+      '10%', '£2', '£500', '6%', '6', '12', '85', '7%', '60', '10%', '40', '10%', //
+      '2', '12%', '10%', '6', '5', '12', '3', '5', '30', '7', '30', '£500', '1', '2', '£150', '3', '7', '5%',
+    ]);
     expect(_box('Standard fee'), findsOneWidget);
+    expect(api.calls.map((c) => c.$1).where((fn) => fn != 'risk_queue').toSet(), {
+      'table:rules',
+      'table:countries',
+      'rule_change_log',
+      'table:rule_change_requests',
+    });
+    expect(_callsTo(api, 'rule_change_log').single.$2, {'p_limit': 50});
+    expect(_callsTo(api, 'table:rule_change_requests').single.$2, {'status': 'pending'});
+    expect(find.text('Approve'), findsNothing);
   });
 
-  testWidgets('second-admin limit box shows the provider value', (tester) async {
-    await pumpAdminApp(
+  testWidgets('second-admin limit box shows the C4 rule value', (tester) async {
+    await _pump(
       tester,
-      location: Routes.rules,
-      size: _size,
-      overrides: [secondApproverLimitProvider.overrideWithValue(75000)],
+      api: FakeAdminApi(
+        extra: {
+          'table:rules': (p) => [
+            ...(rulesFixtures['table:rules']!(p)! as List).where(
+              (r) => (r as Map)['key'] != 'refund.second_approval_minor',
+            ),
+            {'key': 'refund.second_approval_minor', 'country_code': null, 'value': 75000, 'description': null},
+          ],
+        },
+      ),
     );
     expect(find.text('£750'), findsOneWidget);
   });
 
+  testWidgets('loading, then loaded', (tester) async {
+    final rules = Completer<Object?>();
+    await _pump(tester, api: FakeAdminApi(extra: {'table:rules': (p) => rules.future}));
+    expect(find.text('Loading the rules…'), findsOneWidget);
+    expect(find.text('Poolr fee'), findsNothing);
+    rules.complete(rulesFixtures['table:rules']!(const {}));
+    await tester.pumpAndSettle();
+    expect(find.text('Loading the rules…'), findsNothing);
+    expect(find.text('Poolr fee'), findsOneWidget);
+    expect(_box('Standard fee'), findsOneWidget);
+  });
+
+  testWidgets('a failed read shows a plain line and Try again reloads', (tester) async {
+    var fail = true;
+    await _pump(
+      tester,
+      api: FakeAdminApi(
+        extra: {
+          'table:rules': (p) {
+            if (fail) throw const AdminApiException('NOT_ALLOWED');
+            return rulesFixtures['table:rules']!(p);
+          },
+        },
+      ),
+    );
+    expect(find.textContaining("Couldn't load the rules."), findsOneWidget);
+    fail = false;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Poolr fee'), findsOneWidget);
+  });
+
   testWidgets('Request approval with no edits asks for a change', (tester) async {
-    await pumpAdminApp(tester, location: Routes.rules, size: _size);
+    final api = await _pump(tester);
     await tester.tap(find.text('Request approval for changes'));
     await tester.pump();
     expect(find.text('Change a number first.'), findsOneWidget);
     expect(find.text("Confirm it's you"), findsNothing);
+    expect(_callsTo(api, 'request_rule_change'), isEmpty);
   });
 
-  testWidgets('edits go through Confirm it\'s you and land in the change log as pending', (tester) async {
-    await pumpAdminApp(tester, location: Routes.rules, size: _size);
+  testWidgets('a value that is not a number is caught before sending', (tester) async {
+    final api = await _pump(tester);
+    await _type(tester, 'Payment retries', 'four');
+    await tester.tap(find.text('Request approval for changes'));
+    await tester.pump();
+    expect(find.text('Check the values and try again.'), findsOneWidget);
+    expect(_callsTo(api, 'request_rule_change'), isEmpty);
+  });
+
+  testWidgets('edits call request_rule_change and land in the change log as pending', (tester) async {
+    final api = await _pump(tester);
     await _type(tester, 'Standard fee', '11%');
     await _type(tester, 'Refunds and releases over this need a second admin', '£400');
     await tester.tap(find.text('Request approval for changes'));
     await tester.pumpAndSettle();
-    await _confirmCode(tester);
+    expect(find.text("Confirm it's you"), findsNothing);
+    const summary = 'Standard fee 10% → 11%, Refunds and releases over this need a second admin £500 → £400';
+    expect(_callsTo(api, 'request_rule_change').single.$2, {
+      'p_changes': {'fee.standard_bps': 1100, 'refund.second_approval_minor': 40000},
+      'p_reason': summary,
+    });
     expect(find.text('Sent to another admin for approval'), findsOneWidget);
-    expect(
-      find.text(
-        '6 Dec · Standard fee 10% → 11%, Refunds and releases over this need a second admin £500 → £400 · '
-        'Sam Okafor, waiting for a second admin',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('6 Dec · $summary · Sam Okafor, waiting for a second admin'), findsOneWidget);
+    expect(find.text('Someone else must approve this.'), findsOneWidget);
+    // Refreshed after the write.
+    expect(_callsTo(api, 'table:rules'), hasLength(2));
 
     // Already requested: nothing new to send.
     await tester.tap(find.text('Request approval for changes'));
@@ -105,35 +298,150 @@ void main() {
     expect(find.text('Change a number first.'), findsOneWidget);
   });
 
+  testWidgets('REAUTH_REQUIRED asks Confirm it\'s you, then retries once', (tester) async {
+    final api = await _pump(
+      tester,
+      api: FakeAdminApi(
+        extra: {
+          'request_rule_change': _reauthOnce((p) => {'request_id': 'rcr_new'}),
+        },
+      ),
+    );
+    await _type(tester, 'Outstanding fee', '6%');
+    await tester.tap(find.text('Request approval for changes'));
+    await tester.pumpAndSettle();
+    await _confirmCode(tester);
+    final calls = _callsTo(api, 'request_rule_change');
+    expect(calls, hasLength(2));
+    expect(calls.last.$2['p_changes'], {'grade.outstanding_fee_bps': 600});
+    expect(calls.last.$2['p_reason'], 'Outstanding fee 7% → 6%');
+    expect(find.text('Sent to another admin for approval'), findsOneWidget);
+    expect(find.text('6 Dec · Outstanding fee 7% → 6% · Sam Okafor, waiting for a second admin'), findsOneWidget);
+  });
+
   testWidgets('cancelling Confirm it\'s you sends nothing', (tester) async {
-    await pumpAdminApp(tester, location: Routes.rules, size: _size);
+    final api = await _pump(
+      tester,
+      api: FakeAdminApi(
+        extra: {
+          'request_rule_change': _reauthOnce((p) => {'request_id': 'rcr_new'}),
+        },
+      ),
+    );
     await _type(tester, 'Outstanding fee', '6%');
     await tester.tap(find.text('Request approval for changes'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
+    expect(_callsTo(api, 'request_rule_change'), hasLength(1));
     expect(find.text('Sent to another admin for approval'), findsNothing);
+    expect(find.textContaining('waiting for a second admin'), findsNothing);
+    // Still an edit: can be sent again.
+    expect(tester.widget<TextField>(_box('Outstanding fee')).controller!.text, '6%');
+  });
+
+  testWidgets('RATE_LIMITED reads plainly and nothing is logged', (tester) async {
+    await _pump(
+      tester,
+      api: FakeAdminApi(extra: {'request_rule_change': (p) => throw const AdminApiException('RATE_LIMITED')}),
+    );
+    await _type(tester, 'Standard fee', '11%');
+    await tester.tap(find.text('Request approval for changes'));
+    await tester.pumpAndSettle();
+    expect(find.text("You've reached the limit of 20 money decisions an hour. Try again later."), findsOneWidget);
     expect(find.textContaining('waiting for a second admin'), findsNothing);
   });
 
+  testWidgets('another admin\'s pending request can be approved; your own cannot', (tester) async {
+    final api = await _pump(
+      tester,
+      api: FakeAdminApi(
+        extra: {
+          'table:rule_change_requests': _pendingRequests,
+          'decide_rule_change': _reauthOnce((p) => {'status': 'approved'}),
+        },
+      ),
+    );
+    expect(
+      find.text('5 Dec · Notice to leave a pool (days) 30 → 28 · Ada, waiting for a second admin'),
+      findsOneWidget,
+    );
+    expect(find.text('4 Dec · Payment retries 3 → 4 · Sam Okafor, waiting for a second admin'), findsOneWidget);
+    // One Approve / Reject pair: Ada's line only.
+    expect(find.text('Approve'), findsOneWidget);
+    expect(find.text('Reject'), findsOneWidget);
+    expect(find.text('Someone else must approve this.'), findsOneWidget);
+
+    await tester.tap(find.text('Approve'));
+    await tester.pumpAndSettle();
+    await _confirmCode(tester);
+    final calls = _callsTo(api, 'decide_rule_change');
+    expect(calls, hasLength(2));
+    expect(calls.last.$2, {'p_request_id': 'rcr_clem', 'p_approve': true});
+    expect(find.text('Approved. The change is live.'), findsOneWidget);
+  });
+
+  testWidgets('Reject sends p_approve false; SECOND_ADMIN_REQUIRED reads plainly', (tester) async {
+    var answer = 'SECOND_ADMIN_REQUIRED';
+    final api = await _pump(
+      tester,
+      api: FakeAdminApi(
+        extra: {
+          'table:rule_change_requests': _pendingRequests,
+          'decide_rule_change': (p) => answer == 'ok' ? {'status': 'rejected'} : throw AdminApiException(answer),
+        },
+      ),
+    );
+    await tester.tap(find.text('Reject'));
+    await tester.pumpAndSettle();
+    expect(find.text('Someone else must approve this.'), findsNWidgets(2)); // own-line note + SnackBar
+    answer = 'ok';
+    await tester.tap(find.text('Reject'));
+    await tester.pumpAndSettle();
+    expect(_callsTo(api, 'decide_rule_change').last.$2, {'p_request_id': 'rcr_clem', 'p_approve': false});
+    expect(find.text('Rejected. Nothing changed.'), findsOneWidget);
+  });
+
   testWidgets('+ Add a country says it is not built yet', (tester) async {
-    await pumpAdminApp(tester, location: Routes.rules, size: _size);
+    await _pump(tester);
     await tester.tap(find.text('+ Add a country'));
     await tester.pump();
     expect(find.text('Adding a country is not built yet.'), findsOneWidget);
   });
 
   testWidgets('narrow window stacks the cards', (tester) async {
-    await pumpAdminApp(tester, location: Routes.rules, size: const Size(700, 1400));
+    await _pump(tester, size: const Size(700, 1400));
     expect(find.text('The numbers that run Poolr'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('A7 meets tap target guidelines', (tester) async {
     final handle = tester.ensureSemantics();
-    await pumpAdminApp(tester, location: Routes.rules, size: _size);
+    await _pump(tester);
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     handle.dispose();
+  });
+
+  testWidgets('second-admin limit falls back to the shared provider when the rule is missing', (tester) async {
+    await pumpAdminApp(
+      tester,
+      location: Routes.rules,
+      staff: samAdmin,
+      size: _size,
+      overrides: [
+        secondApproverLimitProvider.overrideWithValue(75000),
+        adminApiProvider.overrideWithValue(
+          FakeAdminApi(
+            extra: {
+              'table:rules': (p) => (rulesFixtures['table:rules']!(p)! as List)
+                  .where((r) => (r as Map)['key'] != 'refund.second_approval_minor')
+                  .toList(),
+            },
+          ),
+        ),
+      ],
+    );
+    expect(find.text('£750'), findsOneWidget);
   });
 }
