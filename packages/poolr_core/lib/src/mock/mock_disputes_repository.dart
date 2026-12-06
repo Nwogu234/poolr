@@ -8,7 +8,7 @@ import '../repositories/disputes_repository.dart';
 /// Clearcall case being reviewed and the settled Brightdesk refund.
 class MockDisputesRepository implements DisputesRepository {
   MockDisputesRepository({this.userId = 'u_aisha', List<Dispute>? disputes})
-    : _disputes = [...?disputes ?? sampleDisputes];
+    : _disputes = [...disputes ?? sampleDisputes];
 
   /// The signed-in member; evidence must sit in their own folder.
   final String userId;

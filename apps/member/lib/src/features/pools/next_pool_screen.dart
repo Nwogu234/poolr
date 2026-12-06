@@ -18,16 +18,19 @@ import 'pledge_sheet.dart';
 /// joiner starts a new pool with the same prices and terms, or the member
 /// can ask to hear if a seat frees up.
 class NextPoolScreen extends ConsumerWidget {
-  const NextPoolScreen({super.key, required this.dealId});
+  const NextPoolScreen({super.key, required this.dealId, this.orElse});
 
   final String dealId;
+
+  /// Shown when there is no full pool; defaults to the deal page.
+  final Widget Function()? orElse;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return AsyncPage<NextPoolOffer?>(
       value: ref.watch(nextPoolProvider(dealId)),
       // No full pool any more (e.g. a seat freed up): the normal deal page.
-      builder: (offer) => offer == null ? DealScreen(dealId: dealId) : NextPoolPage(offer: offer),
+      builder: (offer) => offer == null ? (orElse?.call() ?? DealScreen(dealId: dealId)) : NextPoolPage(offer: offer),
     );
   }
 }

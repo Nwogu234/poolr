@@ -87,7 +87,7 @@ class MockReportProblemRepository implements ReportProblemRepository {
     if (!_openSeats.add(seatId)) throw const ReportProblemException(ReportProblemException.wrongState);
     reports.add((seatId: seatId, category: category, details: text, fix: wantedFix, paths: List.of(evidencePaths)));
     return ReportProblemResult(
-      disputeId: 'dp_${_nextCase}',
+      disputeId: 'dp_$_nextCase',
       caseNumber: _nextCase++,
       vendorReplyDue: _addWorkingDays(_now(), 2),
       heldMinor: 2400,
