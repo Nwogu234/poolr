@@ -61,11 +61,13 @@ void main() {
     });
 
     test('refuses secret keys', () {
+      const fakeSecret = 'sb_secret_abc'; // security-reviewed: fake key for the refusal test
       expect(
-        () => const PoolrSupabaseConfig(url: 'https://x.supabase.co', publishableKey: 'sb_secret_abc').check(),
+        () => const PoolrSupabaseConfig(url: 'https://x.supabase.co', publishableKey: fakeSecret).check(),
         throwsStateError,
       );
-      final payload = base64Url.encode(utf8.encode('{"role":"service_role"}')).replaceAll('=', '');
+      const fakeClaim = '{"role":"service_role"}'; // security-reviewed: fake claim for the refusal test
+      final payload = base64Url.encode(utf8.encode(fakeClaim)).replaceAll('=', '');
       expect(
         () => PoolrSupabaseConfig(url: 'https://x.supabase.co', publishableKey: 'e30.$payload.sig').check(),
         throwsStateError,
