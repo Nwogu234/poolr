@@ -33,6 +33,16 @@ abstract final class Routes {
   /// Pool comments (9f).
   static String comments(String poolId) => '/pools/$poolId/comments';
 
+  /// Leave a pool (9e).
+  static String leave(String poolId) => '/pools/$poolId/leave';
+
+  static const start = '/start'; // 10
+
+  /// Connect pool, for a vendor not on Poolr.
+  static String connect(String id) => '/connect/$id';
+
+  static const pro = '/pro'; // Poolr Pro
+
   /// Invite link (board 1), e.g. /p/payflow-bright-dental.
   static String invite(String slug) => '/p/$slug';
 
