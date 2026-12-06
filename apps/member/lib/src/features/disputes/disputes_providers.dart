@@ -1,10 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:poolr_core/poolr_core.dart';
 
+import '../../data/problems/supabase_disputes_repository.dart';
 import '../../providers.dart';
 
 /// Problems and disputes. Mock until the Supabase implementation lands.
-final disputesRepositoryProvider = Provider<DisputesRepository>((ref) => MockDisputesRepository());
+final disputesRepositoryProvider = Provider<DisputesRepository>(
+  (ref) => ref.watch(useBackendProvider)
+      ? SupabaseDisputesRepository(
+          ref.watch(poolrApiProvider),
+          businessId: () => signedInBusinessId(ref),
+          userId: () => signedInUserId(ref),
+        )
+      : MockDisputesRepository(),
+);
 
 /// The business's cases with their member-visible timelines.
 final disputesProvider = StreamProvider.autoDispose<List<Dispute>>(

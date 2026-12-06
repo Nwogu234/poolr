@@ -1,10 +1,21 @@
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:poolr_core/poolr_core.dart';
 import 'package:poolr_supabase/poolr_supabase.dart';
 
+import '../l10n/gen/app_localizations.dart';
 import 'common/speech.dart';
 import 'data/account/install_id.dart';
 import 'data/account/supabase_account_repository.dart';
+import 'data/connect/supabase_connect_repository.dart';
+import 'data/connect/supabase_pro_repository.dart';
+import 'data/deals/supabase_deals_repository.dart';
+import 'data/deals/supabase_pool_preview_repository.dart';
+import 'data/deals/supabase_vendor_repository.dart';
+import 'data/feed/supabase_inbox_repository.dart';
+import 'data/money/supabase_wallet_repository.dart';
+import 'data/pools/supabase_comments_repository.dart';
+import 'data/pools/supabase_pools_repository.dart';
 
 /// The one place the app chooses data sources. Mock repositories serve the
 /// board sample data unless the app was built with a Supabase key; tests
@@ -40,6 +51,13 @@ final pushTokenProvider = Provider<Future<String?> Function()>(
       () async => null,
 );
 
+/// The signed-in user's id. Repositories call this lazily, only on screens
+/// behind the sign-in guard; a missing user there is a bug.
+String signedInUserId(Ref ref) => ref.read(accountRepositoryProvider).currentUser!.id;
+
+/// The signed-in user's business id (set at onboarding O4).
+String signedInBusinessId(Ref ref) => ref.read(accountRepositoryProvider).currentUser!.businessId!;
+
 final accountRepositoryProvider = Provider<AccountRepository>((ref) {
   if (!ref.watch(useBackendProvider)) return MockAccountRepository();
   final repo = SupabaseAccountRepository(
@@ -52,25 +70,65 @@ final accountRepositoryProvider = Provider<AccountRepository>((ref) {
   return repo;
 });
 
-final dealsRepositoryProvider = Provider<DealsRepository>((ref) => MockDealsRepository());
+final dealsRepositoryProvider = Provider<DealsRepository>(
+  (ref) => ref.watch(useBackendProvider)
+      ? SupabaseDealsRepository(
+          ref.watch(poolrApiProvider),
+          vendors: ref.watch(vendorRepositoryProvider),
+          projectUrl: supabaseConfig.url,
+        )
+      : MockDealsRepository(),
+);
 
-final vendorRepositoryProvider = Provider<VendorRepository>((ref) => MockVendorRepository());
+final vendorRepositoryProvider = Provider<VendorRepository>(
+  (ref) => ref.watch(useBackendProvider)
+      ? SupabaseVendorRepository(ref.watch(poolrApiProvider), projectUrl: supabaseConfig.url)
+      : MockVendorRepository(),
+);
 
-final inboxRepositoryProvider = Provider<InboxRepository>((ref) => MockInboxRepository());
+final inboxRepositoryProvider = Provider<InboxRepository>(
+  (ref) => ref.watch(useBackendProvider)
+      ? SupabaseInboxRepository(
+          ref.watch(poolrApiProvider),
+          userId: () => signedInUserId(ref),
+          l10n: () => lookupAppLocalizations(const Locale('en')),
+        )
+      : MockInboxRepository(),
+);
 
 final poolsRepositoryProvider = Provider<PoolsRepository>(
-  (ref) => MockPoolsRepository(deals: ref.watch(dealsRepositoryProvider)),
+  (ref) => ref.watch(useBackendProvider)
+      ? SupabasePoolsRepository(ref.watch(poolrApiProvider), businessId: () => signedInBusinessId(ref))
+      : MockPoolsRepository(deals: ref.watch(dealsRepositoryProvider)),
 );
 
-final commentsRepositoryProvider = Provider<CommentsRepository>((ref) => MockCommentsRepository());
+final commentsRepositoryProvider = Provider<CommentsRepository>(
+  (ref) => ref.watch(useBackendProvider)
+      ? SupabaseCommentsRepository(ref.watch(poolrApiProvider))
+      : MockCommentsRepository(),
+);
 
-final proRepositoryProvider = Provider<ProRepository>((ref) => MockProRepository());
+final proRepositoryProvider = Provider<ProRepository>(
+  (ref) => ref.watch(useBackendProvider)
+      ? SupabaseProRepository(ref.watch(poolrApiProvider), userId: () => signedInUserId(ref))
+      : MockProRepository(),
+);
 
 final connectRepositoryProvider = Provider<ConnectRepository>(
-  (ref) => MockConnectRepository(pro: ref.watch(proRepositoryProvider)),
+  (ref) => ref.watch(useBackendProvider)
+      ? SupabaseConnectRepository(ref.watch(poolrApiProvider), businessId: () => signedInBusinessId(ref))
+      : MockConnectRepository(pro: ref.watch(proRepositoryProvider)),
 );
 
-final walletRepositoryProvider = Provider<WalletRepository>((ref) => MockWalletRepository());
+final walletRepositoryProvider = Provider<WalletRepository>(
+  (ref) => ref.watch(useBackendProvider)
+      ? SupabaseWalletRepository(
+          ref.watch(poolrApiProvider),
+          businessId: () async => (await ref.read(currentUserProvider.future))?.businessId,
+          fallbackEmail: () => ref.read(currentUserProvider).value?.email,
+        )
+      : MockWalletRepository(),
+);
 
 /// Where share links point (board 1 address bar).
 final shareBaseUrlProvider = Provider<String>((ref) => 'https://poolr.co.uk/p/');
@@ -82,7 +140,11 @@ const appUrl = String.fromEnvironment('APP_URL', defaultValue: 'https://poolr.co
 /// Shared links add `?connect=<share_slug>`.
 final vendorApplyUrlProvider = Provider<String>((ref) => '$appUrl/vendors/apply');
 
-final poolPreviewRepositoryProvider = Provider<PoolPreviewRepository>((ref) => MockPoolPreviewRepository());
+final poolPreviewRepositoryProvider = Provider<PoolPreviewRepository>(
+  (ref) => ref.watch(useBackendProvider)
+      ? SupabasePoolPreviewRepository(ref.watch(poolrApiProvider), projectUrl: supabaseConfig.url)
+      : MockPoolPreviewRepository(),
+);
 
 /// The signed-in user, or null.
 final currentUserProvider = StreamProvider<AppUser?>((ref) => ref.watch(accountRepositoryProvider).watchUser());

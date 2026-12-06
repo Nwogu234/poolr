@@ -3,11 +3,18 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:poolr_core/poolr_core.dart';
 
+import '../../data/problems/supabase_report_problem_repository.dart';
 import '../../providers.dart';
 
 /// Where "Report a problem" reads and writes. Mock until Supabase lands.
 final reportProblemRepositoryProvider = Provider<ReportProblemRepository>(
-  (ref) => MockReportProblemRepository(now: ref.watch(clockProvider)),
+  (ref) => ref.watch(useBackendProvider)
+      ? SupabaseReportProblemRepository(
+          ref.watch(poolrApiProvider),
+          businessId: () => signedInBusinessId(ref),
+          now: ref.watch(clockProvider),
+        )
+      : MockReportProblemRepository(now: ref.watch(clockProvider)),
 );
 
 /// The member's seats they can report on.

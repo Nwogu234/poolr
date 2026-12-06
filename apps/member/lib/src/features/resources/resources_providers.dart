@@ -2,16 +2,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:poolr_core/poolr_core.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../data/feed/supabase_resources_repository.dart';
 import '../../providers.dart';
 
 /// Resources feed data. Mock until the Supabase implementation lands.
-final resourcesRepositoryProvider = Provider<ResourcesRepository>((ref) => MockResourcesRepository());
+final resourcesRepositoryProvider = Provider<ResourcesRepository>(
+  (ref) => ref.watch(useBackendProvider)
+      ? SupabaseResourcesRepository(ref.watch(poolrApiProvider))
+      : MockResourcesRepository(),
+);
 
-/// Turns a `resources` storage path into an image URL. Null in mock: the
-/// sponsored image shows as a plain panel.
+/// Turns a card's image into an image URL. With the backend the repository
+/// has already swapped the storage path for a short-lived signed https link.
+/// Null in mock: the sponsored image shows as a plain panel.
 final resourcesImageUrlProvider = Provider<String? Function(String path)>(
-  (ref) =>
-      (_) => null,
+  (ref) => ref.watch(useBackendProvider) ? (url) => url : (_) => null,
 );
 
 /// Opens a post's link ("Get it free", "Read the guide") outside the app.

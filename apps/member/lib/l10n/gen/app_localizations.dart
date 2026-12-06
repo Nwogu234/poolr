@@ -4611,6 +4611,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t start the Connect pool. Please try again.'**
   String get connectStartFailed;
+
+  /// No description provided for @inboxCardExpiringTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your card expires soon'**
+  String get inboxCardExpiringTitle;
+
+  /// No description provided for @inboxCardExpiringDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a new card so your pools carry on'**
+  String get inboxCardExpiringDetail;
+
+  /// No description provided for @inboxChargeFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your payment didn\'t go through'**
+  String get inboxChargeFailedTitle;
+
+  /// No description provided for @inboxChargeFailedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Update your card to keep your seat'**
+  String get inboxChargeFailedDetail;
+
+  /// No description provided for @inboxChargeNeedsActionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your payment'**
+  String get inboxChargeNeedsActionTitle;
+
+  /// No description provided for @inboxChargeNeedsActionDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Your bank needs you to confirm a pool payment'**
+  String get inboxChargeNeedsActionDetail;
+
+  /// No description provided for @inboxSeatRemovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your seat was removed'**
+  String get inboxSeatRemovedTitle;
+
+  /// No description provided for @inboxSeatRemovedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t take payment. Open it to see what to do'**
+  String get inboxSeatRemovedDetail;
+
+  /// No description provided for @inboxChargeSucceededTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment taken'**
+  String get inboxChargeSucceededTitle;
+
+  /// No description provided for @inboxChargeSucceededDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Your invoice is in Poolr'**
+  String get inboxChargeSucceededDetail;
+
+  /// No description provided for @inboxPoolStartedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pool has started'**
+  String get inboxPoolStartedTitle;
+
+  /// No description provided for @inboxPoolStartedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enough businesses joined. Your deal is now live'**
+  String get inboxPoolStartedDetail;
+
+  /// No description provided for @inboxMemberJoinedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone joined your pool'**
+  String get inboxMemberJoinedTitle;
+
+  /// No description provided for @inboxMemberJoinedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'See the new price in your pool'**
+  String get inboxMemberJoinedDetail;
+
+  /// No description provided for @inboxSeatOfferedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A seat is free'**
+  String get inboxSeatOfferedTitle;
+
+  /// No description provided for @inboxSeatOfferedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'A seat opened in a pool you were waiting for'**
+  String get inboxSeatOfferedDetail;
+
+  /// No description provided for @inboxPriceDroppedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pool price dropped'**
+  String get inboxPriceDroppedTitle;
+
+  /// No description provided for @inboxPriceRoseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pool price changed'**
+  String get inboxPriceRoseTitle;
+
+  /// No description provided for @inboxPriceChangedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'From your next bill'**
+  String get inboxPriceChangedDetail;
+
+  /// No description provided for @inboxCommentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New comment in your pool'**
+  String get inboxCommentTitle;
+
+  /// No description provided for @inboxCommentDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the pool to read it'**
+  String get inboxCommentDetail;
+
+  /// No description provided for @inboxReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A new inspection report is out'**
+  String get inboxReportTitle;
+
+  /// No description provided for @inboxReportDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'See the grade and what inspectors found'**
+  String get inboxReportDetail;
+
+  /// No description provided for @inboxDisputeRepliedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The vendor replied to your problem'**
+  String get inboxDisputeRepliedTitle;
+
+  /// No description provided for @inboxDisputeRepliedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Open your case to see their answer'**
+  String get inboxDisputeRepliedDetail;
+
+  /// No description provided for @inboxDisputeEscalatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Poolr is looking at your case'**
+  String get inboxDisputeEscalatedTitle;
+
+  /// No description provided for @inboxDisputeEscalatedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'A reviewer will decide. We\'ll tell you when'**
+  String get inboxDisputeEscalatedDetail;
+
+  /// No description provided for @inboxDisputeDecidedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your case has been decided'**
+  String get inboxDisputeDecidedTitle;
+
+  /// No description provided for @inboxDisputeDecidedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Open your case to see the decision'**
+  String get inboxDisputeDecidedDetail;
+
+  /// No description provided for @inboxDisputeSettledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your case is settled'**
+  String get inboxDisputeSettledTitle;
+
+  /// No description provided for @inboxDisputeSettledDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Open your case to see the details'**
+  String get inboxDisputeSettledDetail;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
