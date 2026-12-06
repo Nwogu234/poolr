@@ -51,6 +51,8 @@ Kickstart: when the seat that reaches `start_at` joins, `join_pool` marks the po
 
 ### Pool page
 
+`pool_outlook(p_pool_id)` (members): `{leaver: {business_name, leaves_at}|null, price_now_minor, protected_until, guarantee_until|null, price_after_minor, waiting_count, currency}` for the Seat open board. `protected_until` = end of the leaver-funded month; `guarantee_until` = end of Poolr's guarantee (it can stop earlier if its cap runs out); `price_after_minor` = tier price if the seat stays empty; `waiting_count` = businesses on the deal's waitlist.
+
 | RPC | Params | Returns |
 | --- | --- | --- |
 | `pool_comments` | `p_pool_id`, `p_before? timestamptz` (page back), `p_limit?` (default 50, max 100) | `{vendor_reply_hours (median, last 90 days, null if none), comments[{id, parent_id, body, created_at, edited_at, is_question, answered_at, pinned, is_vendor, is_poolr, deleted, author_first_name, author_business_name, author_standing, likes, liked_by_me, is_mine}]}` newest first; `NOT_FOUND` unless an open seat (pledged/active/notice), vendor team or staff; a business that left sees comments up to its `left_at`, a removed one sees nothing |
@@ -83,24 +85,46 @@ Members read `disputes` (own business) and `dispute_events` directly (Claude's `
 
 ### Connect pools (vendor not on Poolr)
 
-| RPC | Params | Returns |
-| --- | --- | --- |
-| `start_connect_pool` | `p_vendor_name`, `p_vendor_website?`, `p_product_name`, `p_business_id` | `{connect_pool_id, share_slug}`; `PRO_REQUIRED` if not Pro |
-| `join_connect_pool` | `p_connect_pool_id`, `p_business_id` | `{ok}` (free) |
-| `leave_connect_pool` | `p_connect_pool_id` | `{ok}` |
-| `post_connect_comment` | `p_connect_pool_id`, `p_body`, `p_parent_id?` | `{comment}` |
-| `invite_vendor_to_poolr` | `p_connect_pool_id`, `p_email` | `{ok}`; email sent |
-
-### Resources and notifications
+Matchmaking only: no money, Stamp or disputes, and the page says it is arranged outside Poolr. Tables are read only through these RPCs.
 
 | RPC | Params | Returns |
 | --- | --- | --- |
-| `submit_resource_post` | `p_kind` (member_guide/event), `p_title`, `p_body`, `p_link?`, `p_image_path?`, `p_event_at?` | `{post_id, status: 'pending'}` (Claude check, then staff) |
-| `rsvp_event` / `cancel_rsvp` | `p_post_id` | `{ok}` |
+| `start_connect_pool` | `p_vendor_name`, `p_vendor_website?` (https), `p_product_name?`, `p_business_id` | `{connect_pool_id, share_slug}`; `PRO_REQUIRED` if not Pro; `WRONG_STATE` if the vendor is already on Poolr; 3 a day |
+| `connect_pool` | `p_connect_pool_id?` or `p_share_slug?` | `{vendor_name, vendor_website, product_name, status, vendor_id, is_member, started_by (initials for non-members), member_count, invite_asks, asked_by_me, members[]?, comments[]?}`; `members` (business name, is_starter, joined_at) and `comments` only for members |
+| `join_connect_pool` | `p_connect_pool_id`, `p_business_id` | `{ok}` (free; up to `connect.max_members`); `WRONG_STATE` once closed or the vendor joined |
+| `leave_connect_pool` | `p_connect_pool_id`, `p_business_id` | `{ok}` |
+| `post_connect_comment` | `p_connect_pool_id`, `p_body`, `p_parent_id?` | `{comment_id}` (members; card and bank details blocked) |
+| `delete_connect_comment` | `p_comment_id` | `{ok}` (author or admin) |
+| `invite_vendor_to_poolr` | `p_connect_pool_id`, `p_business_id`, `p_email?` | `{ok, email_sent, asks}`; Poolr emails once per pool, once per address per 30 days, never to unsubscribed addresses; the email names the vendor as plain text and links only to Poolr's vendor sign-up; 3 emails per person a day |
+| `unsubscribe_vendor_invites` | `p_token` (from the email's link; no sign-in) | `{ok}` |
+
+When the vendor is approved on Poolr, its open Connect pools become `vendor_joined` (with `vendor_id`) and members get `connect.vendor_joined`, so the app can offer "Start a pool with them".
+
+### Resources
+
+| RPC | Params | Returns |
+| --- | --- | --- |
+| `resources_feed` | `p_business_id`, `p_filter` (for_you/freebies/new/guides/events), `p_before?`, `p_limit?` (max 50) | array of cards `{id, kind, title, body, link, image_path, event_at, town, read_minutes, at, is_sponsored, author_name, vendor_id, category_id, going, i_am_going}`; `kind = 'new_vendor'` cards are vendors approved in the last 30 days (`id` = vendor id). Sponsored cards are labelled and at most 1 in `resources.sponsored_every`. Next page: `p_before` = `at` of the last card that is not sponsored |
+| `submit_resource_post` | `p_kind` (member_guide/event for members with `p_business_id`; freebie/event/sponsored for vetted vendors with `p_vendor_id`; guide for staff), `p_title`, `p_body`, `p_link?`, `p_image_path?` (`<uid>/<file>`), `p_event_at?`, `p_town?`, `p_business_id?`, `p_vendor_id?`, `p_category_id?` | `{post_id, status: 'pending'}` (Claude check, then staff); 3 a day |
+| `withdraw_resource_post` | `p_post_id` | `{ok}` (author) |
+| `rsvp_event` | `p_post_id`, `p_going` (false cancels) | `{going}` |
+| `community_stats` | `p_business_id` | `{town, sector, currency, saved_this_year_minor, businesses_pooling, you_saved_minor, top_category: {name, forming_pools}}`; the two group totals are null until 5 businesses in the group pool (`community.min_group`) |
+
+Authors see their own posts in `resource_posts` with `status` and `review_note` (question/rejected). Select named columns: `ai_check` and `reviewed_by` are staff-only. Images go in the `resource-images` bucket under `<uid>/`.
+
+### Notifications
+
+Read `notifications` (own rows; realtime). The app writes the copy from `kind` + `payload`; `category` is money/pools/resources/account/vendor/staff and `needs_action` marks the Inbox "Needs you" items.
+
+| RPC | Params | Returns |
+| --- | --- | --- |
 | `mark_notifications_read` | `p_ids uuid[]?` (null = all) | `{count}` |
-| `register_push_token` | `p_token`, `p_platform` | `{ok}` |
+| `set_notification_pref` | `p_kind`, `p_push bool`, `p_email bool` | `{ok}`; `WRONG_STATE` for money and security kinds (always on) |
+| `register_push_token` | `p_token`, `p_platform` (ios/android/web) | `{ok}` (10 newest kept) |
+| `remove_push_token` | `p_token` | `{ok}` (call on sign-out) |
 | `register_device` | `p_device_id` (stable per install), `p_label?` | `{new_device}`; call after every sign-in; a new device emails the member (C5) |
-| `set_notification_pref` | `p_kind`, `p_push bool`, `p_email bool` | `{ok}` |
+
+Defaults: push on for everything; email on except pool chatter (category pools).
 
 ### Edge functions (member)
 
@@ -160,8 +184,9 @@ All admin RPCs check `staff.role`. Every call is audited.
 | `save_inspection` | staff | `p_inspection_id`, `p_area_scores` ({area: score}), `p_summary`, `p_strengths text[]`, `p_improvements text[]`, `p_report_md?` | `{score, grade}` |
 | `sign_off_inspection` | staff | `p_inspection_id`, `p_opened_evidence`, `p_both_sides_shown`, `p_no_link` (the three checks) | `{status: 'sent_to_vendor', vendor_reply_due}` (10 working days) |
 | `publish_inspection` | staff | `p_inspection_id` | `{status: 'published'}` after the vendor replied or the window ended (a job publishes unreplied ones); sets grade, score and fee band; Inadequate pauses live products |
-| `moderate_post` | admin | `p_post_id`, `p_action` (publish/reject/ask), `p_note?` | `{status}` |
-| `publish_resource_post` | admin | `p_post jsonb` | `{post_id}` |
+| `resource_review_queue` | staff | `p_status?` (pending), `p_limit?` | posts with `ai_check {notes, suggestion}` and author name |
+| `review_resource_post` | staff | `p_post_id`, `p_action` (publish/question/reject), `p_note` (needed for question/reject) | `{status}`; the post's `ai_check` holds Claude's `{notes, suggestion}` |
+| `connect_demand` | staff | `p_country_code?` | `[{vendor_name, vendor_key, pools, businesses, invite_asks, website}]` (recruiting signal) |
 | `request_rule_change` | admin | `p_changes jsonb`, `p_reason` | `{request_id}` |
 | `decide_rule_change` | admin (not the requester) | `p_request_id`, `p_approve bool` | `{status}` |
 | `set_staff` | admin | `p_user_id`, `p_role`, `p_active` | `{ok}` |
@@ -181,7 +206,7 @@ Admin reads: `admin_overview_v`, `risk_queue_v`, `demand_v` (searches, waitlists
 | Channel | Source | Who |
 | --- | --- | --- |
 | `pool:{pool_id}` | `pool_events` inserts (kind, seats_now) and `pool_comments` for that pool; re-fetch on event | pool members, vendor |
-| `connect:{id}` | `connect_pool_comments` | connect pool members |
+| (none for Connect pools) | poll `connect_pool` while the page is open | the tables have no read policy |
 | `inbox:{user_id}` | `notifications` inserts | self |
 | `dispute:{id}` | `dispute_events` | dispute parties, staff |
 
@@ -200,7 +225,9 @@ Realtime respects RLS, so subscribe with `postgres_changes` filtered by the id.
 | `disputes-clock` | hourly | reminders, auto-escalation, overdue flags |
 | `strikes-expire` | daily | expires strikes after clean months, ends penalty windows |
 | `standing` | daily | updates member standing |
-| `notify-dispatch` | every minute | sends queued push and email |
+| `fanout` (`private.fanout_outbox`) | every minute | turns queued events into inbox rows for the right people |
+| `notify-dispatch` | every minute | sends push and email for new inbox rows per preferences, and invite emails |
+| `ai-runner` | every 2 minutes | Claude jobs (inspection drafts, dispute notes, post checks), 2 per run; a run that dies is retried after 15 minutes, 3 tries then staff |
 
 ## Error codes
 
