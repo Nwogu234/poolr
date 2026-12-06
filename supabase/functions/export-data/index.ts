@@ -19,6 +19,10 @@ Deno.serve(handler(async (req) => {
 
   const path = `${user.id}/poolr-data-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
   const storage = asService().storage.from("exports");
+  // Only the newest export is kept per person; the hourly housekeeping job
+  // removes anything older than an hour (private.stale_exports).
+  const old = await storage.list(user.id, { limit: 20 });
+  if (old.data?.length) await storage.remove(old.data.map((f) => `${user.id}/${f.name}`));
   const body = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const up = await storage.upload(path, body, { contentType: "application/json", upsert: false });
   if (up.error) throw new Error(`export upload failed: ${up.error.message}`);

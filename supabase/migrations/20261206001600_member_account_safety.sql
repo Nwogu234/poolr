@@ -131,6 +131,9 @@ returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_uid uuid := private.uid(); v_owned uuid[];
 begin
   perform private.require_recent_auth();                     -- C5
+  if exists (select 1 from public.staff where user_id = v_uid and active) then
+    perform private.err('WRONG_STATE', 'Ask another admin to remove your staff access first.');
+  end if;
   if exists (select 1 from public.vendor_members where user_id = v_uid and role = 'owner') then
     perform private.err('WRONG_STATE', 'You own a vendor account. Contact Poolr to close it first.');
   end if;
@@ -147,6 +150,7 @@ begin
 
   update public.payment_methods set removed_at = now(), is_default = false
    where business_id = any (v_owned) and removed_at is null;
+  update public.businesses set invoice_email = null where id = any (v_owned);
   delete from public.team_invites where business_id = any (v_owned) and accepted_at is null;
   delete from public.business_members where business_id = any (v_owned) or user_id = v_uid;
   delete from public.vendor_members where user_id = v_uid;
@@ -154,12 +158,24 @@ begin
   delete from public.notification_prefs where user_id = v_uid;
   delete from public.notifications where user_id = v_uid;
   delete from private.push_tokens where user_id = v_uid;
+  delete from private.known_devices where user_id = v_uid;
+  delete from public.event_rsvps where user_id = v_uid;
+  update public.search_events set user_id = null where user_id = v_uid;
   update public.profiles set full_name = null, job_title = null, phone = null, avatar_path = null,
          is_pro = false, deleted_at = now()
    where id = v_uid;
   perform private.audit('account.delete', 'user', v_uid::text, jsonb_build_object('businesses_closed', v_owned));
   return jsonb_build_object('ok', true);
 end $$;
+
+-- Export files older than an hour, for the housekeeping job to delete through
+-- the storage API (deleting storage rows in SQL would leave the files behind).
+create or replace function private.stale_exports(p_limit int default 500) returns setof text
+language sql stable security definer set search_path = '' as $$
+  select name from storage.objects
+   where bucket_id = 'exports' and created_at < now() - interval '1 hour'
+   order by created_at limit least(greatest(p_limit, 1), 1000)
+$$;
 
 -- ---------------------------------------------------------------------------
 -- Grants
@@ -174,6 +190,8 @@ revoke all on function private.export_payload(uuid) from public, anon, authentic
 grant execute on function private.export_payload(uuid) to service_role;
 revoke all on function private.count_export(uuid) from public, anon, authenticated;
 grant execute on function private.count_export(uuid) to service_role;
+revoke all on function private.stale_exports(int) from public, anon, authenticated;
+grant execute on function private.stale_exports(int) to service_role;
 
 -- Exports live in a private bucket with no member policies: only the edge
 -- function (service role) writes them and hands out a short signed link.

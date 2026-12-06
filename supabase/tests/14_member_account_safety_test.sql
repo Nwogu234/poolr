@@ -1,7 +1,7 @@
 -- Default card, team roles, data export payload and account deletion (C5).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(22);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000101', 'owner@test.local'),
@@ -90,12 +90,26 @@ reset role;
 update public.pool_seats set status = 'cancelled' where id = '00000000-0000-0000-0000-00000000d000';
 set local role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-000000000101');
+reset role;
+insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-000000000101', 'inspector', 'Olu');
+set local role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000101');
+select throws_like($$ select public.delete_account() $$, '%WRONG_STATE%', 'active staff cannot delete their own account');
+reset role;
+update public.staff set active = false where user_id = '00000000-0000-0000-0000-000000000101';
+update public.businesses set invoice_email = 'accounts@ownerbiz.test' where id = '00000000-0000-0000-0000-000000000201';
+insert into private.known_devices (user_id, device_hash) values ('00000000-0000-0000-0000-000000000101', 'abc');
+set local role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-000000000101');
 select is(public.delete_account() ->> 'ok', 'true', 'owner deletes their account once pools end');
 reset role;
 select ok((select deleted_at is not null and full_name is null and phone is null
              from public.profiles where id = '00000000-0000-0000-0000-000000000101'), 'profile is scrubbed');
 select is((select count(*)::int from public.business_members where business_id = '00000000-0000-0000-0000-000000000201'), 0,
   'the owned business is closed: no members left');
+select ok((select invoice_email is null from public.businesses where id = '00000000-0000-0000-0000-000000000201')
+          and not exists (select 1 from private.known_devices where user_id = '00000000-0000-0000-0000-000000000101'),
+  'invoice email and known devices are removed');
 
 select * from finish();
 rollback;
