@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../auth/staff_session.dart';
 import '../../data/admin_api.dart';
 import '../../providers.dart';
 import '../../router.dart';
@@ -369,12 +370,11 @@ class DisputeRepository {
     return DisputeDecision.fromJson(result.asMap, requestedRefundMinor: refund);
   }
 
-  /// Table read `approval_requests`: refunds and payout releases waiting for
-  /// a second approver (C4).
-  Future<List<ApprovalRequest>> pendingApprovals() async => (await _api.rpc('table:approval_requests', {
-    'status': 'pending',
-    'order': 'created_at',
-  })).asMapList.map(ApprovalRequest.fromJson).toList();
+  /// `approval_queue()`: refunds and payout releases waiting for a second
+  /// approver (C4). Finance and admin only; the screen never asks for an
+  /// inspector.
+  Future<List<ApprovalRequest>> pendingApprovals() async =>
+      (await _api.rpc('approval_queue')).asMapList.map(ApprovalRequest.fromJson).toList();
 
   /// `decide_approval`. Returns the new status.
   Future<ApprovalStatus> decideApproval(String requestId, {required bool approve}) async {
@@ -400,17 +400,27 @@ final decisionPreviewProvider = FutureProvider.autoDispose.family<DecisionPrevie
 
 // ---------------------------------------------------------------------------
 // Second approver (C4). Refunds and payout releases over
-// secondApproverLimitProvider need a second admin. The server refuses an
-// approval by the requester with SECOND_ADMIN_REQUIRED and anyone on that
-// vendor's team with NOT_ALLOWED; the screen hides Approve for them too.
+// secondApproverLimitProvider need a second person (finance or admin). The
+// server refuses an approval by the requester with SECOND_ADMIN_REQUIRED and
+// anyone on that vendor's team with NOT_ALLOWED; the screen hides Approve for
+// them too, from `is_mine` and `on_vendor_team`. The server stays the gate.
 
 enum ApprovalKind {
   refund('Refund'),
-  release('Release');
+  release('Release'),
+
+  /// A kind this version of the portal doesn't know: shown, never decided.
+  unknown('Request');
 
   const ApprovalKind(this.label);
 
   final String label;
+
+  static ApprovalKind fromApi(String? s) => switch (s) {
+    'refund' => refund,
+    'payout_release' => release,
+    _ => unknown,
+  };
 }
 
 enum ApprovalStatus {
@@ -426,7 +436,7 @@ enum ApprovalStatus {
   };
 }
 
-/// One `approval_requests` row.
+/// One `approval_queue` row.
 class ApprovalRequest {
   const ApprovalRequest({
     required this.id,
@@ -434,29 +444,38 @@ class ApprovalRequest {
     required this.amountMinor,
     required this.currency,
     required this.payee,
-    required this.context,
-    required this.requestedById,
-    required this.requestedByName,
-    this.vendorTeamStaffIds = const [],
+    required this.vendorName,
+    required this.requestedBy,
+    this.reason,
+    this.source,
+    this.caseNumber,
+    this.isMine = false,
+    this.onVendorTeam = false,
     this.status = ApprovalStatus.waiting,
     this.createdAt,
   });
 
-  /// Contract gap: the table has no payee, context, requester name or the
-  /// vendor team's staff ids; those come from fixture-only fields.
-  factory ApprovalRequest.fromJson(Map<String, Object?> j) => ApprovalRequest(
-    id: j['id']! as String,
-    kind: j['kind'] == 'payout_release' ? ApprovalKind.release : ApprovalKind.refund,
-    amountMinor: (j['amount_minor']! as num).toInt(),
-    currency: j['currency']! as String,
-    payee: j['fixture_payee'] as String? ?? '',
-    context: j['fixture_context'] as String? ?? (j['kind'] == 'payout_release' ? 'payout' : 'dispute'),
-    requestedById: j['requested_by']! as String,
-    requestedByName: j['fixture_requested_by_name'] as String? ?? 'another admin',
-    vendorTeamStaffIds: (j['fixture_vendor_team_staff_ids'] as List?)?.cast<String>() ?? const [],
-    status: ApprovalStatus.fromApi(j['status'] as String?) ?? ApprovalStatus.waiting,
-    createdAt: DateTime.tryParse(j['created_at'] as String? ?? ''),
-  );
+  factory ApprovalRequest.fromJson(Map<String, Object?> j) {
+    final context = switch (j['context']) {
+      final Map<Object?, Object?> m => m.cast<String, Object?>(),
+      _ => const <String, Object?>{},
+    };
+    return ApprovalRequest(
+      id: j['request_id']! as String,
+      kind: ApprovalKind.fromApi(j['kind'] as String?),
+      amountMinor: (j['amount_minor']! as num).toInt(),
+      currency: j['currency']! as String,
+      payee: j['payee'] as String? ?? '',
+      vendorName: j['vendor_name'] as String? ?? '',
+      requestedBy: j['requested_by'] as String? ?? 'another person',
+      reason: j['reason'] as String?,
+      source: context['source'] as String?,
+      caseNumber: context['case_number'] as String?,
+      isMine: j['is_mine'] == true,
+      onVendorTeam: j['on_vendor_team'] == true,
+      createdAt: DateTime.tryParse(j['created_at'] as String? ?? ''),
+    );
+  }
 
   final String id;
   final ApprovalKind kind;
@@ -465,20 +484,34 @@ class ApprovalRequest {
 
   /// Who gets the money ("Harlow Physio", "Ledgerly").
   final String payee;
+  final String vendorName;
 
-  /// What it is for ("Nimbus HR dispute", "payout").
-  final String context;
-  final String requestedById;
-  final String requestedByName;
+  /// Who asked, as the server names them.
+  final String requestedBy;
+  final String? reason;
 
-  /// Staff ids on the vendor's own team: they may never approve.
-  final List<String> vendorTeamStaffIds;
+  /// Refunds: where the refund came from (`context.source`, e.g. 'dispute')
+  /// and the case number when there is one.
+  final String? source;
+  final String? caseNumber;
+
+  /// The signed-in person asked for this (server-side check).
+  final bool isMine;
+
+  /// The signed-in person is on this vendor's team (server-side check).
+  final bool onVendorTeam;
   final ApprovalStatus status;
   final DateTime? createdAt;
 
-  /// Whether staff member [staffId] may approve (not the requester, not on
-  /// the vendor's team).
-  bool canBeApprovedBy(String staffId) => staffId != requestedById && !vendorTeamStaffIds.contains(staffId);
+  /// What it is for ("Nimbus HR dispute", "payout").
+  String get context => switch (kind) {
+    ApprovalKind.refund => '$vendorName ${source ?? 'refund'}'.trim(),
+    ApprovalKind.release => 'payout',
+    ApprovalKind.unknown => vendorName,
+  };
+
+  /// Whether this screen offers Approve and Reject. The server checks again.
+  bool get canDecide => kind != ApprovalKind.unknown && !isMine && !onVendorTeam;
 
   ApprovalRequest withStatus(ApprovalStatus s) => ApprovalRequest(
     id: id,
@@ -486,19 +519,27 @@ class ApprovalRequest {
     amountMinor: amountMinor,
     currency: currency,
     payee: payee,
-    context: context,
-    requestedById: requestedById,
-    requestedByName: requestedByName,
-    vendorTeamStaffIds: vendorTeamStaffIds,
+    vendorName: vendorName,
+    requestedBy: requestedBy,
+    reason: reason,
+    source: source,
+    caseNumber: caseNumber,
+    isMine: isMine,
+    onVendorTeam: onVendorTeam,
     status: s,
     createdAt: createdAt,
   );
 }
 
-/// Requests waiting for a second approver, as the server has them.
-final approvalRequestsProvider = FutureProvider.autoDispose<List<ApprovalRequest>>(
-  (ref) => ref.watch(disputeRepositoryProvider).pendingApprovals(),
-);
+/// Finance and admin see the second-approver queue (`approval_queue`).
+bool canSeeApprovalQueue(StaffRole? role) => role == StaffRole.finance || role == StaffRole.admin;
+
+/// Requests waiting for a second approver, as the server has them. Empty,
+/// without a call, for anyone but finance and admin.
+final approvalRequestsProvider = FutureProvider.autoDispose<List<ApprovalRequest>>((ref) async {
+  if (!canSeeApprovalQueue(ref.watch(staffRoleProvider))) return const [];
+  return ref.watch(disputeRepositoryProvider).pendingApprovals();
+});
 
 /// The approval queue as staff see it during this visit: the waiting
 /// requests, plus those decided here (shown with their outcome).

@@ -135,7 +135,7 @@ class _RulesScreenState extends ConsumerState<RulesScreen> {
   }
 
   Future<void> _decide(RuleChangeEntry e, {required bool approve}) async {
-    if (_busy || e.requestId == null) return;
+    if (_busy || !e.decidable) return;
     final repo = ref.read(rulesRepositoryProvider);
     setState(() => _busy = true);
     try {
@@ -159,8 +159,8 @@ class _RulesScreenState extends ConsumerState<RulesScreen> {
 
   Widget _logLine(RuleChangeEntry e) {
     final text = Text(e.line, style: AdminText.body.copyWith(height: 1.9));
-    if (!e.pending || e.requestId == null) return text;
-    if (e.mine) {
+    if (!e.pending || e.requestId == null || e.kind == RuleChangeKind.unknown) return text;
+    if (!e.decidable) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
