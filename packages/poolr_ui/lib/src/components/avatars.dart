@@ -56,19 +56,29 @@ class InitialsAvatar extends StatelessWidget {
 /// A vendor's logo tile. Until vendors upload logos, it shows the first
 /// letter on the vendor's brand colour, as on the boards.
 class VendorLogo extends StatelessWidget {
-  const VendorLogo({super.key, required this.name, this.color = PoolrColors.navy, this.size = 46, this.imageUrl});
+  const VendorLogo({
+    super.key,
+    required this.name,
+    this.color = PoolrColors.navy,
+    this.size = 46,
+    this.imageUrl,
+    this.radius,
+  });
 
   final String name;
   final Color color;
   final double size;
   final String? imageUrl;
 
+  /// Corner radius; by default 16 from 60px, 12 from 44px, else 10.
+  final double? radius;
+
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(size >= 60 ? 16 : (size >= 44 ? 12 : 10));
+    final r = BorderRadius.circular(radius ?? (size >= 60 ? 16 : (size >= 44 ? 12 : 10)));
     return ExcludeSemantics(
       child: ClipRRect(
-        borderRadius: radius,
+        borderRadius: r,
         child: Container(
           width: size,
           height: size,

@@ -13,6 +13,7 @@ class Vendor {
     required this.tagline,
     required this.grade,
     required this.brandColor,
+    String? legalName,
     this.score,
     this.town,
     this.companyNumber,
@@ -21,10 +22,18 @@ class Vendor {
     this.firstInspectionDue,
     this.strengths = const [],
     this.weaknesses = const [],
-  });
+    this.doesWell = const [],
+    this.needsWork = const [],
+    this.about,
+    this.reviewCount = 0,
+    this.featuredReview,
+  }) : legalName = legalName ?? name;
 
   final String id;
   final String name;
+
+  /// Registered company name ("Payflow Ltd"), shown on the profile.
+  final String legalName;
 
   /// One line under the name ("Payroll for teams up to 50").
   final String tagline;
@@ -42,4 +51,26 @@ class Vendor {
   final DateTime? firstInspectionDue;
   final List<String> strengths;
   final List<String> weaknesses;
+
+  /// Short strengths and weaknesses for the profile ("Does well" / "Needs work").
+  final List<String> doesWell;
+  final List<String> needsWork;
+
+  /// One or two sentences about the product, written by the vendor.
+  final String? about;
+  final int reviewCount;
+  final VendorReview? featuredReview;
+
+  bool get isInspected => grade != Grade.vetted;
+}
+
+/// A double-blind review from a verified pool member.
+@immutable
+class VendorReview {
+  const VendorReview({required this.quote, required this.reviewer});
+
+  final String quote;
+
+  /// "Hair salon, Leeds": the kind of business, never its name.
+  final String reviewer;
 }

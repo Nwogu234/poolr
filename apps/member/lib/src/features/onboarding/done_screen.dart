@@ -43,8 +43,7 @@ class DoneScreen extends ConsumerWidget {
             _MatchRow(
               listing: m,
               price: money.format(m.deal.startPrice),
-              // Opens the deal page, which arrives in the next update.
-              onTap: null,
+              onTap: () => context.push(Routes.deal(m.deal.id)),
             ),
             const SizedBox(height: 10),
           ],

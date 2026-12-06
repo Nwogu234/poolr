@@ -8,12 +8,22 @@ import 'avatars.dart';
 /// The five seat dots on a deal card: filled for joined, dashed for the
 /// seats still needed to start, grey for the optional seats up to 5.
 class SeatDots extends StatelessWidget {
-  const SeatDots({super.key, required this.joined, required this.startAt, this.maxSeats = 5, this.size = 16});
+  const SeatDots({
+    super.key,
+    required this.joined,
+    required this.startAt,
+    this.maxSeats = 5,
+    this.size = 16,
+    this.gap = 4,
+  });
 
   final int joined;
   final int startAt;
   final int maxSeats;
   final double size;
+
+  /// Space between seats (4 on cards, 6 on the full-pool screen).
+  final double gap;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +34,7 @@ class SeatDots extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (var i = 0; i < maxSeats; i++) ...[
-            if (i > 0) const SizedBox(width: 4),
+            if (i > 0) SizedBox(width: gap),
             if (i < joined)
               _dot(PoolrColors.blue)
             else if (i < startAt)

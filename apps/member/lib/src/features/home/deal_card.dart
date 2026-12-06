@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:poolr_core/poolr_core.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../../common/dates.dart';
 import '../../common/grade.dart';
 import '../../l10n.dart';
 import '../../providers.dart';
@@ -40,7 +41,7 @@ class DealCard extends ConsumerWidget {
         l10n.termsNoticeLastMonth(d.noticeDays, money.format(d.normalPrice))
       else if (!oneOff)
         l10n.termsNotice(d.noticeDays),
-      if (oneOff && d.closesAt != null) l10n.termsClosesIn(d.closesAt!.difference(now).inDays.clamp(0, 999)),
+      if (oneOff && d.closesAt != null) l10n.termsClosesIn(PoolrDates.daysUntil(d.closesAt!, now)),
     ].join(' · ');
 
     return PoolrCard(

@@ -16,6 +16,9 @@ enum PoolrButtonVariant {
 
   /// Red text on white, for leaving or closing things.
   danger,
+
+  /// White with a 1.5 blue border and blue text ("Read the full inspection report").
+  outline,
 }
 
 /// Full-width button from the boards: 52 high, 14 radius, bold 16 text,
@@ -49,6 +52,7 @@ class PoolrButton extends StatelessWidget {
       PoolrButtonVariant.secondary => (PoolrColors.white, PoolrColors.navy, PoolrColors.field, PoolrColors.slate),
       PoolrButtonVariant.onBlue => (PoolrColors.white, PoolrColors.blue, null, PoolrColors.slate),
       PoolrButtonVariant.danger => (PoolrColors.white, PoolrColors.red, PoolrColors.field, PoolrColors.slate),
+      PoolrButtonVariant.outline => (PoolrColors.white, PoolrColors.blue, PoolrColors.blue, PoolrColors.slate),
     };
     final enabled = onPressed != null;
     final pressed = variant == PoolrButtonVariant.primary ? PoolrColors.deepBlue : PoolrColors.lightBlue;
@@ -65,7 +69,7 @@ class PoolrButton extends StatelessWidget {
               child: Text(
                 label,
                 textAlign: TextAlign.center,
-                style: PoolrType.strong.copyWith(fontSize: 16, color: fg),
+                style: PoolrType.strong.copyWith(fontSize: height < 52 ? 15 : 16, color: fg),
               ),
             ),
           ],
@@ -86,7 +90,9 @@ class PoolrButton extends StatelessWidget {
           color: enabled ? bg : bg.withValues(alpha: 0.5),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(PoolrRadius.button),
-            side: border == null ? BorderSide.none : BorderSide(color: border),
+            side: border == null
+                ? BorderSide.none
+                : BorderSide(color: border, width: variant == PoolrButtonVariant.outline ? 1.5 : 1),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(

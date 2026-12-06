@@ -494,4 +494,412 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get comingNext => 'Coming in the next update';
+
+  @override
+  String get shareTooltip => 'Share';
+
+  @override
+  String get inviteBusinessTooltip => 'Invite a business';
+
+  @override
+  String get perMonthAllInLong => 'per month, all in';
+
+  @override
+  String saveAYear(String amount) {
+    return 'save $amount a year';
+  }
+
+  @override
+  String joinedToUnlock(int joined, int more, String price) {
+    return '$joined joined · $more more to unlock $price';
+  }
+
+  @override
+  String joinedStarted(int joined) {
+    return '$joined joined · pool started';
+  }
+
+  @override
+  String maxSeats(int max) {
+    return '$max max';
+  }
+
+  @override
+  String tierIn(int n) {
+    return '$n in';
+  }
+
+  @override
+  String dealFreeToJoin(int n) {
+    return 'Free to join. Nobody is charged until $n businesses are in. When more join, everyone\'s price drops from the next bill.';
+  }
+
+  @override
+  String get termsUpFront => 'The terms, up front';
+
+  @override
+  String get termBilling => 'Billing';
+
+  @override
+  String get billingMonthly => 'Monthly, from the day the pool starts';
+
+  @override
+  String get termLength => 'Pool length';
+
+  @override
+  String lengthFixed(int months, String price) {
+    return '$months months, then $price or a new pool';
+  }
+
+  @override
+  String get lengthRolling => 'Rolling, no end date';
+
+  @override
+  String get termLeaving => 'Leaving';
+
+  @override
+  String leavingFixed(int months) {
+    return 'In for $months months, unless someone takes your seat. Free to leave if Poolr upholds a problem with the vendor.';
+  }
+
+  @override
+  String leavingRolling(int days) {
+    return '$days days\' notice. Free to leave if someone takes your seat, or if Poolr upholds a problem with the vendor.';
+  }
+
+  @override
+  String get termIfLeaves => 'If someone leaves';
+
+  @override
+  String ifLeavesValue(int months) {
+    return 'Your price stays the same for up to $months months. Whoever leaves pays for the first; Poolr\'s price guarantee covers the rest.';
+  }
+
+  @override
+  String get termData => 'Your data';
+
+  @override
+  String get dataValue => 'Yours to export, any time';
+
+  @override
+  String get termHidden => 'Hidden fees';
+
+  @override
+  String get hiddenValue => 'None';
+
+  @override
+  String get stampTitle => 'Poolr Stamp of Trust';
+
+  @override
+  String stampInspectedSince(String month, String since) {
+    return 'Inspected $month · vetted since $since';
+  }
+
+  @override
+  String firstInspectionDue(String month) {
+    return 'First inspection due $month';
+  }
+
+  @override
+  String get readFullReport => 'Read the full report';
+
+  @override
+  String get whatYouGet => 'What you get';
+
+  @override
+  String get joinThePool => 'Join the pool';
+
+  @override
+  String get freeUntilStarts => 'Free until it starts';
+
+  @override
+  String get lifetimeDealTitle => 'Lifetime deal';
+
+  @override
+  String get onceAllIn => 'once, all in';
+
+  @override
+  String paysForItself(String usual, int months) {
+    return 'Usually $usual a month, so it pays for itself in $months months.';
+  }
+
+  @override
+  String lifetimeProgress(int days, int joined, int more) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$joined joined · $more more to unlock the lifetime price. Closes in $days days if not started.',
+      one: '$joined joined · $more more to unlock the lifetime price. Closes in 1 day if not started.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lifetimeMeansTitle => 'What \"lifetime\" means here';
+
+  @override
+  String lifetimeMeansSub(String vendor) {
+    return 'Written by $vendor, checked by Poolr. This is the exact promise.';
+  }
+
+  @override
+  String get promiseFeatures => 'Features';
+
+  @override
+  String get promiseLimits => 'Limits';
+
+  @override
+  String get promiseUpdates => 'Updates';
+
+  @override
+  String get promiseSupport => 'Support';
+
+  @override
+  String get promiseIfTheyClose => 'If they close';
+
+  @override
+  String get promiseNotIncluded => 'Not included';
+
+  @override
+  String get joinForFree => 'Join for free';
+
+  @override
+  String lifetimeCharge(String price, String nth) {
+    return 'Charged $price once, only when the $nth business joins.';
+  }
+
+  @override
+  String poolFullLead(int number) {
+    return 'Pool $number is full.';
+  }
+
+  @override
+  String poolFullBody(int seats, String price, int next) {
+    return ' $seats businesses are paying $price. The next business to join starts Pool $next, with the same prices and terms.';
+  }
+
+  @override
+  String priceAtSize(int n) {
+    return ' /month at $n';
+  }
+
+  @override
+  String usuallyDownTo(String usual, String price, int n) {
+    return 'Usually $usual · down to $price at $n';
+  }
+
+  @override
+  String poolJoined(int number, int joined) {
+    return 'Pool $number · $joined joined';
+  }
+
+  @override
+  String moreToUnlockPricePct(int count, String price, int pct) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more to unlock $price, $pct% off',
+      one: '1 more to unlock $price, $pct% off',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get waitForSeatTitle => 'Rather wait for a seat in a full pool?';
+
+  @override
+  String waitForSeatBody(String price) {
+    return 'If a seat frees up, it\'s offered to businesses waiting, Pro members first. You\'d pay $price.';
+  }
+
+  @override
+  String get tellMeSeat => 'Tell me if a seat frees up';
+
+  @override
+  String mergeNote(int number, String vendor) {
+    return 'If Pool $number stays small, Poolr merges it with any other $vendor pool when that lowers everyone\'s price.';
+  }
+
+  @override
+  String joinPoolNumber(int number) {
+    return 'Join Pool $number for free';
+  }
+
+  @override
+  String nobodyCharged(int n) {
+    return 'Nobody is charged until $n businesses join.';
+  }
+
+  @override
+  String vendorRegistered(String town, String companyNumber) {
+    return '$town · Companies House $companyNumber';
+  }
+
+  @override
+  String onPoolrSince(String month) {
+    return 'On Poolr since $month.';
+  }
+
+  @override
+  String stampInspectedHeader(String month) {
+    return 'Poolr Stamp of Trust · Inspected $month';
+  }
+
+  @override
+  String gradeOfFour(int n) {
+    return 'Grade $n of 4';
+  }
+
+  @override
+  String get doesWell => 'Does well';
+
+  @override
+  String get needsWork => 'Needs work';
+
+  @override
+  String get readFullInspection => 'Read the full inspection report';
+
+  @override
+  String howVetted(String vendor) {
+    return 'How Poolr vetted $vendor';
+  }
+
+  @override
+  String get vetIdentityChecked => 'Identity and Companies House checked';
+
+  @override
+  String get vetProduct => 'Product tested by our team';
+
+  @override
+  String get vetTerms => 'Terms checked for hidden fees';
+
+  @override
+  String get vetQuarterly => 'Inspected every quarter';
+
+  @override
+  String get fromMembers => 'From pool members';
+
+  @override
+  String reviewsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count reviews', one: '1 review');
+    return '$_temp0';
+  }
+
+  @override
+  String verifiedMember(String reviewer) {
+    return 'Verified pool member · $reviewer';
+  }
+
+  @override
+  String vettedThisWeek(String vendor, String month) {
+    return '$vendor passed Poolr\'s vetting this week. It\'s yet to have its first inspection, which is due in $month once members have used it for a full quarter.';
+  }
+
+  @override
+  String vettedInMonth(String vendor, String since, String month) {
+    return '$vendor passed Poolr\'s vetting in $since. It\'s yet to have its first inspection, which is due in $month once members have used it for a full quarter.';
+  }
+
+  @override
+  String get whatVettingChecked => 'What vetting checked';
+
+  @override
+  String get vetIdentity => 'Identity and Companies House';
+
+  @override
+  String firstInspectionDot(String month) {
+    return 'First inspection · due $month';
+  }
+
+  @override
+  String get moneyProtectedLead => 'Your money is protected.';
+
+  @override
+  String moneyProtectedBody(String vendor) {
+    return ' Poolr holds $vendor\'s payments until the service is delivered, and longer for new vendors.';
+  }
+
+  @override
+  String get noReviewsYet =>
+      'No reviews yet. Members of the first pool will be asked for feedback after their first month.';
+
+  @override
+  String seeVendorPool(String vendor) {
+    return 'See $vendor\'s pool';
+  }
+
+  @override
+  String get inspectionReport => 'Inspection report';
+
+  @override
+  String reportMeta(int q, int year, String date, String month) {
+    return 'Q$q $year · Inspected $date · Next due $month';
+  }
+
+  @override
+  String get overall => 'Overall';
+
+  @override
+  String gradeScore(String grade, int score) {
+    return '$grade · $score/100';
+  }
+
+  @override
+  String get aiSummary => 'Summary, drafted with AI and checked by a Poolr inspector';
+
+  @override
+  String get didRight => 'What they did right';
+
+  @override
+  String get fellShort => 'Where they fell short';
+
+  @override
+  String vendorResponse(String vendor) {
+    return '$vendor\'s response';
+  }
+
+  @override
+  String get howReportMade => 'How this report was made';
+
+  @override
+  String get howReportMadeBody => 'From delivery records, renewals, disputes and private member feedback. ';
+
+  @override
+  String get seeEvidence => 'See the evidence';
+
+  @override
+  String get howGradesWork => 'How grades work';
+
+  @override
+  String get inboxTitle => 'Inbox';
+
+  @override
+  String get inboxSettings => 'Settings';
+
+  @override
+  String get inboxNeedsYou => 'Needs you';
+
+  @override
+  String get inboxToday => 'Today';
+
+  @override
+  String get inboxThisWeek => 'This week';
+
+  @override
+  String get inboxEarlier => 'Earlier';
+
+  @override
+  String hoursAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hrs ago',
+      one: '1 hr ago',
+      zero: 'just now',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inboxEmpty => 'Nothing here yet.';
 }

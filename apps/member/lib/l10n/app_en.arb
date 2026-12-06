@@ -2,27 +2,45 @@
   "@@locale": "en",
   "appTitle": "Poolr",
   "back": "Back",
-
   "tabDeals": "Poolr Deals",
   "tabResources": "Resources",
   "tabPools": "My Pools",
   "inboxTooltip": "Notifications",
   "accountTooltip": "Account and settings",
-
   "welcomeOnYourOwn": "On your own",
   "welcomeInAPoolOf": "In a pool of {count}",
-  "@welcomeInAPoolOf": {"placeholders": {"count": {"type": "int"}}},
+  "@welcomeInAPoolOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "welcomeTitle": "Buy business tools together. Pay less.",
   "welcomeSub": "Team up with other businesses for a better price from vendors Poolr checks and inspects.",
   "welcomeStep1": "Join or start a pool for free",
   "welcomeStep2": "When {count} businesses join, it starts",
-  "@welcomeStep2": {"placeholders": {"count": {"type": "int"}}},
+  "@welcomeStep2": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "welcomeStep3": "More businesses, lower price for all",
   "getStarted": "Get started",
   "haveAccount": "I already have an account",
-
   "stepOf": "Step {step} of {total}",
-  "@stepOf": {"placeholders": {"step": {"type": "int"}, "total": {"type": "int"}}},
+  "@stepOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "createAccountTitle": "Create your account",
   "createAccountSub": "Use your work email. You won't need a password.",
   "continueWithApple": "Continue with Apple",
@@ -33,7 +51,6 @@
   "agreeLink": "terms and privacy policy",
   "agreeSuffix": ".",
   "emailInvalid": "Enter your work email",
-
   "checkEmailTitle": "Check your email",
   "checkEmailSub1": "We sent a 6-digit code to ",
   "checkEmailSub2": ". It proves the email is yours.",
@@ -41,15 +58,32 @@
   "didntGetIt": "Didn't get it? ",
   "sendAgain": "Send again",
   "sendAgainIn": " in {time}",
-  "@sendAgainIn": {"placeholders": {"time": {"type": "String"}}},
+  "@sendAgainIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "confirm": "Confirm",
   "codeWrong": "That code didn't work. Check it, or send a new one.",
-
   "businessTitle": "Tell us your business",
   "businessSub": "Poolr is for businesses only. We check the company exists with Companies House, so everyone in a pool is a real business. We don't ask for your passport or ID.",
   "businessField": "Business name or company number",
   "companyLine": "Company {number} · {status} · {place}",
-  "@companyLine": {"placeholders": {"number": {"type": "String"}, "status": {"type": "String"}, "place": {"type": "String"}}},
+  "@companyLine": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
   "soleTraderOrCharity": "Sole trader or charity? ",
   "addAnotherWay": "Add your business another way",
   "notAvailableYet": "Not available yet",
@@ -62,84 +96,194 @@
   "continueLabel": "Continue",
   "pickYourCompany": "Pick your company from the list",
   "nameRequired": "Enter your name",
-
   "interestsTitle": "What does your business pay for?",
   "interestsSub": "Pick any. We'll show deals for these first. You can change this any time.",
   "interestsNotListedPrefix": "Already pay for something not listed? You can ",
   "interestsNotListedBold": "start a pool",
   "interestsNotListedSuffix": " for any tool once you're in.",
   "skipForNow": "Skip for now",
-
   "choicesTitle": "Two quick choices",
   "choicesSub": "Both optional. Change them later in Account.",
   "choiceNotifications": "Notifications",
   "choiceNotificationsSub": "Know when your pool starts, when you'll be charged and when someone replies. No marketing.",
   "choiceFaceId": "Open Poolr with Face ID",
   "choiceFaceIdSub": "Unlock the app with your face or fingerprint instead of an email code. It stays on your phone. It's not an ID check.",
-
   "doneTitle": "You're in, {name}",
-  "@doneTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@doneTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "doneSub": "Here are pools for what {business} pays for. Join one, or look around first.",
-  "@doneSub": {"placeholders": {"business": {"type": "String"}}},
+  "@doneSub": {
+    "placeholders": {
+      "business": {
+        "type": "String"
+      }
+    }
+  },
   "moreToStart": "{count, plural, =1{1 more to start} other{{count} more to start}}",
-  "@moreToStart": {"placeholders": {"count": {"type": "int"}}},
+  "@moreToStart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "poolOpen": "pool open",
   "perMonthShort": "{price}/mo",
-  "@perMonthShort": {"placeholders": {"price": {"type": "String"}}},
+  "@perMonthShort": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "alreadyPayTitle": "Already pay for a tool?",
   "alreadyPaySub": "Start a pool and invite businesses you know.",
   "goToDeals": "Go to Poolr Deals",
-
   "welcomeBackTitle": "Welcome back",
   "welcomeBackSub": "Joined a pool on the web from an invite? Use the same email and your pools will be here.",
   "newToPoolr": "New to Poolr? ",
   "createAnAccount": "Create an account",
-
   "invitedYouTitle": "{name} has invited you to pool on {vendor}",
-  "@invitedYouTitle": {"placeholders": {"name": {"type": "String"}, "vendor": {"type": "String"}}},
+  "@invitedYouTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
   "invitedYouSub": "{name} found {vendor} and wants to share the cost with businesses they trust, so you all pay less than you would alone.",
-  "@invitedYouSub": {"placeholders": {"name": {"type": "String"}, "vendor": {"type": "String"}}},
+  "@invitedYouSub": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
   "howAPoolWorks": "How a pool works",
   "invStep1Bold": "Join for free.",
   "invStep1": " Your card is saved, not charged.",
   "invStep2Bold": "When {count} businesses have joined,",
-  "@invStep2Bold": {"placeholders": {"count": {"type": "int"}}},
+  "@invStep2Bold": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "invStep2": " the pool starts and everyone pays the pool price.",
   "invStep3Bold": "Every extra business lowers everyone's price,",
   "invStep3": " up to {max}.",
-  "@invStep3": {"placeholders": {"max": {"type": "int"}}},
+  "@invStep3": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "tierBusinesses": "{count} businesses",
-  "@tierBusinesses": {"placeholders": {"count": {"type": "int"}}},
+  "@tierBusinesses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "invitePriceNote": "Per business, per month, all in. Usually {usual}. {term} If someone leaves, your price is protected.",
-  "@invitePriceNote": {"placeholders": {"usual": {"type": "String"}, "term": {"type": "String"}}},
+  "@invitePriceNote": {
+    "placeholders": {
+      "usual": {
+        "type": "String"
+      },
+      "term": {
+        "type": "String"
+      }
+    }
+  },
   "termFixed": "{months}-month pool.",
-  "@termFixed": {"placeholders": {"months": {"type": "int"}}},
+  "@termFixed": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
   "termRolling": "Rolling pool.",
   "whosInSoFar": "Who's in so far",
   "justInviterSoFar": "Just {name} so far. ",
-  "@justInviterSoFar": {"placeholders": {"name": {"type": "String"}}},
+  "@justInviterSoFar": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "joinAndStarts": "{count, plural, =0{Join, and the pool starts.} =1{Join, and 1 more starts the pool.} other{Join, and {count} more start the pool.}}",
-  "@joinAndStarts": {"placeholders": {"count": {"type": "int"}}},
+  "@joinAndStarts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "businessesInSoFar": "{count} businesses in so far. ",
-  "@businessesInSoFar": {"placeholders": {"count": {"type": "int"}}},
+  "@businessesInSoFar": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "joinThisPoolFree": "Join this pool for free",
   "noChargeUntil": "No charge until {count} businesses join. No app needed.",
-  "@noChargeUntil": {"placeholders": {"count": {"type": "int"}}},
+  "@noChargeUntil": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "linkNotFound": "This pool link doesn't work any more. Ask the person who sent it for a new one.",
-
   "webStepLabel": "Step 1 of 2 · then your card",
   "webBusinessSub": "Poolr is for businesses only. We check the company exists with Companies House, so everyone in a pool is real. No passport or ID needed.",
   "soleTrader": "Sole trader? ",
   "webFootnote": "We'll email you a code to confirm. No password, no app needed.",
   "alreadyHaveAccount": "Already have an account? ",
   "signIn": "Sign in",
-
   "greetingMorning": "Good morning, {name}",
-  "@greetingMorning": {"placeholders": {"name": {"type": "String"}}},
+  "@greetingMorning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "greetingAfternoon": "Good afternoon, {name}",
-  "@greetingAfternoon": {"placeholders": {"name": {"type": "String"}}},
+  "@greetingAfternoon": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "greetingEvening": "Good evening, {name}",
-  "@greetingEvening": {"placeholders": {"name": {"type": "String"}}},
+  "@greetingEvening": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "searchHint": "Search tools, or say what you need",
   "speakToSearch": "Speak to search",
   "poolsFillingNow": "Pools filling now",
@@ -147,30 +291,563 @@
   "perMonthAllIn": " /month, all in",
   "onceLifetime": " once, lifetime",
   "usuallySave": "Usually {usual} · ",
-  "@usuallySave": {"placeholders": {"usual": {"type": "String"}}},
+  "@usuallySave": {
+    "placeholders": {
+      "usual": {
+        "type": "String"
+      }
+    }
+  },
   "savePct": "save {pct}%",
-  "@savePct": {"placeholders": {"pct": {"type": "int"}}},
+  "@savePct": {
+    "placeholders": {
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
   "usuallyPerMonth": "Usually {usual}/month · ",
-  "@usuallyPerMonth": {"placeholders": {"usual": {"type": "String"}}},
+  "@usuallyPerMonth": {
+    "placeholders": {
+      "usual": {
+        "type": "String"
+      }
+    }
+  },
   "lifetimeDeal": "lifetime deal",
   "moreToUnlockPct": "{count, plural, =1{1 more to unlock {pct}% off} other{{count} more to unlock {pct}% off}}",
-  "@moreToUnlockPct": {"placeholders": {"count": {"type": "int"}, "pct": {"type": "int"}}},
+  "@moreToUnlockPct": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
   "moreToUnlockLifetime": "{count, plural, =1{1 more to unlock the lifetime price} other{{count} more to unlock the lifetime price}}",
-  "@moreToUnlockLifetime": {"placeholders": {"count": {"type": "int"}}},
+  "@moreToUnlockLifetime": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "poolForming": "Pool {number} forming",
-  "@poolForming": {"placeholders": {"number": {"type": "int"}}},
+  "@poolForming": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "termsMonthly": "Monthly",
   "termsOneOff": "One-off",
   "termsFixedPool": "{months}-month pool",
-  "@termsFixedPool": {"placeholders": {"months": {"type": "int"}}},
+  "@termsFixedPool": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
   "termsRolling": "rolling",
   "termsNotice": "{days} days' notice to leave",
-  "@termsNotice": {"placeholders": {"days": {"type": "int"}}},
+  "@termsNotice": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "termsNoticeLastMonth": "{days} days' notice, last month at {price}",
-  "@termsNoticeLastMonth": {"placeholders": {"days": {"type": "int"}, "price": {"type": "String"}}},
+  "@termsNoticeLastMonth": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "termsClosesIn": "{days, plural, =1{closes in 1 day if not started} other{closes in {days} days if not started}}",
-  "@termsClosesIn": {"placeholders": {"days": {"type": "int"}}},
+  "@termsClosesIn": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "noDealsYet": "No pools here yet.",
   "somethingWentWrong": "Something went wrong. Pull down to try again.",
-  "comingNext": "Coming in the next update"
+  "comingNext": "Coming in the next update",
+  "shareTooltip": "Share",
+  "inviteBusinessTooltip": "Invite a business",
+  "perMonthAllInLong": "per month, all in",
+  "saveAYear": "save {amount} a year",
+  "@saveAYear": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "joinedToUnlock": "{joined} joined · {more} more to unlock {price}",
+  "@joinedToUnlock": {
+    "placeholders": {
+      "joined": {
+        "type": "int"
+      },
+      "more": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "joinedStarted": "{joined} joined · pool started",
+  "@joinedStarted": {
+    "placeholders": {
+      "joined": {
+        "type": "int"
+      }
+    }
+  },
+  "maxSeats": "{max} max",
+  "@maxSeats": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "tierIn": "{n} in",
+  "@tierIn": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "dealFreeToJoin": "Free to join. Nobody is charged until {n} businesses are in. When more join, everyone's price drops from the next bill.",
+  "@dealFreeToJoin": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "termsUpFront": "The terms, up front",
+  "termBilling": "Billing",
+  "billingMonthly": "Monthly, from the day the pool starts",
+  "termLength": "Pool length",
+  "lengthFixed": "{months} months, then {price} or a new pool",
+  "@lengthFixed": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "lengthRolling": "Rolling, no end date",
+  "termLeaving": "Leaving",
+  "leavingFixed": "In for {months} months, unless someone takes your seat. Free to leave if Poolr upholds a problem with the vendor.",
+  "@leavingFixed": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "leavingRolling": "{days} days' notice. Free to leave if someone takes your seat, or if Poolr upholds a problem with the vendor.",
+  "@leavingRolling": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "termIfLeaves": "If someone leaves",
+  "ifLeavesValue": "Your price stays the same for up to {months} months. Whoever leaves pays for the first; Poolr's price guarantee covers the rest.",
+  "@ifLeavesValue": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "termData": "Your data",
+  "dataValue": "Yours to export, any time",
+  "termHidden": "Hidden fees",
+  "hiddenValue": "None",
+  "stampTitle": "Poolr Stamp of Trust",
+  "stampInspectedSince": "Inspected {month} · vetted since {since}",
+  "@stampInspectedSince": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "since": {
+        "type": "String"
+      }
+    }
+  },
+  "firstInspectionDue": "First inspection due {month}",
+  "@firstInspectionDue": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "readFullReport": "Read the full report",
+  "whatYouGet": "What you get",
+  "joinThePool": "Join the pool",
+  "freeUntilStarts": "Free until it starts",
+  "lifetimeDealTitle": "Lifetime deal",
+  "onceAllIn": "once, all in",
+  "paysForItself": "Usually {usual} a month, so it pays for itself in {months} months.",
+  "@paysForItself": {
+    "placeholders": {
+      "usual": {
+        "type": "String"
+      },
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "lifetimeProgress": "{days, plural, =1{{joined} joined · {more} more to unlock the lifetime price. Closes in 1 day if not started.} other{{joined} joined · {more} more to unlock the lifetime price. Closes in {days} days if not started.}}",
+  "@lifetimeProgress": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "joined": {
+        "type": "int"
+      },
+      "more": {
+        "type": "int"
+      }
+    }
+  },
+  "lifetimeMeansTitle": "What \"lifetime\" means here",
+  "lifetimeMeansSub": "Written by {vendor}, checked by Poolr. This is the exact promise.",
+  "@lifetimeMeansSub": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "promiseFeatures": "Features",
+  "promiseLimits": "Limits",
+  "promiseUpdates": "Updates",
+  "promiseSupport": "Support",
+  "promiseIfTheyClose": "If they close",
+  "promiseNotIncluded": "Not included",
+  "joinForFree": "Join for free",
+  "lifetimeCharge": "Charged {price} once, only when the {nth} business joins.",
+  "@lifetimeCharge": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "nth": {
+        "type": "String"
+      }
+    }
+  },
+  "poolFullLead": "Pool {number} is full.",
+  "@poolFullLead": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "poolFullBody": " {seats} businesses are paying {price}. The next business to join starts Pool {next}, with the same prices and terms.",
+  "@poolFullBody": {
+    "placeholders": {
+      "seats": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      },
+      "next": {
+        "type": "int"
+      }
+    }
+  },
+  "priceAtSize": " /month at {n}",
+  "@priceAtSize": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "usuallyDownTo": "Usually {usual} · down to {price} at {n}",
+  "@usuallyDownTo": {
+    "placeholders": {
+      "usual": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "poolJoined": "Pool {number} · {joined} joined",
+  "@poolJoined": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "joined": {
+        "type": "int"
+      }
+    }
+  },
+  "moreToUnlockPricePct": "{count, plural, =1{1 more to unlock {price}, {pct}% off} other{{count} more to unlock {price}, {pct}% off}}",
+  "@moreToUnlockPricePct": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "waitForSeatTitle": "Rather wait for a seat in a full pool?",
+  "waitForSeatBody": "If a seat frees up, it's offered to businesses waiting, Pro members first. You'd pay {price}.",
+  "@waitForSeatBody": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "tellMeSeat": "Tell me if a seat frees up",
+  "mergeNote": "If Pool {number} stays small, Poolr merges it with any other {vendor} pool when that lowers everyone's price.",
+  "@mergeNote": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "joinPoolNumber": "Join Pool {number} for free",
+  "@joinPoolNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "nobodyCharged": "Nobody is charged until {n} businesses join.",
+  "@nobodyCharged": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "vendorRegistered": "{town} · Companies House {companyNumber}",
+  "@vendorRegistered": {
+    "placeholders": {
+      "town": {
+        "type": "String"
+      },
+      "companyNumber": {
+        "type": "String"
+      }
+    }
+  },
+  "onPoolrSince": "On Poolr since {month}.",
+  "@onPoolrSince": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "stampInspectedHeader": "Poolr Stamp of Trust · Inspected {month}",
+  "@stampInspectedHeader": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "gradeOfFour": "Grade {n} of 4",
+  "@gradeOfFour": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "doesWell": "Does well",
+  "needsWork": "Needs work",
+  "readFullInspection": "Read the full inspection report",
+  "howVetted": "How Poolr vetted {vendor}",
+  "@howVetted": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "vetIdentityChecked": "Identity and Companies House checked",
+  "vetProduct": "Product tested by our team",
+  "vetTerms": "Terms checked for hidden fees",
+  "vetQuarterly": "Inspected every quarter",
+  "fromMembers": "From pool members",
+  "reviewsCount": "{count, plural, =1{1 review} other{{count} reviews}}",
+  "@reviewsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "verifiedMember": "Verified pool member · {reviewer}",
+  "@verifiedMember": {
+    "placeholders": {
+      "reviewer": {
+        "type": "String"
+      }
+    }
+  },
+  "vettedThisWeek": "{vendor} passed Poolr's vetting this week. It's yet to have its first inspection, which is due in {month} once members have used it for a full quarter.",
+  "@vettedThisWeek": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "vettedInMonth": "{vendor} passed Poolr's vetting in {since}. It's yet to have its first inspection, which is due in {month} once members have used it for a full quarter.",
+  "@vettedInMonth": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      },
+      "since": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "whatVettingChecked": "What vetting checked",
+  "vetIdentity": "Identity and Companies House",
+  "firstInspectionDot": "First inspection · due {month}",
+  "@firstInspectionDot": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyProtectedLead": "Your money is protected.",
+  "moneyProtectedBody": " Poolr holds {vendor}'s payments until the service is delivered, and longer for new vendors.",
+  "@moneyProtectedBody": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "noReviewsYet": "No reviews yet. Members of the first pool will be asked for feedback after their first month.",
+  "seeVendorPool": "See {vendor}'s pool",
+  "@seeVendorPool": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "inspectionReport": "Inspection report",
+  "reportMeta": "Q{q} {year} · Inspected {date} · Next due {month}",
+  "@reportMeta": {
+    "placeholders": {
+      "q": {
+        "type": "int"
+      },
+      "year": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "overall": "Overall",
+  "gradeScore": "{grade} · {score}/100",
+  "@gradeScore": {
+    "placeholders": {
+      "grade": {
+        "type": "String"
+      },
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "aiSummary": "Summary, drafted with AI and checked by a Poolr inspector",
+  "didRight": "What they did right",
+  "fellShort": "Where they fell short",
+  "vendorResponse": "{vendor}'s response",
+  "@vendorResponse": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "howReportMade": "How this report was made",
+  "howReportMadeBody": "From delivery records, renewals, disputes and private member feedback. ",
+  "seeEvidence": "See the evidence",
+  "howGradesWork": "How grades work",
+  "inboxTitle": "Inbox",
+  "inboxSettings": "Settings",
+  "inboxNeedsYou": "Needs you",
+  "inboxToday": "Today",
+  "inboxThisWeek": "This week",
+  "inboxEarlier": "Earlier",
+  "hoursAgo": "{count, plural, =0{just now} =1{1 hr ago} other{{count} hrs ago}}",
+  "@hoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxEmpty": "Nothing here yet."
 }
