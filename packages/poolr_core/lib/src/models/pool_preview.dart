@@ -1,40 +1,43 @@
 import 'package:meta/meta.dart';
 
 import 'deal.dart';
-import 'pool.dart';
 
-/// What the invite page (board 1) shows for a pool link, signed out.
-/// Comes from the `pool_preview` RPC.
+/// What the invite page (board 1) shows for a pool link. Comes from the
+/// `pool_preview` RPC. Signed out, people are shown only as initials and
+/// the inviter's personal name is withheld (security decision C1).
 @immutable
 class PoolPreview {
   const PoolPreview({
     required this.shareSlug,
     required this.deal,
     required this.poolNumber,
-    required this.inviterName,
+    required this.inviterInitials,
     required this.inviterBusiness,
-    required this.members,
+    required this.memberCount,
+    this.inviterName,
     this.inviterTown,
+    this.memberInitials = const [],
   });
 
   final String shareSlug;
   final Deal deal;
   final int poolNumber;
-  final String inviterName;
+
+  /// Full name, only when the visitor is signed in.
+  final String? inviterName;
+  final String inviterInitials;
   final String inviterBusiness;
   final String? inviterTown;
 
-  /// Businesses already in (names only).
-  final List<PoolMember> members;
+  /// Businesses already in, and their initials (names stay hidden signed out).
+  final int memberCount;
+  final List<String> memberInitials;
 
-  String get inviterFirstName => inviterName.split(' ').first;
+  /// Who to name in the copy: the inviter's first name when known, else
+  /// their business.
+  String get inviterLabel => inviterName?.split(' ').first ?? inviterBusiness;
 
-  String get inviterInitials {
-    final parts = inviterName.split(' ').where((p) => p.isNotEmpty).toList();
-    return parts.take(2).map((p) => p[0].toUpperCase()).join();
-  }
-
-  int get seatsNow => members.length;
+  int get seatsNow => memberCount;
 
   /// Seats still needed to start if you join.
   int get moreAfterYou => (deal.startAt - seatsNow - 1).clamp(0, deal.maxSeats);

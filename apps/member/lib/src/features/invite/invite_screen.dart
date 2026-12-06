@@ -49,7 +49,7 @@ class _InviteBody extends ConsumerWidget {
     final l10n = context.l10n;
     final money = ref.watch(moneyFormatProvider);
     final d = preview.deal;
-    final first = preview.inviterFirstName;
+    final first = preview.inviterLabel;
     final tiers = d.tierPrices.keys.toList()..sort();
     final current = tiers.indexWhere((s) => s >= preview.seatsNow + 1);
     final term = d.term.isRolling ? l10n.termRolling : l10n.termFixed(d.term.months!);
@@ -82,11 +82,12 @@ class _InviteBody extends ConsumerWidget {
                                 TextSpan(
                                   children: [
                                     TextSpan(
-                                      text: preview.inviterName,
+                                      text: preview.inviterName ?? preview.inviterBusiness,
                                       style: const TextStyle(fontWeight: FontWeight.w700),
                                     ),
                                     TextSpan(
-                                      text: '\n${[preview.inviterBusiness, ?preview.inviterTown].join(', ')}',
+                                      text:
+                                          '\n${[if (preview.inviterName != null) preview.inviterBusiness, ?preview.inviterTown].join(', ')}',
                                       style: const TextStyle(color: PoolrColors.onBlueMuted),
                                     ),
                                   ],
