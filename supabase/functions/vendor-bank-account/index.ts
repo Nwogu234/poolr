@@ -80,7 +80,7 @@ Deno.serve(handler(async (req) => {
   // Bank check: prove the number is this exact account (a shared sort code
   // makes sort code + last 4 a weak match), then keep it in Vault only.
   if (accountNumber && current?.fingerprint && current.routing_number) {
-    if (!(await sameAccount(current, accountNumber, vendor.country_code))) {
+    if (!(await sameAccount(current, accountNumber, vendor.country_code, account))) {
       throw new HttpError(
         400,
         "INVALID_INPUT",
@@ -104,24 +104,36 @@ Deno.serve(handler(async (req) => {
   });
 }));
 
-/** True when a token made from the number has the default bank's fingerprint
- * (falls back to sort code + last 4 if Stripe gives no fingerprint). The
- * number never appears in an error or log. */
-async function sameAccount(bank: DefaultBank, accountNumber: string, country: string): Promise<boolean> {
+/** True when a token made from the number has the default bank's fingerprint.
+ * Only when Stripe gave the bank no fingerprint (our "id:" stand-in) do sort
+ * code + last 4 decide. The number never appears in an error or log. */
+async function sameAccount(
+  bank: DefaultBank,
+  accountNumber: string,
+  country: string,
+  account: string,
+): Promise<boolean> {
   if (!accountNumber.endsWith(bank.last4)) return false;
+  if (bank.fingerprint?.startsWith("id:")) return true;
+  const params = {
+    bank_account: {
+      country,
+      currency: country === "GB" ? "gbp" : "usd",
+      routing_number: bank.routing_number ?? "",
+      account_number: accountNumber,
+    },
+  };
   let token;
   try {
-    token = await stripe().tokens.create({
-      bank_account: {
-        country,
-        currency: country === "GB" ? "gbp" : "usd",
-        routing_number: bank.routing_number ?? "",
-        account_number: accountNumber,
-      },
-    });
+    // Same scope as the external account when Stripe allows it.
+    token = await stripe().tokens.create(params, { stripeAccount: account });
   } catch {
-    return false;
+    try {
+      token = await stripe().tokens.create(params);
+    } catch {
+      return false;
+    }
   }
   const fp = token.bank_account?.fingerprint ?? null;
-  return fp && !bank.fingerprint?.startsWith("id:") ? fp === bank.fingerprint : true;
+  return fp !== null && fp === bank.fingerprint;
 }

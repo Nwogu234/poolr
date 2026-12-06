@@ -85,6 +85,14 @@ const KINDS: Record<string, Copy> = {
     title: "A bank check was recorded",
     body: "A vendor bank check result was recorded. Review it in the admin portal.",
   },
+  "staff.payout_schedule_reset": {
+    title: "A vendor payout schedule was changed",
+    body: "It has been set back to manual. Check the vendor in the admin portal.",
+  },
+  "staff.unexpected_payout": {
+    title: "A payout Poolr didn't send",
+    body: "A vendor payout was made outside Poolr and has been stopped if possible. Check it in Stripe now.",
+  },
   "staff.bank_payout_failed": {
     title: "A vendor bank payout failed",
     body: "Check the vendor's bank payout in the admin portal.",

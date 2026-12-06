@@ -41,7 +41,8 @@ Deno.serve(handler(async (req) => {
       }
     }
   }
-  return json({ ...summary, bank: await bankPayouts(sql, s) });
+  const schedulesReset = await keepManual(sql, s);
+  return json({ ...summary, schedules_reset: schedulesReset, bank: await bankPayouts(sql, s) });
 }));
 
 type Sql = ReturnType<typeof db>;
@@ -88,4 +89,26 @@ async function bankPayouts(sql: Sql, s: StripeClient) {
     }
   }
   return out;
+}
+
+/** Every vendor account stays on manual payouts; a changed schedule is put back and admins are told. */
+async function keepManual(sql: Sql, s: StripeClient): Promise<number> {
+  let n = 0;
+  for (const v of await sql`select * from private.vendor_stripe_accounts()`) {
+    try {
+      if (await ensureManual(s, v.stripe_account_id, sql)) n++;
+    } catch (e) {
+      console.error(`schedule check for vendor ${v.vendor_id} failed: ${(e as Error).message}`);
+    }
+  }
+  return n;
+}
+
+async function ensureManual(s: StripeClient, accountId: string, sql: Sql): Promise<boolean> {
+  const account = await s.accounts.retrieve(accountId);
+  const interval = account.settings?.payouts?.schedule?.interval ?? "unknown";
+  if (interval === "manual") return false;
+  await s.accounts.update(accountId, { settings: { payouts: { schedule: { interval: "manual" } } } });
+  await sql`select private.payout_schedule_reset(${accountId}, ${interval})`;
+  return true;
 }

@@ -2,7 +2,7 @@
 -- record, tied to the current bank, and the payout gate.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(30);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000900', 'owner@vendor.test'),
@@ -49,6 +49,9 @@ select pg_temp.as_('00000000-0000-0000-0000-0000000000a3');
 select throws_ok($$ select public.reveal_vendor_bank_for_check('00000000-0000-0000-0000-00000000a000') $$, 'P0001', 'NOT_ALLOWED',
   'inspectors cannot reveal the number');
 
+select is(public.vendor_bank_check_status('00000000-0000-0000-0000-00000000a000') ->> 'last4', null,
+  'staff below finance see the status only');
+
 select pg_temp.as_('00000000-0000-0000-0000-0000000000a1');
 insert into ids select 'c1', (public.reveal_vendor_bank_for_check('00000000-0000-0000-0000-00000000a000') ->> 'check_id')::uuid;
 select is(public.reveal_vendor_bank_for_check('00000000-0000-0000-0000-00000000a000') ->> 'account_number', '12345678',
@@ -57,6 +60,8 @@ select is(public.reveal_vendor_bank_for_check('00000000-0000-0000-0000-00000000a
   'the same open check for the same bank');
 select throws_ok($$ select public.reveal_vendor_bank_for_check('00000000-0000-0000-0000-00000000a000') $$, 'P0001', 'RATE_LIMITED',
   'at most three views per bank account');
+select is(public.bank_checks_needed() #>> '{0,open_check_id}', (select v::text from ids where k = 'c1'),
+  'finance and admin see the open check and its views');
 select throws_ok($$ select public.record_vendor_bank_check((select v from ids where k = 'c1'), 'probably') $$, 'P0001', 'INVALID_INPUT',
   'only the four bank answers');
 
@@ -94,6 +99,13 @@ update private.vendor_payment_accounts set bank_changed_at = now() - interval '1
 select is((select count(*)::int from private.bank_payouts_due()), 1, 'payouts open with a match and no pause');
 select is(private.start_bank_payout('00000000-0000-0000-0000-00000000a000', 'fp_one', 'ba_1', 5000, 'gbp'), null,
   'never to a bank other than the checked one');
+insert into ids select 'bp', private.start_bank_payout('00000000-0000-0000-0000-00000000a000', 'fp_two', 'ba_2', 5000, 'gbp');
+select is(private.bank_payout_seen('acct_test', 'po_ours', (select v::text from ids where k = 'bp')), true,
+  'payout.created for our payout saves the Stripe id');
+select is(private.bank_payout_seen('acct_test', 'po_theirs', null), false, 'a payout we did not make is flagged');
+select is((select count(*)::int from private.outbox where kind = 'staff.unexpected_payout'), 2, 'and every admin is alerted');
+select private.bank_payout_status('po_unknown', 'paid');
+select is((select count(*)::int from private.outbox where kind = 'staff.unexpected_payout'), 4, 'payout.paid with no row alerts too');
 select private.vendor_bank_seen('acct_test', 'fp_three', 'Barclays', '1111', 'Brightly Ltd');
 select is((select count(*)::int from private.bank_payouts_due()), 0, 'a new bank needs a new check');
 

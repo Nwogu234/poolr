@@ -86,6 +86,12 @@ async function handle(event: Stripe.Event): Promise<void> {
     case "account.updated": {
       if (!event.account) return; // Connect events only
       const account = await s.accounts.retrieve(id);
+      const interval = account.settings?.payouts?.schedule?.interval ?? "unknown";
+      if (interval !== "manual") {
+        // Payouts stay manual: money reaches a bank only after the bank check.
+        await s.accounts.update(account.id, { settings: { payouts: { schedule: { interval: "manual" } } } });
+        await sql`select private.payout_schedule_reset(${account.id}, ${interval})`;
+      }
       await sql`
         update public.vendor_terms t set payouts_enabled = ${
         account.payouts_enabled === true
@@ -109,6 +115,21 @@ async function handle(event: Stripe.Event): Promise<void> {
       if (!current) return;
       await sql`select private.vendor_bank_seen(${event.account}, ${current.fingerprint}, ${current.bank_name},
                                                 ${current.last4}, ${current.account_holder_name})`;
+      return;
+    }
+    case "payout.created": {
+      if (!event.account) return;
+      const payout = await s.payouts.retrieve(id, {}, { stripeAccount: event.account });
+      const [{ ours }] = await sql`select private.bank_payout_seen(${event.account}, ${payout.id},
+                                                                   ${
+        payout.metadata?.bank_payout_id ?? null
+      }) as ours`;
+      if (!ours && payout.status === "pending") {
+        // Not created by payout-runner: stop it (admins are already alerted).
+        await s.payouts.cancel(payout.id, {}, { stripeAccount: event.account }).catch((e) =>
+          console.error(`could not cancel payout ${payout.id}: ${(e as Error).message}`)
+        );
+      }
       return;
     }
     case "payout.paid":

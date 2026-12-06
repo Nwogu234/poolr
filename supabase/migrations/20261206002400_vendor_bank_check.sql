@@ -391,3 +391,111 @@ begin
   revoke all on function private.bank_check_number_gone() from public, anon, authenticated;
   revoke all on function private.bank_check_on_change() from public, anon, authenticated;
 end $$;
+
+-- ---------------------------------------------------------------------------
+-- Keeping payouts manual (Express users could otherwise change the schedule
+-- or pay themselves out) and spotting payouts we did not create (Gilfoyle).
+-- ---------------------------------------------------------------------------
+create or replace function private.alert_admins(p_kind text, p_payload jsonb) returns void
+language sql security definer set search_path = '' as $$
+  insert into private.outbox (kind, user_id, payload)
+  select p_kind, s.user_id, p_payload from public.staff s where s.role = 'admin' and s.active;
+$$;
+
+create or replace function private.vendor_stripe_accounts() returns table (vendor_id uuid, stripe_account_id text)
+language sql stable security definer set search_path = '' as $$
+  select vendor_id, stripe_account_id from private.vendor_payment_accounts where stripe_account_id is not null
+$$;
+
+create or replace function private.payout_schedule_reset(p_stripe_account text, p_was text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_vendor uuid;
+begin
+  select vendor_id into v_vendor from private.vendor_payment_accounts where stripe_account_id = p_stripe_account;
+  perform private.alert_admins('staff.payout_schedule_reset', jsonb_build_object('vendor_id', v_vendor, 'was', left(p_was, 20)));
+  perform private.audit_as('stripe', 'vendor.payout_schedule_reset', 'vendor', v_vendor::text, jsonb_build_object('was', left(p_was, 20)));
+end $$;
+
+-- payout.created on a vendor account: ours (save the Stripe id, which also
+-- heals a timed-out create) or not (the caller cancels it; admins alerted).
+create or replace function private.bank_payout_seen(p_stripe_account text, p_stripe_payout text, p_bank_payout_id text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare v_vendor uuid; v_id uuid;
+begin
+  select vendor_id into v_vendor from private.vendor_payment_accounts where stripe_account_id = p_stripe_account;
+  if exists (select 1 from private.bank_payouts where stripe_payout_id = p_stripe_payout and vendor_id = v_vendor) then return true; end if;
+  if p_bank_payout_id ~ '^[0-9a-f-]{36}$' then
+    update private.bank_payouts set stripe_payout_id = p_stripe_payout, status = 'in_transit', updated_at = now()
+     where id = p_bank_payout_id::uuid and vendor_id = v_vendor and stripe_payout_id is null
+    returning id into v_id;
+    if v_id is not null then return true; end if;
+  end if;
+  perform private.alert_admins('staff.unexpected_payout', jsonb_build_object('vendor_id', v_vendor, 'stripe_payout_id', p_stripe_payout));
+  perform private.audit_as('stripe', 'vendor.unexpected_payout', 'vendor', v_vendor::text, jsonb_build_object('payout', p_stripe_payout));
+  return false;
+end $$;
+
+-- A final payout status for a payout we have no row for is an alert too.
+create or replace function private.bank_payout_status(p_stripe_payout text, p_status text, p_failure text default null)
+returns void language plpgsql security definer set search_path = '' as $$
+declare b private.bank_payouts;
+begin
+  if not exists (select 1 from private.bank_payouts where stripe_payout_id = p_stripe_payout) then
+    perform private.alert_admins('staff.unexpected_payout', jsonb_build_object('stripe_payout_id', p_stripe_payout, 'status', p_status));
+    return;
+  end if;
+  update private.bank_payouts set status = p_status, failure_code = left(p_failure, 80), updated_at = now()
+   where stripe_payout_id = p_stripe_payout and status not in ('paid', 'failed', 'canceled') and p_status in ('paid', 'failed', 'canceled')
+  returning * into b;
+  if b.id is null then return; end if;
+  if p_status = 'paid' then
+    perform private.notify('payout.paid', null, jsonb_build_object('amount_minor', b.amount_minor, 'currency', b.currency),
+                           null, b.vendor_id);
+  else
+    perform private.notify('payout.bank_failed', null, jsonb_build_object('amount_minor', b.amount_minor, 'currency', b.currency),
+                           null, b.vendor_id);
+    insert into private.outbox (kind, payload) values ('staff.bank_payout_failed', jsonb_build_object('vendor_id', b.vendor_id,
+                                                         'failure', left(p_failure, 80)));
+  end if;
+end $$;
+
+-- Staff list with the open check, so three views never strand a vendor.
+create or replace function public.bank_checks_needed() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform private.uid();
+  if not private.is_staff('finance') then perform private.err('NOT_ALLOWED'); end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('vendor_id', v.id, 'business_name', v.business_name,
+      'company_number', v.company_number, 'vendor_status', v.status, 'bank_changed_at', a.bank_changed_at,
+      'check', private.bank_check_state(v.id),
+      'open_check_id', c.id, 'reveal_count', coalesce(c.reveal_count, 0), 'revealed_by',
+      (select display_name from public.staff where user_id = c.revealed_by)) order by a.bank_changed_at nulls first)
+    from private.vendor_payment_accounts a join public.vendors v on v.id = a.vendor_id
+    left join private.vendor_bank_checks c on c.vendor_id = a.vendor_id and c.fingerprint = a.bank_fingerprint and c.status = 'pending'
+   where a.bank_fingerprint is not null and not private.bank_check_ok(v.id)
+     and v.status not in ('declined', 'left')), '[]');
+end $$;
+
+-- Staff below finance see the status only.
+create or replace function public.vendor_bank_check_status(p_vendor_id uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare v jsonb;
+begin
+  perform private.uid();
+  if not (private.is_vendor_member(p_vendor_id, '{owner,finance}') or private.is_staff()) then perform private.err('NOT_ALLOWED'); end if;
+  v := coalesce(private.bank_check_state(p_vendor_id), jsonb_build_object('status', 'no_bank', 'number_on_file', false));
+  if not private.is_vendor_member(p_vendor_id, '{owner,finance}') and not private.is_staff('finance') then
+    return jsonb_build_object('status', v ->> 'status', 'checked_at', v -> 'checked_at');
+  end if;
+  return v;
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['alert_admins(text,jsonb)', 'vendor_stripe_accounts()', 'payout_schedule_reset(text,text)',
+                           'bank_payout_seen(text,text,text)'] loop
+    execute format('revoke all on function private.%s from public, anon, authenticated', f);
+    execute format('grant execute on function private.%s to service_role', f);
+  end loop;
+end $$;
