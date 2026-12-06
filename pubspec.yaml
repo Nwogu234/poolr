@@ -8,6 +8,7 @@ environment:
 
 workspace:
   - packages/poolr_core
+  - packages/poolr_test
   - packages/poolr_ui
 
 dev_dependencies:

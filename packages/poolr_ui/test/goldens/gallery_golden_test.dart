@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:poolr_test/poolr_test.dart';
 import 'package:poolr_ui/poolr_ui.dart';
-import 'package:poolr_ui/testing.dart';
 
 /// One phone-width board showing every shared component, so a visual
 /// change to the design system shows up in review as an image diff.

@@ -11,7 +11,7 @@ Poolr's design system, taken from the locked UI canvas.
   `GroupLabel`, `SettingsGroup`, `SettingsItem`, `PoolrTabBar`, `ScreenHeader`,
   `BottomActionBar`, `SeatDots`, `PoolProgressBar`, `HeroSeatBar`, `TierPrices`,
   `PoolrWordmark`, `PoolrAppIcon`.
-- `package:poolr_ui/testing.dart`: `loadPoolrFonts()` and `precacheImages()` for golden tests.
+- Golden test helpers live in the dev-only `packages/poolr_test`.
 
 Fonts: Bricolage Grotesque and DM Sans, bundled under the SIL Open Font License
 (`assets/fonts/OFL.txt`), so the apps never fetch fonts at runtime.

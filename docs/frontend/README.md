@@ -38,7 +38,7 @@ resolves everything and there is a single `pubspec.lock`.
   text contrast meets WCAG AA (checked in widget tests with `textContrastGuideline`),
   and text scales with the system setting.
 - **Tests:** widget tests for behaviour, golden tests for key screens. Goldens are
-  rendered with the real fonts (`loadPoolrFonts` in `package:poolr_ui/testing.dart`).
+  rendered with the real fonts (`loadPoolrFonts` in the dev-only `packages/poolr_test`).
   Regenerate with `flutter test --update-goldens` and review the image diff in the PR.
 
 ## Running
