@@ -55,10 +55,10 @@ Cross-business reads are RPCs, not views: `my_pools(p_business_id)`, `pool_membe
 
 | Table | Key fields | Read by |
 | --- | --- | --- |
-| `connect_pools` | `id`, `vendor_name`, `vendor_website`, `product_name`, `created_by`, `share_slug`, `status` (open/closed/vendor_joined) | public (signed in) |
-| `connect_pool_members` | `connect_pool_id`, `business_id`, `user_id` | connect pool members |
-| `connect_pool_comments` | as pool comments | connect pool members |
-| `vendor_invites` | `connect_pool_id`, `email`, `invited_by`, `sent_at` | staff (demand signal) |
+| `connect_pools` | `id`, `vendor_name`, `vendor_key` (normalised name), `vendor_website`, `product_name`, `country_code`, `business_id` (starter), `share_slug`, `status` (open/closed/vendor_joined), `vendor_id` | through `connect_pool` RPC |
+| `connect_pool_members` | `connect_pool_id`, `business_id`, `user_id` | through `connect_pool` RPC |
+| `connect_pool_comments` | `parent_id`, `author_id`, `business_id`, `body`, `deleted_at` | through `connect_pool` RPC |
+| `private.vendor_invites` | `connect_pool_id`, `business_id`, `email`, `invited_by` | staff via `connect_demand` |
 
 ## Money
 
@@ -85,7 +85,7 @@ Cross-business reads are RPCs, not views: `my_pools(p_business_id)`, `pool_membe
 
 | Table | Key fields | Read by |
 | --- | --- | --- |
-| `resource_posts` | `id`, `kind` (freebie/new_vendor/guide/member_guide/event/sponsored), `title`, `body`, `link`, `image_path`, `author_id`, `vendor_id`, `country_code`, `event_at`, `status`, `ai_check jsonb` | public sees published; author sees own; staff |
+| `resource_posts` | `id`, `kind` (freebie/guide/member_guide/event/sponsored), `title`, `body`, `link`, `image_path`, `author_id`, `business_id`, `vendor_id`, `category_id`, `country_code` (null = all), `town`, `event_at`, `read_minutes`, `status` (pending/question/published/rejected/withdrawn), `ai_check jsonb`, `review_note`, `published_at` | signed in see published; author sees own; staff. "New on Poolr" cards come from `vendors` in the feed |
 | `event_rsvps` | `post_id`, `user_id` | self |
 | `search_events` | `user_id`, `query`, `category_id`, `results`, `created_at` | staff (demand) |
 
@@ -93,8 +93,8 @@ Cross-business reads are RPCs, not views: `my_pools(p_business_id)`, `pool_membe
 
 | Table | Key fields | Read by |
 | --- | --- | --- |
-| `notifications` | `id`, `user_id`, `kind`, `title`, `body`, `link`, `read_at`, `created_at` | self |
-| `push_tokens` | `user_id`, `token`, `platform` | self |
+| `notifications` | `id`, `user_id`, `kind`, `category`, `business_id`, `vendor_id`, `payload jsonb`, `needs_action`, `read_at`, `created_at` (copy is built in the app from kind + payload) | self (realtime) |
+| `private.push_tokens` | `user_id`, `token`, `platform` | nobody (RPCs only) |
 | `notification_prefs` | `user_id`, `kind`, `push`, `email` | self |
 
 ## Platform
@@ -112,7 +112,8 @@ Cross-business reads are RPCs, not views: `my_pools(p_business_id)`, `pool_membe
 | Bucket | Path pattern | Access |
 | --- | --- | --- |
 | `avatars` | `{user_id}/…` | public read, owner write |
-| `logos` | `business/{id}/…`, `vendor/{id}/…` | public read, team write |
+| `logos` | `business/{id}/…`, `vendor/{id}/…` (png/jpeg/webp, 2 MB) | public read; the business or vendor owner writes |
+| `resource-images` | `{uid}/…` (png/jpeg/webp, 5 MB) | uploader and staff; everyone once the post is published |
 | `vetting` | `{vendor_id}/…` | vendor team + staff |
 | `evidence` | `dispute/{dispute_id}/…` | dispute parties + staff |
 | `resources` | `{post_id}/…` | public read, author write |
