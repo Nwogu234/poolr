@@ -27,6 +27,7 @@ class Vendor {
     this.about,
     this.reviewCount = 0,
     this.featuredReview,
+    this.logoUrl,
   }) : legalName = legalName ?? name;
 
   final String id;
@@ -60,6 +61,10 @@ class Vendor {
   final String? about;
   final int reviewCount;
   final VendorReview? featuredReview;
+
+  /// Public URL of the uploaded logo (`vendors.logo_path` in the `logos`
+  /// bucket), or null to show the letter logo in [brandColor].
+  final String? logoUrl;
 
   bool get isInspected => grade != Grade.vetted;
 }
