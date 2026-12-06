@@ -11,6 +11,12 @@ abstract final class PoolrDates {
   static String month(DateTime d, {DateTime? relativeTo}) =>
       relativeTo == null || relativeTo.year == d.year ? DateFormat('MMMM', _locale).format(d) : monthYear(d);
 
+  /// "3 Dec".
+  static String dayMonthShort(DateTime d) => DateFormat('d MMM', _locale).format(d);
+
+  /// True when both fall on the same calendar day.
+  static bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
   /// "14 October".
   static String dayMonth(DateTime d) => DateFormat('d MMMM', _locale).format(d);
 

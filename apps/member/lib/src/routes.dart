@@ -24,6 +24,15 @@ abstract final class Routes {
 
   static const inbox = '/inbox'; // 2b
 
+  /// Pool page (9).
+  static String pool(String poolId) => '/pools/$poolId';
+
+  /// "You're in" (7), right after joining.
+  static String joined(String poolId) => '/pools/$poolId/joined';
+
+  /// Pool comments (9f).
+  static String comments(String poolId) => '/pools/$poolId/comments';
+
   /// Invite link (board 1), e.g. /p/payflow-bright-dental.
   static String invite(String slug) => '/p/$slug';
 

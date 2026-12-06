@@ -1,11 +1,14 @@
 import '../models/account.dart';
+import '../models/comment.dart';
 import '../models/deal.dart';
 import '../models/inbox.dart';
 import '../models/inspection.dart';
 import '../models/money.dart';
+import '../models/my_pools.dart';
 import '../models/pool.dart';
 import '../models/pool_preview.dart';
 import '../models/vendor.dart';
+import '../models/wallet.dart';
 
 /// Sample data copied from the locked UI boards. The names and prices are
 /// examples only (spec section 1); they are never shipped to production.
@@ -73,8 +76,8 @@ abstract final class SampleData {
     vendor: clearcall,
     category: 'Business phones',
     dealType: DealType.monthly,
-    normalPrice: const Money.whole(24, gbp),
-    tierPrices: const {3: Money.whole(18, gbp), 4: Money.whole(16, gbp), 5: Money.whole(14, gbp)},
+    normalPrice: const Money.whole(52, gbp),
+    tierPrices: const {3: Money.whole(46, gbp), 4: Money.whole(42, gbp), 5: Money.whole(38, gbp)},
   );
 
   static final payflowDeal = Deal(
@@ -332,4 +335,151 @@ abstract final class SampleData {
       at: DateTime(2026, 12, 2, 9),
     ),
   ];
+
+  // ---- My Pools (board 8), the Payflow pool page (9) and comments (9f) ----
+
+  static final harlowPhysio2 = PoolMember(businessName: 'Harlow Physio Ltd', joinedAt: DateTime(2026, 12, 6, 17));
+
+  static final myPayflowPool = Pool(
+    id: 'p_payflow_1',
+    deal: payflowDeal,
+    number: 1,
+    status: PoolStatus.forming,
+    startedBy: 'Aisha Okafor, Bright Dental',
+    members: [brightDental, harlowPhysio2],
+  );
+
+  static final brightdesk = const Vendor(
+    id: 'v_brightdesk',
+    name: 'Brightdesk',
+    tagline: 'Help desk for small teams',
+    grade: Grade.good,
+    brandColor: 0xFF9AA6BF,
+  );
+
+  static final brightdeskDeal = Deal(
+    id: 'd_brightdesk',
+    vendor: brightdesk,
+    category: 'Customer support',
+    dealType: DealType.monthly,
+    normalPrice: const Money.whole(30, gbp),
+    tierPrices: const {3: Money.whole(22, gbp), 4: Money.whole(20, gbp), 5: Money.whole(18, gbp)},
+    term: const PoolTerm.fixed(6),
+  );
+
+  static List<PoolMember> _members(int n, {bool withYou = true}) => [
+    if (withYou) PoolMember(businessName: 'Bright Dental Ltd', joinedAt: DateTime(2026, 9), isYou: true),
+    for (var i = withYou ? 1 : 0; i < n; i++)
+      PoolMember(businessName: 'Business ${i + 1}', joinedAt: DateTime(2026, 9)),
+  ];
+
+  static final myPools = [
+    MyPool(
+      seatId: 's_payflow',
+      seatStatus: SeatStatus.pledged,
+      pool: myPayflowPool,
+      priceNow: const Money.whole(38, gbp),
+      shareSlug: 'payflow-bright-dental',
+    ),
+    MyPool(
+      seatId: 's_shieldbox',
+      seatStatus: SeatStatus.active,
+      pool: Pool(
+        id: 'p_shieldbox_2',
+        deal: shieldboxDeal,
+        number: 2,
+        status: PoolStatus.live,
+        startedBy: 'Kettle & Co',
+        members: _members(4),
+      ),
+      priceNow: const Money.whole(24, gbp),
+      shareSlug: 'shieldbox-kettle',
+      nextBillAt: DateTime(2026, 12, 12),
+    ),
+    MyPool(
+      seatId: 's_clearcall',
+      seatStatus: SeatStatus.active,
+      pool: Pool(
+        id: 'p_clearcall_1',
+        deal: clearcallDeal,
+        number: 1,
+        status: PoolStatus.live,
+        startedBy: 'Bright Dental',
+        members: _members(5),
+      ),
+      priceNow: const Money.whole(38, gbp),
+      shareSlug: 'clearcall-bright-dental',
+      nextBillAt: DateTime(2026, 12, 20),
+    ),
+    MyPool(
+      seatId: 's_brightdesk',
+      seatStatus: SeatStatus.ended,
+      pool: Pool(
+        id: 'p_brightdesk_1',
+        deal: brightdeskDeal,
+        number: 1,
+        status: PoolStatus.ended,
+        startedBy: 'Northside Vets',
+        members: _members(4),
+      ),
+      priceNow: const Money.whole(20, gbp),
+      shareSlug: 'brightdesk-northside',
+      endedAt: DateTime(2026, 11),
+    ),
+  ];
+
+  static final myPoolsSummary = MyPoolsSummary(
+    monthlyTotal: const Money.whole(62, gbp),
+    savedThisYear: const Money.whole(418, gbp),
+    nextPayment: NextPayment(
+      amount: const Money.whole(24, gbp),
+      vendorName: 'Shieldbox',
+      dueAt: DateTime(2026, 12, 12),
+    ),
+  );
+
+  static const businessCard = PaymentCard(id: 'pm_4242', brand: 'visa', last4: '4242', isDefault: true);
+
+  static const invoiceEmail = 'accounts@brightdental.co.uk';
+
+  static final payflowComments = PoolComments(
+    vendorReplyHours: 24,
+    comments: [
+      PoolComment(
+        id: 'c1',
+        body: "Asked my accountant, she's happy with the VAT invoices.",
+        createdAt: DateTime(2026, 12, 4, 18),
+        authorFirstName: 'Aisha',
+        authorBusinessName: 'Bright Dental Ltd',
+        authorStanding: Standing.trusted,
+        likes: 3,
+        isMine: true,
+      ),
+      PoolComment(
+        id: 'c2',
+        parentId: 'c1',
+        body: 'Good to know. Do the invoices show the pool price or the normal price?',
+        createdAt: DateTime(2026, 12, 5, 10),
+        authorFirstName: 'Sam',
+        authorBusinessName: 'Harlow Physio Ltd',
+      ),
+      PoolComment(
+        id: 'c3',
+        parentId: 'c1',
+        body: 'The pool price you actually pay, with VAT shown. Your accountant can download them from Payments.',
+        createdAt: DateTime(2026, 12, 5, 12),
+        authorFirstName: 'Payflow',
+        isVendor: true,
+        likes: 2,
+      ),
+      PoolComment(
+        id: 'c4',
+        body: 'Can you import our staff from Sage before the pool starts?',
+        createdAt: DateTime(2026, 12, 6, 14),
+        authorFirstName: 'Sam',
+        authorBusinessName: 'Harlow Physio Ltd',
+        isQuestion: true,
+      ),
+    ],
+  );
 }

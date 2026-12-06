@@ -17,6 +17,10 @@ import 'features/onboarding/email_code_screen.dart';
 import 'features/onboarding/email_entry_screen.dart';
 import 'features/onboarding/interests_screen.dart';
 import 'features/onboarding/welcome_screen.dart';
+import 'features/pools/comments_screen.dart';
+import 'features/pools/joined_screen.dart';
+import 'features/pools/my_pools_screen.dart';
+import 'features/pools/pool_screen.dart';
 import 'l10n.dart';
 import 'providers.dart';
 import 'routes.dart';
@@ -80,6 +84,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(path: Routes.inbox, builder: (_, _) => const InboxScreen()),
+      GoRoute(
+        path: '/pools/:id',
+        builder: (_, s) => PoolScreen(poolId: s.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'joined',
+            builder: (_, s) => JoinedScreen(poolId: s.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: 'comments',
+            builder: (_, s) => CommentsScreen(poolId: s.pathParameters['id']!),
+          ),
+        ],
+      ),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => HomeShell(shell: shell),
         branches: [
@@ -95,12 +113,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.pools,
-                builder: (context, _) => UpcomingTab(title: context.l10n.tabPools),
-              ),
-            ],
+            routes: [GoRoute(path: Routes.pools, builder: (_, _) => const MyPoolsScreen())],
           ),
         ],
       ),

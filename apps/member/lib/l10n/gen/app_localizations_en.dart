@@ -904,6 +904,514 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inboxEmpty => 'Nothing here yet.';
 
   @override
+  String pledgeJoiningAs(String vendor) {
+    return 'Joining the $vendor pool as';
+  }
+
+  @override
+  String pledgeBusinessLine(String business, String number) {
+    return '$business · $number';
+  }
+
+  @override
+  String get closeTooltip => 'Close';
+
+  @override
+  String get pledgeYouPay => 'You\'ll pay, per month, all in';
+
+  @override
+  String get pledgeYouPayOnce => 'You\'ll pay once, all in';
+
+  @override
+  String get orLess => 'or less';
+
+  @override
+  String tierChip(int n, String price) {
+    return '$n in: $price';
+  }
+
+  @override
+  String get pledgeNothingTodayLead => 'Nothing is charged today.';
+
+  @override
+  String pledgeNothingTodayBody(String nth) {
+    return ' You\'ll be charged when the $nth business joins. We\'ll tell you first.';
+  }
+
+  @override
+  String get pledgeChangeMindLead => 'Change your mind?';
+
+  @override
+  String get pledgeChangeMindBody => ' Cancel any time before the pool starts.';
+
+  @override
+  String pledgeFixedLead(int months) {
+    return '$months-month pool.';
+  }
+
+  @override
+  String pledgeFixedBody(String price, int protected) {
+    return ' Leave early only if someone takes your seat. Then $price, or join a new pool. If someone else leaves, your price is protected for up to $protected months.';
+  }
+
+  @override
+  String get pledgeRollingLead => 'Rolling pool.';
+
+  @override
+  String pledgeRollingBody(int days, int protected) {
+    return ' Leave with $days days\' notice. If someone else leaves, your price is protected for up to $protected months.';
+  }
+
+  @override
+  String cardLine(String last4) {
+    return 'Business card ·· $last4';
+  }
+
+  @override
+  String vatInvoiceTo(String email) {
+    return 'VAT invoice to $email';
+  }
+
+  @override
+  String get change => 'Change';
+
+  @override
+  String get joinPayNothing => 'Join the pool, pay nothing today';
+
+  @override
+  String get agreePoolTermsLead => 'By joining you agree to the ';
+
+  @override
+  String get poolTermsLink => 'pool terms';
+
+  @override
+  String get noCardYet => 'Add a card to join';
+
+  @override
+  String get youreIn => 'You\'re in';
+
+  @override
+  String joinedMoreToStart(int count, String vendor) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more businesses and the $vendor pool starts. Nothing has been charged.',
+      one: '1 more business and the $vendor pool starts. Nothing has been charged.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String joinedStartedNow(String vendor, String price) {
+    return 'The $vendor pool has started. Everyone is charged $price today.';
+  }
+
+  @override
+  String joinedSeatsNote(int start, int max) {
+    return 'You are the highlighted seat. $start businesses start the pool, $max is the most.';
+  }
+
+  @override
+  String get knowSomeone => 'Know someone who\'d want this?';
+
+  @override
+  String knowSomeoneSub(int max, String price) {
+    return 'Each business that joins lowers everyone\'s price. At $max, you\'d all pay $price a month.';
+  }
+
+  @override
+  String get shareWhatsApp => 'WhatsApp';
+
+  @override
+  String get shareLinkedIn => 'LinkedIn';
+
+  @override
+  String get shareEmail => 'Email';
+
+  @override
+  String get shareCopyLink => 'Copy link';
+
+  @override
+  String get linkCopied => 'Link copied';
+
+  @override
+  String shareMessageMonthly(String vendor, String price, String usual, int n) {
+    return 'I\'m pooling with a few businesses to get $vendor for $price a month instead of $usual. Want in? Nobody pays until $n of us join.';
+  }
+
+  @override
+  String shareMessageOneOff(String vendor, String price, String usual, int n) {
+    return 'I\'m pooling with a few businesses to get $vendor for $price instead of $usual a month. Want in? Nobody pays until $n of us join.';
+  }
+
+  @override
+  String shareEmailSubject(String vendor) {
+    return 'Join our $vendor pool on Poolr';
+  }
+
+  @override
+  String get editMessage => 'Edit message';
+
+  @override
+  String get doneEditing => 'Done';
+
+  @override
+  String get goToMyPool => 'Go to my pool';
+
+  @override
+  String get followOnWebLead => 'You can follow your pool on the web. Want alerts on your phone? ';
+
+  @override
+  String get getTheApp => 'Get the app';
+
+  @override
+  String get followOnWebTail => ' and sign in with the same email.';
+
+  @override
+  String get myPoolsTitle => 'My Pools';
+
+  @override
+  String get startAPool => 'Start a pool';
+
+  @override
+  String get youPayMonthly => 'You pay each month';
+
+  @override
+  String get savedThisYear => 'Saved so far this year';
+
+  @override
+  String nextPaymentLine(String amount, String vendor, String date) {
+    return 'Next payment $amount to $vendor on $date';
+  }
+
+  @override
+  String get groupNeedsYou => 'Needs you';
+
+  @override
+  String get groupLive => 'Live pools';
+
+  @override
+  String get groupFinished => 'Finished';
+
+  @override
+  String poolOfToStart(int count, int joined, int start) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$joined of $start · $count more to start',
+      one: '$joined of $start · 1 more to start',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String livePoolLine(String price, int count) {
+    return '$price/month · $count businesses';
+  }
+
+  @override
+  String livePoolFull(String price, int count) {
+    return '$price/month · $count businesses · full';
+  }
+
+  @override
+  String endedPoolLine(int months, String date) {
+    return '$months-month pool ended $date';
+  }
+
+  @override
+  String endedLine(String date) {
+    return 'Ended $date';
+  }
+
+  @override
+  String get statusShareIt => 'Share it';
+
+  @override
+  String get statusLive => 'Live';
+
+  @override
+  String get statusEnded => 'Ended';
+
+  @override
+  String get noPoolsYet => 'You\'re not in any pools yet. Join one from Poolr Deals.';
+
+  @override
+  String poolTitle(String vendor) {
+    return '$vendor pool';
+  }
+
+  @override
+  String startedByLine(String who) {
+    return 'Started by $who';
+  }
+
+  @override
+  String get backToMyPools => 'Back to My Pools';
+
+  @override
+  String get waitingToStart => 'Waiting to start';
+
+  @override
+  String poolLiveHero(int count) {
+    return 'Live · $count businesses';
+  }
+
+  @override
+  String heroToUnlock(int count, String price, int pct) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more to unlock $price, $pct% off',
+      one: '1 more to unlock $price, $pct% off',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String heroPaying(String price) {
+    return 'You\'re paying $price a month';
+  }
+
+  @override
+  String heroJoined(int count) {
+    return '$count joined';
+  }
+
+  @override
+  String heroStartsAt(int n) {
+    return 'starts at $n';
+  }
+
+  @override
+  String heroFullAt(int n) {
+    return 'full at $n';
+  }
+
+  @override
+  String get inviteABusiness => 'Invite a business';
+
+  @override
+  String get yourPrice => 'Your price';
+
+  @override
+  String tierAt(int n) {
+    return 'At $n';
+  }
+
+  @override
+  String chargedWhenStarts(String price, String nth, String last4) {
+    return 'You\'ll be charged $price when the $nth business joins, then monthly. Your card ·· $last4 is saved, not charged.';
+  }
+
+  @override
+  String get whosIn => 'Who\'s in';
+
+  @override
+  String startedThePool(String date) {
+    return 'Started the pool · $date';
+  }
+
+  @override
+  String get joinedToday => 'Joined today';
+
+  @override
+  String joinedOn(String date) {
+    return 'Joined $date';
+  }
+
+  @override
+  String get openSeat => 'Open seat';
+
+  @override
+  String get membersPrivacy => 'Members see business names only, never card or contact details.';
+
+  @override
+  String get commentsTitle => 'Comments';
+
+  @override
+  String seeAllCount(int count) {
+    return 'See all $count';
+  }
+
+  @override
+  String replyCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Reply · $count replies',
+      one: 'Reply · 1 reply',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get replyLabel => 'Reply';
+
+  @override
+  String get addAComment => 'Add a comment';
+
+  @override
+  String get dictateComment => 'Dictate a comment';
+
+  @override
+  String get paymentsTitle => 'Payments';
+
+  @override
+  String get noPaymentsYet => 'No payments yet. Your first one will show here with its VAT invoice.';
+
+  @override
+  String get poolTerms => 'Pool terms';
+
+  @override
+  String get cancelMyPledge => 'Cancel my pledge';
+
+  @override
+  String get freeUntilPoolStarts => 'Free until the pool starts';
+
+  @override
+  String get cancelPledgeTitle => 'Cancel your pledge?';
+
+  @override
+  String cancelPledgeBody(String vendor) {
+    return 'Your seat in the $vendor pool will be freed. You won\'t be charged.';
+  }
+
+  @override
+  String get keepMyPledge => 'Keep my pledge';
+
+  @override
+  String commentsHeader(String vendor) {
+    return '$vendor pool · Comments';
+  }
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String filterQuestions(String vendor) {
+    return 'Questions for $vendor';
+  }
+
+  @override
+  String get filterPinned => 'Pinned';
+
+  @override
+  String get pinnedLead => 'Pinned by Poolr:';
+
+  @override
+  String pinnedBody(String vendor) {
+    return ' Comments are visible to everyone in this pool and to $vendor. Never share card or bank details here.';
+  }
+
+  @override
+  String get badgeTrusted => 'Trusted';
+
+  @override
+  String get badgeLongStanding => 'Long-standing';
+
+  @override
+  String get badgeVendor => 'Vendor';
+
+  @override
+  String questionFor(String vendor) {
+    return 'QUESTION FOR $vendor';
+  }
+
+  @override
+  String waitingForVendor(String vendor, String within) {
+    return 'Waiting for $vendor · they usually reply within $within';
+  }
+
+  @override
+  String get withinADay => 'a day';
+
+  @override
+  String withinHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count hours', one: 'an hour');
+    return '$_temp0';
+  }
+
+  @override
+  String withinDays(int count) {
+    return '$count days';
+  }
+
+  @override
+  String get commentsFooter => 'Comments stay with the pool. Replies go into threads, so nothing gets lost.';
+
+  @override
+  String askVendor(String vendor) {
+    return 'Ask $vendor';
+  }
+
+  @override
+  String get sendComment => 'Send';
+
+  @override
+  String replyingTo(String name) {
+    return 'Replying to $name';
+  }
+
+  @override
+  String get cancelReply => 'Cancel';
+
+  @override
+  String get commentHasPaymentDetails => 'For your safety, comments can\'t include card or bank details.';
+
+  @override
+  String get commentRateLimited => 'You\'re posting quickly. Wait a moment and try again.';
+
+  @override
+  String likeCount(int count) {
+    return 'Like, $count';
+  }
+
+  @override
+  String get timeYesterday => 'yesterday';
+
+  @override
+  String timeDaysAgo(int count) {
+    return '$count days ago';
+  }
+
+  @override
+  String get inviteBusinesses => 'Invite businesses';
+
+  @override
+  String shareSheetSub(int count, String vendor) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$vendor pool · $count more start it. Each extra business lowers everyone\'s price.',
+      one: '$vendor pool · 1 more starts it. Each extra business lowers everyone\'s price.',
+      zero: '$vendor pool. Each extra business lowers everyone\'s price.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get orInviteByEmail => 'Or invite by email';
+
+  @override
+  String get businessEmailLabel => 'Business email';
+
+  @override
+  String get businessEmailHint => 'name@business.co.uk';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String inviteSent(String email) {
+    return 'Invite sent to $email';
+  }
+
+  @override
+  String get sharePrivacy =>
+      'People you invite see the deal, the vendor\'s grade and who\'s in. They don\'t see your card or contact details.';
+
+  @override
   String invitedYouFromTitle(String name, String business, String vendor) {
     return '$name from $business has invited you to pool on $vendor';
   }

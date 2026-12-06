@@ -850,6 +850,562 @@
     }
   },
   "inboxEmpty": "Nothing here yet.",
+  "pledgeJoiningAs": "Joining the {vendor} pool as",
+  "@pledgeJoiningAs": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "pledgeBusinessLine": "{business} · {number}",
+  "@pledgeBusinessLine": {
+    "placeholders": {
+      "business": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "closeTooltip": "Close",
+  "pledgeYouPay": "You'll pay, per month, all in",
+  "pledgeYouPayOnce": "You'll pay once, all in",
+  "orLess": "or less",
+  "tierChip": "{n} in: {price}",
+  "@tierChip": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "pledgeNothingTodayLead": "Nothing is charged today.",
+  "pledgeNothingTodayBody": " You'll be charged when the {nth} business joins. We'll tell you first.",
+  "@pledgeNothingTodayBody": {
+    "placeholders": {
+      "nth": {
+        "type": "String"
+      }
+    }
+  },
+  "pledgeChangeMindLead": "Change your mind?",
+  "pledgeChangeMindBody": " Cancel any time before the pool starts.",
+  "pledgeFixedLead": "{months}-month pool.",
+  "@pledgeFixedLead": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "pledgeFixedBody": " Leave early only if someone takes your seat. Then {price}, or join a new pool. If someone else leaves, your price is protected for up to {protected} months.",
+  "@pledgeFixedBody": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "protected": {
+        "type": "int"
+      }
+    }
+  },
+  "pledgeRollingLead": "Rolling pool.",
+  "pledgeRollingBody": " Leave with {days} days' notice. If someone else leaves, your price is protected for up to {protected} months.",
+  "@pledgeRollingBody": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "protected": {
+        "type": "int"
+      }
+    }
+  },
+  "cardLine": "Business card ·· {last4}",
+  "@cardLine": {
+    "placeholders": {
+      "last4": {
+        "type": "String"
+      }
+    }
+  },
+  "vatInvoiceTo": "VAT invoice to {email}",
+  "@vatInvoiceTo": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "change": "Change",
+  "joinPayNothing": "Join the pool, pay nothing today",
+  "agreePoolTermsLead": "By joining you agree to the ",
+  "poolTermsLink": "pool terms",
+  "noCardYet": "Add a card to join",
+  "youreIn": "You're in",
+  "joinedMoreToStart": "{count, plural, =1{1 more business and the {vendor} pool starts. Nothing has been charged.} other{{count} more businesses and the {vendor} pool starts. Nothing has been charged.}}",
+  "@joinedMoreToStart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "joinedStartedNow": "The {vendor} pool has started. Everyone is charged {price} today.",
+  "@joinedStartedNow": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "joinedSeatsNote": "You are the highlighted seat. {start} businesses start the pool, {max} is the most.",
+  "@joinedSeatsNote": {
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "knowSomeone": "Know someone who'd want this?",
+  "knowSomeoneSub": "Each business that joins lowers everyone's price. At {max}, you'd all pay {price} a month.",
+  "@knowSomeoneSub": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "shareWhatsApp": "WhatsApp",
+  "shareLinkedIn": "LinkedIn",
+  "shareEmail": "Email",
+  "shareCopyLink": "Copy link",
+  "linkCopied": "Link copied",
+  "shareMessageMonthly": "I'm pooling with a few businesses to get {vendor} for {price} a month instead of {usual}. Want in? Nobody pays until {n} of us join.",
+  "@shareMessageMonthly": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "usual": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "shareMessageOneOff": "I'm pooling with a few businesses to get {vendor} for {price} instead of {usual} a month. Want in? Nobody pays until {n} of us join.",
+  "@shareMessageOneOff": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      },
+      "usual": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "shareEmailSubject": "Join our {vendor} pool on Poolr",
+  "@shareEmailSubject": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "editMessage": "Edit message",
+  "doneEditing": "Done",
+  "goToMyPool": "Go to my pool",
+  "followOnWebLead": "You can follow your pool on the web. Want alerts on your phone? ",
+  "getTheApp": "Get the app",
+  "followOnWebTail": " and sign in with the same email.",
+  "myPoolsTitle": "My Pools",
+  "startAPool": "Start a pool",
+  "youPayMonthly": "You pay each month",
+  "savedThisYear": "Saved so far this year",
+  "nextPaymentLine": "Next payment {amount} to {vendor} on {date}",
+  "@nextPaymentLine": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "vendor": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "groupNeedsYou": "Needs you",
+  "groupLive": "Live pools",
+  "groupFinished": "Finished",
+  "poolOfToStart": "{count, plural, =1{{joined} of {start} · 1 more to start} other{{joined} of {start} · {count} more to start}}",
+  "@poolOfToStart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "joined": {
+        "type": "int"
+      },
+      "start": {
+        "type": "int"
+      }
+    }
+  },
+  "livePoolLine": "{price}/month · {count} businesses",
+  "@livePoolLine": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "livePoolFull": "{price}/month · {count} businesses · full",
+  "@livePoolFull": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "endedPoolLine": "{months}-month pool ended {date}",
+  "@endedPoolLine": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "endedLine": "Ended {date}",
+  "@endedLine": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "statusShareIt": "Share it",
+  "statusLive": "Live",
+  "statusEnded": "Ended",
+  "noPoolsYet": "You're not in any pools yet. Join one from Poolr Deals.",
+  "poolTitle": "{vendor} pool",
+  "@poolTitle": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "startedByLine": "Started by {who}",
+  "@startedByLine": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "backToMyPools": "Back to My Pools",
+  "waitingToStart": "Waiting to start",
+  "poolLiveHero": "Live · {count} businesses",
+  "@poolLiveHero": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "heroToUnlock": "{count, plural, =1{1 more to unlock {price}, {pct}% off} other{{count} more to unlock {price}, {pct}% off}}",
+  "@heroToUnlock": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "heroPaying": "You're paying {price} a month",
+  "@heroPaying": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "heroJoined": "{count} joined",
+  "@heroJoined": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "heroStartsAt": "starts at {n}",
+  "@heroStartsAt": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "heroFullAt": "full at {n}",
+  "@heroFullAt": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteABusiness": "Invite a business",
+  "yourPrice": "Your price",
+  "tierAt": "At {n}",
+  "@tierAt": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "chargedWhenStarts": "You'll be charged {price} when the {nth} business joins, then monthly. Your card ·· {last4} is saved, not charged.",
+  "@chargedWhenStarts": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "nth": {
+        "type": "String"
+      },
+      "last4": {
+        "type": "String"
+      }
+    }
+  },
+  "whosIn": "Who's in",
+  "startedThePool": "Started the pool · {date}",
+  "@startedThePool": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "joinedToday": "Joined today",
+  "joinedOn": "Joined {date}",
+  "@joinedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "openSeat": "Open seat",
+  "membersPrivacy": "Members see business names only, never card or contact details.",
+  "commentsTitle": "Comments",
+  "seeAllCount": "See all {count}",
+  "@seeAllCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replyCount": "{count, plural, =1{Reply · 1 reply} other{Reply · {count} replies}}",
+  "@replyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "replyLabel": "Reply",
+  "addAComment": "Add a comment",
+  "dictateComment": "Dictate a comment",
+  "paymentsTitle": "Payments",
+  "noPaymentsYet": "No payments yet. Your first one will show here with its VAT invoice.",
+  "poolTerms": "Pool terms",
+  "cancelMyPledge": "Cancel my pledge",
+  "freeUntilPoolStarts": "Free until the pool starts",
+  "cancelPledgeTitle": "Cancel your pledge?",
+  "cancelPledgeBody": "Your seat in the {vendor} pool will be freed. You won't be charged.",
+  "@cancelPledgeBody": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "keepMyPledge": "Keep my pledge",
+  "commentsHeader": "{vendor} pool · Comments",
+  "@commentsHeader": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "filterAll": "All",
+  "filterQuestions": "Questions for {vendor}",
+  "@filterQuestions": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "filterPinned": "Pinned",
+  "pinnedLead": "Pinned by Poolr:",
+  "pinnedBody": " Comments are visible to everyone in this pool and to {vendor}. Never share card or bank details here.",
+  "@pinnedBody": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "badgeTrusted": "Trusted",
+  "badgeLongStanding": "Long-standing",
+  "badgeVendor": "Vendor",
+  "questionFor": "QUESTION FOR {vendor}",
+  "@questionFor": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingForVendor": "Waiting for {vendor} · they usually reply within {within}",
+  "@waitingForVendor": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      },
+      "within": {
+        "type": "String"
+      }
+    }
+  },
+  "withinADay": "a day",
+  "withinHours": "{count, plural, =1{an hour} other{{count} hours}}",
+  "@withinHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "withinDays": "{count} days",
+  "@withinDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commentsFooter": "Comments stay with the pool. Replies go into threads, so nothing gets lost.",
+  "askVendor": "Ask {vendor}",
+  "@askVendor": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "sendComment": "Send",
+  "replyingTo": "Replying to {name}",
+  "@replyingTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelReply": "Cancel",
+  "commentHasPaymentDetails": "For your safety, comments can't include card or bank details.",
+  "commentRateLimited": "You're posting quickly. Wait a moment and try again.",
+  "likeCount": "Like, {count}",
+  "@likeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeYesterday": "yesterday",
+  "timeDaysAgo": "{count} days ago",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteBusinesses": "Invite businesses",
+  "shareSheetSub": "{count, plural, =0{{vendor} pool. Each extra business lowers everyone's price.} =1{{vendor} pool · 1 more starts it. Each extra business lowers everyone's price.} other{{vendor} pool · {count} more start it. Each extra business lowers everyone's price.}}",
+  "@shareSheetSub": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "orInviteByEmail": "Or invite by email",
+  "businessEmailLabel": "Business email",
+  "businessEmailHint": "name@business.co.uk",
+  "send": "Send",
+  "inviteSent": "Invite sent to {email}",
+  "@inviteSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "sharePrivacy": "People you invite see the deal, the vendor's grade and who's in. They don't see your card or contact details.",
   "invitedYouFromTitle": "{name} from {business} has invited you to pool on {vendor}",
   "@invitedYouFromTitle": {
     "placeholders": {
