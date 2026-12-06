@@ -25,8 +25,12 @@ What the apps call and what comes back. Backend owns this file; changes go throu
 | `invite_teammate` | `p_business_id`, `p_email`, `p_role` (can_join/invoices_only), `p_monthly_limit_minor?` | `{invite_id}`; email sent |
 | `accept_invite` | `p_invite_id` | `{business_id}` |
 | `remove_teammate` | `p_business_id`, `p_user_id` | `{ok}` |
-| `export_my_data` | none | `{download_path}` (signed URL via storage) |
-| `delete_account` | none | `{ok}`; blocked with `HAS_ACTIVE_SEATS` while committed |
+| `set_teammate_role` | `p_business_id`, `p_user_id`, `p_role` (can_join/invoices_only), `p_monthly_limit_minor?` | `{ok}`; owner only; the owner's own role can't change (`WRONG_STATE`) |
+| `set_default_payment_method` | `p_payment_method_id` | `{ok}`; owner only; the other cards stop being default |
+
+Download my data and Delete account are edge functions (`export-data`, `delete-account`, below).
+
+**"Confirm it's you" (C5).** Every call listed under `REAUTH_REQUIRED` needs a sign-in in the last 5 minutes (`auth.reauth_minutes`). The app gets one by sending an email code (`signInWithOtp` for the signed-in email) and verifying it (`verifyOtp`): the new session's JWT carries a fresh `amr` timestamp, and the call succeeds for 5 minutes after that. Then retry the call that failed.
 
 ### Deals and pools
 
@@ -130,8 +134,9 @@ Defaults: push on for everything; email on except pool chatter (category pools).
 
 | Function | Body | Returns |
 | --- | --- | --- |
-| `stripe-setup-intent` | `{business_id}` | `{client_secret, customer_id, ephemeral_key}` for Stripe's payment sheet; the card appears in `payment_methods` once Stripe's webhook confirms it (watch the table or re-fetch) |
-
+| `stripe-setup-intent` | `{business_id}` | `{client_secret, customer_id, ephemeral_key}` for Stripe's payment sheet; the card appears in `payment_methods` once Stripe's webhook confirms it (watch the table or re-fetch); needs a recent sign-in (`REAUTH_REQUIRED`). To make the new card the default, call `set_default_payment_method` once it appears |
+| `export-data` | `{}` | `{download_url, expires_at}`: a JSON file of the person's profile, businesses (team, cards as brand/last 4 only, seats, invoices for owners and invoice viewers), comments, problems reported and notifications; the link works for 15 minutes; 3 a day (`RATE_LIMITED`); needs a recent sign-in |
+| `delete-account` | `{}` | `{ok}`; needs a recent sign-in; refused with `HAS_ACTIVE_SEATS` while a business they own is in a pool (pledged, active or on notice), `WRONG_STATE` while they own a vendor account or have a problem report open. Businesses they own close with them (cards removed, team removed); comments stay in pool history without a name. Sign the app out after `ok` |
 | `pro-checkout` | `{}` | `{client_secret}` for the Pro subscription |
 | `pro-cancel` | `{}` | `{current_period_end}` |
 | `company-lookup` | `{country_code: 'GB', company_number}` | `{supported, found, company_number, active, name, status, type, incorporated_on, town, postcode, sic_codes}` (UK, Companies House; other countries `{supported: false}`); 20 an hour; use it to fill business and vendor sign-up (name, town) |
@@ -203,7 +208,7 @@ All admin RPCs check `staff.role`. Every call is audited.
 | `notify-dispatch` | cron (CRON_SECRET) | fans out the outbox, then sends push (FCM) and email (Resend) for new inbox rows per preferences, and pool/vendor invite emails with unsubscribe. Secrets: `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL`, `FCM_SERVICE_ACCOUNT` (JSON; push is skipped until set). App routes it links to: `/inbox`, `/p/{share_slug}`, `/vendors`, `/unsubscribe?t={token}` (calls `unsubscribe_vendor_invites`) |
 | `unsubscribe` | `?t={token}`; POST = one-click unsubscribe (List-Unsubscribe-Post), GET redirects to the app's `/unsubscribe?t=` confirm page | 204 either way |
 
-Staff sign in with password and email code. A staff session works for 12 hours from sign-in (`staff.session_hours`), then they sign in again. Money decisions (`decide_dispute` with a refund, `decide_approval`, `release_payout`) and `decide_rule_change`, `request_rule_change`, `set_staff` need a fresh "Confirm it's you" (`REAUTH_REQUIRED` otherwise) and are capped at 20 money decisions an hour. Staff newly added or raised can't approve or refund for 24 hours.
+Staff sign in with password and email code, enforced on the server: (1) `signInWithPassword`; (2) `rpc('staff_password_ok')` returns `{ok, token, code_within_minutes}` (active staff, password session from the last 10 minutes, 10 an hour; refused for 24 hours after a staff password change). Keep `token` in memory or sessionStorage only, never localStorage or logs; (3) `signInWithOtp` + `verifyOtp` (email code, not a magic link) within 15 minutes; (4) `rpc('staff_session_start', {p_token})`. Only that session is staff; other sessions answer `NOT_ALLOWED`. After every later email code ("Confirm it's you" starts a new session) call `staff_session_start(token)` again; it works until 12 hours after step 1, then start again from the password. A staff session works for 12 hours from sign-in (`staff.session_hours`), then they sign in again. Money decisions (`decide_dispute` with a refund, `decide_approval`, `release_payout`) and `decide_rule_change`, `request_rule_change`, `set_staff` need a fresh "Confirm it's you" (`REAUTH_REQUIRED` otherwise) and are capped at 20 money decisions an hour. Staff newly added or raised can't approve or refund for 24 hours.
 
 | Admin read | Role | Params | Returns |
 | --- | --- | --- | --- |
@@ -267,11 +272,11 @@ Realtime respects RLS, so subscribe with `postgres_changes` filtered by the id.
 | `WRONG_STATE` | Action not possible in the current status (e.g. cancel an active seat) |
 | `COMMITTED` | Fixed-term seat cannot give notice before `committed_until` |
 | `PRO_REQUIRED` | Pro-only action |
-| `HAS_ACTIVE_SEATS` | Account deletion while seats are active |
+| `HAS_ACTIVE_SEATS` | Account deletion while a business they own is still in a pool |
 | `CARD_IN_USE` | Card linked to an active seat |
 | `VENDOR_NOT_APPROVED` | Vendor action before approval |
 | `TIERS_INVALID` | Tiers not decreasing, outside 2-5, or above normal price |
 | `SECOND_ADMIN_REQUIRED` | Rule change decided by the requester |
 | `RATE_LIMITED` | Too many calls |
-| `REAUTH_REQUIRED` | Sign in again (email code) and retry: card add/remove, team invites/removals, payout bank, invoice email (C5) |
+| `REAUTH_REQUIRED` | Confirm it's you (email code) and retry: card add/remove/default, team invites/role changes/removals, payout bank, invoice email, data export, account deletion (C5) |
 | `COMMENT_HAS_PAYMENT_DETAILS` | A comment contains a card number or bank details (C5) |
