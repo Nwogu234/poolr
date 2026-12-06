@@ -22,10 +22,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Enter your work email, like name@business.co.uk.'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'tom@payflow.co.uk');
+    await tester.enterText(find.byType(TextField), 'tom@payflow.example.com');
     await tester.tap(find.text('Email me a code'));
     await tester.pumpAndSettle();
-    expect(app.auth.codesSentTo, ['tom@payflow.co.uk']);
+    expect(app.auth.codesSentTo, ['tom@payflow.example.com']);
     expect(app.router.state.uri.path, '/sign-in/code');
     expect(find.text('Check your email'), findsOneWidget);
 
@@ -36,7 +36,7 @@ void main() {
 
   testWidgets('a wrong code says so and clears the boxes', (tester) async {
     final app = await pumpVendorApp(tester, signedIn: false);
-    await tester.enterText(find.byType(TextField), 'tom@payflow.co.uk');
+    await tester.enterText(find.byType(TextField), 'tom@payflow.example.com');
     await tester.tap(find.text('Email me a code'));
     await tester.pumpAndSettle();
     await enterCode(tester, '000000');
@@ -123,7 +123,7 @@ void main() {
 
     testWidgets('sign in code, wrong code', (tester) async {
       await pumpVendorApp(tester, signedIn: false);
-      await tester.enterText(find.byType(TextField), 'tom@payflow.co.uk');
+      await tester.enterText(find.byType(TextField), 'tom@payflow.example.com');
       await tester.tap(find.text('Email me a code'));
       await tester.pumpAndSettle();
       await enterCode(tester, '000000');

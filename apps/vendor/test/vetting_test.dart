@@ -326,7 +326,7 @@ void wireTests() {
   });
 
   group('test login', () {
-    const value = 'reviewer@clearcall.test / Poolr-Review-2026';
+    const value = 'reviewer@clearcall.example.com / Poolr-Review-2026';
 
     testWidgets('golden: the dialog, with autocorrect and suggestions off', (tester) async {
       await pumpVendorApp(tester, location: Routes.vetting, overrides: [_clearcall]);
@@ -364,7 +364,7 @@ void wireTests() {
       expect(find.text('Saved on 5 December'), findsOneWidget);
       expect(find.text('Remove'), findsOneWidget);
       // Never shown back.
-      expect(find.textContaining('reviewer@clearcall.test'), findsNothing);
+      expect(find.textContaining('reviewer@clearcall.example.com'), findsNothing);
       // Saving closes the request: the page reads its status again.
       expect(app.api.calls.where((c) => c.$2 == 'vendor_vetting_status').length, greaterThan(1));
       await expectScreen(tester, 'vetting_wire_test_login_saved');

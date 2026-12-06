@@ -198,7 +198,7 @@ void main() {
       await _fillBoardSample(tester);
       await _continue(tester);
       expect(find.byType(ConfirmCodeDialog), findsOneWidget);
-      expect(app.auth.codesSentTo, ['tom@payflow.co.uk']);
+      expect(app.auth.codesSentTo, ['tom@payflow.example.com']);
       await tester.enterText(
         find.descendant(of: find.byType(ConfirmCodeDialog), matching: find.byType(TextField)),
         '123456',

@@ -17,7 +17,7 @@ import '../features/vetting/vetting_fixtures.dart';
 const sampleVendorId = '7b3d1c2e-0000-4000-8000-00000000f10e';
 
 /// The signed-in person in the sample data (the Settings owner).
-const sampleUser = PoolrSession(userId: 'u_tom_payflow', email: 'tom@payflow.co.uk');
+const sampleUser = PoolrSession(userId: 'u_tom_payflow', email: 'tom@payflow.example.com');
 
 /// The portal on sample data: what runs when no Supabase keys are given
 /// (local runs, screenshots, tests). Each screen adds its own contract-shaped

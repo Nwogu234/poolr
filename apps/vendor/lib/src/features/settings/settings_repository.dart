@@ -45,9 +45,8 @@ class SettingsRepository {
 
   /// Edge function `stripe-dashboard-link`: a single-use link to the
   /// vendor's own Stripe payouts page, where the bank account is changed.
-  /// Needs a recent sign-in, so call it through `withReauth`. Null when the
-  /// answer has no link. The caller checks the link before opening it.
-  // TODO(contract): stripe-dashboard-link shape to confirm with Backend
+  /// Needs a recent sign-in, so call it through `withReauth`. The answer is
+  /// `{url}`; null when it has no link. The caller checks the link before opening it.
   Future<String?> stripeDashboardLink(String vendorId) async {
     final res = await _api.invoke<Object?>('stripe-dashboard-link', body: {'vendor_id': vendorId});
     return res is Map ? _str(res['url']) : null;
