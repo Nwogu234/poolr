@@ -47,8 +47,6 @@ Deno.serve(handler(async (req) => {
     customer,
     usage: "off_session",
     payment_method_types: ["card"],
-    // Ask the bank to authenticate the card holder when the card is saved.
-    payment_method_options: { card: { request_three_d_secure: "any" } },
     metadata: { business_id: businessId },
   });
   const ephemeralKey = await stripe().ephemeralKeys.create({ customer }, { apiVersion: STRIPE_API_VERSION });

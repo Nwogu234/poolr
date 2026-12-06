@@ -1,7 +1,7 @@
 -- Payments: saved cards, charge queue, results, missed payments, chargebacks.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(22);
 
 -- Fixture: an approved vendor with a live monthly deal (starts at 3: £24, 4: £22.50, 5: £20).
 insert into auth.users (id, email)
@@ -88,9 +88,13 @@ select is(private.charge_result((select id from public.charges where business_id
 select is((select count(*) from public.refunds where business_id = '00000000-0000-0000-0000-000000000202'), 1::bigint, 'one refund is queued');
 
 -- Stuck charges are reclaimed with the same attempt number (same Stripe key).
-update public.charges set status = 'processing', claimed_at = now() - interval '20 minutes', attempts = 1
+update public.charges set status = 'processing', claimed_at = now() - interval '20 minutes',
+       attempt_started_at = now() - interval '20 minutes', attempts = 1
  where business_id = '00000000-0000-0000-0000-000000000203';
 select is((select attempt from private.claim_stuck_charges(10)), 1, 'a stuck charge is retried as the same attempt');
+update public.charges set claimed_at = now() - interval '20 minutes', attempt_started_at = now() - interval '25 hours'
+ where business_id = '00000000-0000-0000-0000-000000000203';
+select is((select count(*) from private.claim_stuck_charges(10)), 0::bigint, 'an attempt older than Stripe''s key window is never re-created');
 
 select is((select bool_and(private.rate_limit('t:u1', 2, interval '1 hour')) from generate_series(1, 2))
           and not private.rate_limit('t:u1', 2, interval '1 hour'), true, 'rate limit allows 2 then refuses');

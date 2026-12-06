@@ -16,6 +16,8 @@ create sequence private.invoice_seq;
 
 -- When the runner claimed a charge (to find ones stuck in 'processing').
 alter table public.charges add column claimed_at timestamptz;
+-- When the current attempt began (not moved by reconcile passes).
+alter table public.charges add column attempt_started_at timestamptz;
 
 -- Simple sliding-window rate limits for edge functions.
 create table private.rate_events (
@@ -124,7 +126,7 @@ begin
      limit p_limit
      for update skip locked
   ), claimed as (
-    update public.charges c set status = 'processing', attempts = c.attempts + 1, claimed_at = now()
+    update public.charges c set status = 'processing', attempts = c.attempts + 1, claimed_at = now(), attempt_started_at = now()
       from due where c.id = due.id
     returning c.id, c.attempts, c.amount_minor, c.currency, c.seat_id, c.pool_id, c.business_id, c.kind
   )
@@ -151,6 +153,9 @@ begin
   with stuck as (
     select c.id from public.charges c
      where c.status = 'processing' and c.claimed_at < now() - interval '15 minutes'
+       -- Stripe keeps idempotency keys for 24 hours; older attempts are never
+       -- re-created. They stay processing for finance to settle by hand.
+       and c.attempt_started_at > now() - interval '23 hours'
      order by c.claimed_at limit p_limit
      for update skip locked
   ), claimed as (
