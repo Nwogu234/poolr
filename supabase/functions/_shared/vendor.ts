@@ -49,6 +49,7 @@ export type DefaultBank = {
 };
 
 type BankLike = {
+  id?: string;
   object: string;
   default_for_currency?: boolean | null;
   fingerprint?: string | null;
@@ -62,7 +63,9 @@ export function pickDefaultBank(items: BankLike[]): DefaultBank | null {
   const bank = items.find((x) => x.object === "bank_account" && x.default_for_currency) ?? null;
   if (!bank) return null;
   return {
-    fingerprint: bank.fingerprint ?? null,
+    // Stripe's fingerprint can be null; then the external account id stands in,
+    // so a change is always recorded (re-adding the same bank counts too: safe side).
+    fingerprint: bank.fingerprint ?? (bank.id ? `id:${bank.id}` : null),
     bank_name: bank.bank_name ?? null,
     last4: bank.last4,
     account_holder_name: bank.account_holder_name ?? null,

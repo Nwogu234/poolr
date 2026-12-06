@@ -33,3 +33,15 @@ Deno.test("pickDefaultBank ignores non-default and non-bank accounts", async () 
   assertEquals(pickDefaultBank([old, card, now])?.fingerprint, "new");
   assertEquals(pickDefaultBank([old, card]), null);
 });
+
+Deno.test("pickDefaultBank falls back to the account id when Stripe has no fingerprint", async () => {
+  const { pickDefaultBank } = await import("./vendor.ts");
+  const bank = {
+    id: "ba_123",
+    object: "bank_account",
+    default_for_currency: true,
+    fingerprint: null,
+    last4: "2222",
+  };
+  assertEquals(pickDefaultBank([bank])?.fingerprint, "id:ba_123");
+});
