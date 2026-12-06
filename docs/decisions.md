@@ -90,3 +90,9 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 - Deleting an account closes the businesses that person owns (cards and team removed), so it waits until those businesses have left every pool and any open problem report is settled. A vendor owner contacts Poolr to close the vendor account first. To add / to go over: handing a business over to a teammate before deleting.
 - Download my data is a JSON file, 3 a day, with a link that works for 15 minutes. Teammates' exports leave out the business's cards; invoices appear for owners and invoice viewers.
 - Changing a teammate's role, setting the default card, downloading data and deleting the account all need "Confirm it's you" (email code in the last 5 minutes).
+
+## Vendor portal (backend choices to check)
+
+- Dashboard figures (renewals, set-ups on time, first reply) cover the last 90 days; the renewal comparison is against all of Poolr over the same 90 days.
+- Member comments reach the vendor dashboard only when the member leaves "Show my comment to the vendor" on (on by default, CLEMENCE); at most 3 from this month, with business type and town but no names. Members can switch it off any time.
+- "Next grade" tip names the inspection area with the most points left to win in the latest report.

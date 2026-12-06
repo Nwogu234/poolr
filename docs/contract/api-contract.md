@@ -83,7 +83,8 @@ New comments add a `pool_events` row with kind `comment`; re-fetch `pool_comment
 | `escalate_dispute` | `p_dispute_id` | `{status: 'escalated'}` after the vendor replies, or once the reply due date / `escalate_at` passes; a job also escalates on time |
 | `withdraw_dispute` | `p_dispute_id` | `{status: 'withdrawn'}`; releases the hold |
 | `accept_vendor_offer` | `p_dispute_id` | `{status: 'decided'}`; applies the vendor's offer (refund or leave free); resolved by the vendor |
-| `give_feedback` | `p_seat_id`, `p_ratings jsonb` (1-8 keys, values 1-5), `p_comment?` | `{ok}` (private; vendors never see rows) |
+| `give_feedback` | `p_seat_id`, `p_ratings jsonb` (1-8 keys, values 1-5), `p_comment?`, `p_visible_to_vendor bool` (default true: "Show my comment to the vendor" switch, on by default) | `{ok}`; vendors never read feedback rows; a shown comment can appear on the vendor dashboard with only business type and town |
+| `set_feedback_visibility` | `p_seat_id`, `p_visible bool` | `{ok}`; the author only, any time (`NOT_FOUND` otherwise) |
 
 Members read `disputes` (own business) and `dispute_events` directly (Claude's `ai` events are staff only). Case statuses: open, vendor_replied, escalated, decided, withdrawn.
 
@@ -172,7 +173,26 @@ Defaults: push on for everything; email on except pool chatter (category pools).
 
 Public: `inspection_report(p_vendor_id, p_quarter?)` → `{quarter, published_at, next_due, score, grade, summary, strengths, improvements, report_md, areas{area: {weight, score, evidence}}, vendor_reply (if shown), past[{quarter, grade, score}]}` (works signed out).
 
-Vendor reads: `vendor_dashboard_v` (sales this month, active seats, renewals, payouts due, open disputes, grade, score, strikes, reserve balance), `vendor_sales_v`, `payouts`, `vetting_status_v`, own `products`, `pools`, `pool_comments`, `disputes`, `inspections`.
+### Vendor reads
+
+All take `p_vendor_id` and answer `NOT_ALLOWED` unless the caller is on that vendor's team (or staff). Money in minor units with `currency`.
+
+| RPC | Returns |
+| --- | --- |
+| `my_vendors()` (no params) | `[{vendor_id, business_name, trading_name, country_code, currency, status, role}]`; empty = "not a vendor" |
+| `vendor_vetting_status` | `{business_name, status, stage, decided_at, decision_note (declined only), stages[{key, label, status: done\|in_progress\|next\|later, done_at, due_at}], requests[{request_id, kind: document\|test_login\|question\|other, title, body, created_at}], answers{company, country, category, bank_verified}, contact{name, reply_hours}}` |
+| `vendor_dashboard` | `{grade, score, next_grade{grade, at_score, points_needed, tip, perks[]}\|null, fee_bps, renewals{renewed, total, pct, platform_pct}, first_reply_hours{value}, on_time{delivered, total, unit_label}, strikes{count, clean_since}, pools_needing_you[{pool_id, label, seats_now, max_seats, start_at, status: forming\|question_waiting\|renewing, asked_at, renews_at}], next_payouts[{scheduled_for, amount_minor, currency}], todos[{kind: reply\|confirm_setup\|dispute, pool_id, comment_id?, seat_id?, dispute_id?, title, due_at, amount_minor?}], member_quotes[{text, business_type, town, tone: good\|mixed\|bad}]}`. Figures cover the last 90 days. `member_quotes`: up to 3 of this month's comments that members chose to show, newest first, no names or ids |
+| `vendor_pools(p_vendor_id, p_product_id?)` | `{products[{product_id, name, status, start_at, normal_price_minor, currency, tiers[{seats, price_minor}], pools, businesses}], pools[{pool_id, product_id, number, label, status, seats_now, max_seats, start_at, seats_to_start, price_now_minor, currency, started_at, needs_reply, renews_at, next_tier{seats, price_minor}\|null, seat_opening_at}]}` (forming and live pools) |
+| `pool_members(p_pool_id)` | as for members, plus for the vendor's team and staff: `started_at, setup_due_at, setup_confirmed_at, received_at` (null for members) |
+| `vendor_payouts` (owner, finance) | `{next{payout_id, scheduled_for, amount_minor, currency, held}\|null, after{…}\|null, bank{bank_name, last4}, held_until_delivery{amount_minor, items[{seat_id, pool_id, pool_label, business_name, joined_at, setup_due_at, release_at, amount_minor}]}, held_by_problem_reports_minor, protection_reserve_minor, new_vendor_reserve{pct, release_at}\|null, payouts_paused_until, rows[{payout_id, date, description, members_paid_minor, fee_minor, fee_pct, reserve_minor, you_receive_minor, currency, status, held}]}` |
+| `vendor_disputes` | `[{dispute_id, case_number, kind, status, category, business_name, pool_id, pool_label, product_name, created_at, vendor_reply_due, decide_by, outcome, held_minor}]` |
+| `vendor_settings` | `{business{name, trading_name, company_number, country_code, address, vat_number, website, companies_house_checked, id_verified}, products[{product_id, name, kind, deal_type, regions[], currencies[], radius_km, base_postcode}], team[{user_id, full_name, role, can[]}], invites[{invite_id, email, role, created_at, expires_at}] (owner only), bank{bank_name, last4}}` |
+| `update_vendor_business(p_vendor_id, p_address?, p_vat_number?)` | `{ok}` (owner) |
+| `vendor_dispute_record` | see above |
+
+Inspections: the vendor's team can read their own `inspections` rows from `sent_to_vendor` on (RLS). `metrics` holds the evidence numbers: `{setups, setups_on_time, setups_not_done, members_at_start, members_kept, renewal_pct, disputes, disputes_upheld, disputes_resolved_by_vendor, feedback_ratings, feedback_avg, questions_and_cases, median_first_reply_hours, unanswered_questions}`; `area_scores` is `{area: points}` against the weights in `inspection_report().areas`.
+
+Staff, for vetting requests (admin portal): `request_vetting_info(p_vendor_id, p_kind, p_title, p_body?)` → `{request_id}` (the vendor is notified); `resolve_vetting_request(p_request_id)` → `{ok}`.
 
 ## Admin portal
 
