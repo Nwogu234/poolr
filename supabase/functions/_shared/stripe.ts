@@ -8,10 +8,12 @@ export function liveAllowed(flag = Deno.env.get("ALLOW_LIVE_STRIPE")): boolean {
   return flag === "true";
 }
 
-/** Throws on a live secret or restricted key unless live is allowed. */
+/** While live is off, only test keys (sk_test_, rk_test_) are accepted. */
 export function checkStripeKey(key: string, allowLive = liveAllowed()): string {
-  if (/^(sk|rk)_live_/.test(key) && !allowLive) {
-    throw new Error('LIVE_STRIPE_NOT_ALLOWED: a live Stripe key is set but ALLOW_LIVE_STRIPE is not "true"');
+  if (!allowLive && !/^(sk|rk)_test_/.test(key)) {
+    throw new Error(
+      'LIVE_STRIPE_NOT_ALLOWED: only a Stripe test key is accepted while ALLOW_LIVE_STRIPE is not "true"',
+    );
   }
   return key;
 }
