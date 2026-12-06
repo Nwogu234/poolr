@@ -1,0 +1,94 @@
+import 'dart:async';
+
+import '../models/account.dart';
+import '../repositories/account_repository.dart';
+import 'sample_data.dart';
+
+/// In-memory sign-in for development and tests. Any 6-digit code except
+/// 000000 is accepted.
+class MockAccountRepository implements AccountRepository {
+  MockAccountRepository({AppUser? signedIn}) : _user = signedIn;
+
+  AppUser? _user;
+  final _controller = StreamController<AppUser?>.broadcast();
+  final Set<String> interests = {};
+
+  void _set(AppUser? u) {
+    _user = u;
+    _controller.add(u);
+  }
+
+  @override
+  AppUser? get currentUser => _user;
+
+  @override
+  Stream<AppUser?> watchUser() async* {
+    yield _user;
+    yield* _controller.stream;
+  }
+
+  @override
+  Future<void> sendEmailCode(String email, {required bool createUser}) async {}
+
+  @override
+  Future<AppUser> verifyEmailCode(String email, String code) async {
+    if (!RegExp(r'^\d{6}$').hasMatch(code) || code == '000000') {
+      throw const AuthCodeException('invalid');
+    }
+    final u = AppUser(id: 'u_${email.hashCode}', email: email);
+    _set(u);
+    return u;
+  }
+
+  @override
+  Future<AppUser> signInWithApple() async {
+    const u = AppUser(id: 'u_apple', email: 'sam@harlowphysio.co.uk');
+    _set(u);
+    return u;
+  }
+
+  @override
+  Future<AppUser> signInWithGoogle() async {
+    const u = AppUser(id: 'u_google', email: 'sam@harlowphysio.co.uk');
+    _set(u);
+    return u;
+  }
+
+  @override
+  Future<void> signOut() async => _set(null);
+
+  @override
+  Future<List<CompanyMatch>> searchCompanies(String query) async {
+    final q = query.trim().toLowerCase();
+    if (q.length < 2) return const [];
+    const all = [SampleData.harlowPhysio];
+    return all.where((c) => c.name.toLowerCase().contains(q) || c.companyNumber.contains(q)).toList();
+  }
+
+  @override
+  Future<AppUser> createBusiness({
+    required String fullName,
+    required CompanyMatch company,
+    required SizeBand size,
+    required String countryCode,
+  }) async {
+    final u = (_user ?? const AppUser(id: 'u_local', email: '')).copyWith(
+      fullName: fullName,
+      businessId: 'b_${company.companyNumber}',
+      businessName: company.name,
+      companyNumber: company.companyNumber,
+    );
+    _set(u);
+    return u;
+  }
+
+  @override
+  Future<List<Category>> categories() async => SampleData.interestCategories;
+
+  @override
+  Future<void> setInterests(Set<String> categoryIds) async {
+    interests
+      ..clear()
+      ..addAll(categoryIds);
+  }
+}

@@ -1,8 +1,8 @@
 -- Poolr foundation: schemas, extensions, helpers, countries, rules, staff, audit.
 -- Never touches public.waitlist (the landing page's table).
 
-create extension if not exists pgcrypto;
-create extension if not exists citext;
+create extension if not exists pgcrypto with schema extensions;
+create extension if not exists citext with schema extensions;
 
 -- Internal objects live in "private", which the Data API does not expose.
 -- App roles get usage only so RLS policies can call the helper functions we
