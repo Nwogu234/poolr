@@ -82,12 +82,12 @@ class _InviteBody extends ConsumerWidget {
                                 TextSpan(
                                   children: [
                                     TextSpan(
-                                      text: preview.inviterName ?? preview.inviterBusiness,
+                                      text: preview.inviterName ?? preview.inviterFirstName ?? preview.inviterBusiness,
                                       style: const TextStyle(fontWeight: FontWeight.w700),
                                     ),
                                     TextSpan(
                                       text:
-                                          '\n${[if (preview.inviterName != null) preview.inviterBusiness, ?preview.inviterTown].join(', ')}',
+                                          '\n${[if (preview.inviterName != null || preview.inviterFirstName != null) preview.inviterBusiness, ?preview.inviterTown].join(', ')}',
                                       style: const TextStyle(color: PoolrColors.onBlueMuted),
                                     ),
                                   ],
@@ -101,7 +101,9 @@ class _InviteBody extends ConsumerWidget {
                         Semantics(
                           header: true,
                           child: Text(
-                            l10n.invitedYouTitle(first, d.vendor.name),
+                            preview.inviterName == null && preview.inviterFirstName != null
+                                ? l10n.invitedYouFromTitle(first, preview.inviterBusiness, d.vendor.name)
+                                : l10n.invitedYouTitle(first, d.vendor.name),
                             style: PoolrType.title.copyWith(fontSize: 29, height: 1.08, color: PoolrColors.white),
                           ),
                         ),

@@ -15,6 +15,7 @@ class PoolPreview {
     required this.inviterBusiness,
     required this.memberCount,
     this.inviterName,
+    this.inviterFirstName,
     this.inviterTown,
     this.memberInitials = const [],
   });
@@ -25,6 +26,10 @@ class PoolPreview {
 
   /// Full name, only when the visitor is signed in.
   final String? inviterName;
+
+  /// First name, shown on the invite page even when signed out (CLEMENCE,
+  /// 6 Dec: "Aisha from Bright Dental Ltd", on this page only).
+  final String? inviterFirstName;
   final String inviterInitials;
   final String inviterBusiness;
   final String? inviterTown;
@@ -35,7 +40,7 @@ class PoolPreview {
 
   /// Who to name in the copy: the inviter's first name when known, else
   /// their business.
-  String get inviterLabel => inviterName?.split(' ').first ?? inviterBusiness;
+  String get inviterLabel => inviterFirstName ?? inviterName?.split(' ').first ?? inviterBusiness;
 
   int get seatsNow => memberCount;
 

@@ -849,5 +849,19 @@
       }
     }
   },
-  "inboxEmpty": "Nothing here yet."
+  "inboxEmpty": "Nothing here yet.",
+  "invitedYouFromTitle": "{name} from {business} has invited you to pool on {vendor}",
+  "@invitedYouFromTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "business": {
+        "type": "String"
+      },
+      "vendor": {
+        "type": "String"
+      }
+    }
+  }
 }

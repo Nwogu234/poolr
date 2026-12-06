@@ -223,6 +223,7 @@ abstract final class SampleData {
     deal: payflowDeal,
     poolNumber: 1,
     inviterInitials: 'BD',
+    inviterFirstName: 'Aisha',
     inviterBusiness: 'Bright Dental Ltd',
     inviterTown: 'Leeds',
     memberCount: 1,

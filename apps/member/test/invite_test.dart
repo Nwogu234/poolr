@@ -6,9 +6,9 @@ import 'helpers.dart';
 void main() {
   testWidgets('invite link opens signed out and shows the pool', (tester) async {
     await pumpMemberApp(tester, location: '/p/payflow-bright-dental');
-    // Signed out, the inviter is named by business, never by personal name (C1).
-    expect(find.text('Bright Dental Ltd has invited you to pool on Payflow'), findsOneWidget);
-    expect(find.textContaining('Aisha'), findsNothing);
+    // Signed out: first name and business only, never the full name (CLEMENCE, 6 Dec).
+    expect(find.text('Aisha from Bright Dental Ltd has invited you to pool on Payflow'), findsOneWidget);
+    expect(find.textContaining('Okafor'), findsNothing);
     expect(find.text('Join this pool for free'), findsOneWidget);
     expect(find.text('No charge until 3 businesses join. No app needed.'), findsOneWidget);
     expect(find.text('£38'), findsOneWidget);

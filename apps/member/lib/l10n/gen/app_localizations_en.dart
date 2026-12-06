@@ -902,4 +902,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inboxEmpty => 'Nothing here yet.';
+
+  @override
+  String invitedYouFromTitle(String name, String business, String vendor) {
+    return '$name from $business has invited you to pool on $vendor';
+  }
 }
