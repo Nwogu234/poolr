@@ -9,6 +9,7 @@ import '../../common/async_page.dart';
 import '../../common/portal_widgets.dart';
 import '../../data/backend.dart';
 import '../../routes.dart';
+import '../payouts/bank_check.dart';
 import 'settings_data.dart';
 import 'settings_flags.dart';
 import 'settings_invite.dart';
@@ -612,6 +613,12 @@ class _BankCard extends StatelessWidget {
             ],
           ),
           style: _body,
+        ),
+        // Poolr's bank check, in the contract's words; nothing for support
+        // or when there is no bank yet.
+        BankCheckLine(
+          style: _body.copyWith(fontWeight: FontWeight.w700),
+          padding: const EdgeInsets.only(top: 6),
         ),
       ],
     );

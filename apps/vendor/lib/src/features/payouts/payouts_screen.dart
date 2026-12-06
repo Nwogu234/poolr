@@ -8,6 +8,7 @@ import '../../common/async_page.dart';
 import '../../common/portal_widgets.dart';
 import '../../data/backend.dart';
 import '../../routes.dart';
+import 'bank_check.dart';
 import 'payouts_data.dart';
 import 'payouts_repository.dart';
 
@@ -53,7 +54,13 @@ class _PayoutsScreenState extends ConsumerState<PayoutsScreen> {
     if (error is PoolrRpcException && error.code == 'NOT_ALLOWED') {
       return const PortalPage(children: [_Heading(), SizedBox(height: 20), _NotAllowedCard()]);
     }
-    return AsyncPage(value: value, onRetry: () => ref.invalidate(payoutsProvider), data: _page);
+    return AsyncPage(
+      value: value,
+      onRetry: () => ref
+        ..invalidate(payoutsProvider)
+        ..invalidate(bankCheckProvider),
+      data: _page,
+    );
   }
 
   Widget _page(PayoutsData data) {
@@ -592,12 +599,9 @@ class _BankCard extends StatelessWidget {
           const SizedBox(height: 10),
           if (account != null) ...[
             Text('${account.masked} · ${account.accountHolder}', style: body),
-            Text(
-              account.verified
-                  ? 'Verified with Stripe. One business, one bank account.'
-                  : 'Checking with Stripe. One business, one bank account.',
-              style: PortalType.kicker.copyWith(height: 1.6),
-            ),
+            // Poolr's bank check, in the contract's words (nothing for no_bank).
+            BankCheckLine(style: PortalType.kicker.copyWith(height: 1.6, fontWeight: FontWeight.w700)),
+            Text('One business, one bank account.', style: PortalType.kicker.copyWith(height: 1.6)),
             const SizedBox(height: 10),
           ],
           Text("VAT invoices for Poolr's fee", style: body),

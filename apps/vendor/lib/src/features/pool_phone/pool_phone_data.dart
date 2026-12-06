@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:poolr_supabase/poolr_supabase.dart';
 
+import '../../data/backend.dart';
 import '../pools/pools_data.dart' show poolName;
 import '../pools/pools_repository.dart';
 
@@ -85,20 +86,16 @@ class SavedReply {
   final String body;
 }
 
-/// "Saved reply: setup times" (the board does not show its text).
-// TODO(contract): saved replies have no source in the contract yet.
-const setupTimesReply = SavedReply(
-  label: 'setup times',
-  body: 'Setup takes 2 working days once we have your details. We do the first run with you.',
-);
-
-/// The reply already typed in the box on board M3.
-// TODO(contract): drafts are not stored by the backend; this is the board's text.
-const draftReply = "Yes. Send us your Sage export and we'll do the import before 11 Dec. No charge.";
+/// The vendor's saved replies, shown as "Saved reply: `label`" chips.
+// TODO(contract): saved replies have no source in the contract yet, so real
+// data has none. Board M3's "setup times" chip is supplied by the tests.
+final savedRepliesProvider = Provider<List<SavedReply>>((ref) => const []);
 
 /// One pool on the phone: its row from `vendor_pools` and its thread from
 /// `pool_comments`, through the Pools repository.
 final poolThreadProvider = FutureProvider.family<PoolThread, String>((ref, poolId) async {
+  // Dropped on sign-out, so the next person never sees this thread.
+  ref.watch(signedInUserIdProvider);
   final (pools, comments) = await (
     ref.watch(vendorPoolsProvider.future),
     ref.watch(poolCommentsProvider(poolId).future),

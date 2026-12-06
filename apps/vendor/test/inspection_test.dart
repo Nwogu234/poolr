@@ -73,6 +73,20 @@ void main() {
       expect(d.reply.showPublic, isFalse);
     });
 
+    test('the inspector is "A Poolr inspector" unless the server sends a name', () {
+      final d = inspectionFromJson(sampleInspectionRow(), report: sampleInspectionReport());
+      expect(d.howMade, contains('A Poolr inspector checked every claim'));
+      expect(d.howMade, isNot(contains('Sam Okafor')));
+      final named = inspectionFromJson(sampleInspectionRow()..['inspector_name'] = 'Sam Okafor');
+      expect(named.howMade, contains('Inspector Sam Okafor checked every claim'));
+      final fromReport = inspectionFromJson(
+        sampleInspectionRow(),
+        report: sampleInspectionReport()..['inspector_name'] = 'Ada Lee',
+      );
+      expect(fromReport.howMade, contains('Inspector Ada Lee checked'));
+      expect(inspectorLabel({'inspector_name': '  '}, null), 'A Poolr inspector');
+    });
+
     test('a published report is accepted and uses next_due', () {
       final row = sampleInspectionRow()
         ..['status'] = 'published'

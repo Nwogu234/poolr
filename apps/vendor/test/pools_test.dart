@@ -11,9 +11,27 @@ import 'helpers.dart';
 const _draft = "Yes. Send us your Sage export and we'll do the import for you before 11 Dec. No charge.";
 const _blockedMessage = "For your safety, comments can't include card or bank details.";
 
+/// The page as on board V4: the vendor has typed the draft into the open
+/// pool's reply box (real data starts with the box empty).
+Future<VendorTestApp> _pumpPools(
+  WidgetTester tester, {
+  String location = Routes.pools,
+  Size size = desktop,
+  void Function(FakePoolrApi api, FakeAuthRepository auth)? setUp,
+}) async {
+  final app = await pumpVendorApp(tester, location: location, size: size, setUp: setUp);
+  final box = find.byType(TextField);
+  if (box.evaluate().length == 1) {
+    await tester.enterText(box, _draft);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+  }
+  return app;
+}
+
 void main() {
   testWidgets('computer: the board as designed, with Pool 7 open', (tester) async {
-    await pumpVendorApp(tester, location: Routes.pools);
+    await _pumpPools(tester, location: Routes.pools);
     expect(find.text('Payflow Payroll: 9 pools, 38 businesses'), findsOneWidget);
     expect(find.text('Payflow Payroll · 9 pools'), findsOneWidget);
     expect(find.text('Payflow Pensions · 2 pools'), findsOneWidget);
@@ -31,8 +49,24 @@ void main() {
     await expectScreen(tester, 'pools');
   });
 
+  testWidgets('real data: the reply box starts empty and Send stays off until the vendor types', (tester) async {
+    final app = await pumpVendorApp(tester, location: Routes.pools);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    expect(find.text(_draft), findsNothing);
+    await expectScreen(tester, 'pools_wire_reply_empty');
+    await tester.tap(find.text('Reply to the pool'));
+    await tester.pumpAndSettle();
+    expect(app.api.calls.where((c) => c.$2 == 'vendor_post_comment'), isEmpty);
+
+    await tester.enterText(find.byType(TextField), 'Happy to help.');
+    await tester.pump();
+    await tester.tap(find.text('Reply to the pool'));
+    await tester.pumpAndSettle();
+    expect(app.api.calls.where((c) => c.$2 == 'vendor_post_comment').single.$3['p_body'], 'Happy to help.');
+  });
+
   testWidgets('filters and product tabs narrow the table', (tester) async {
-    await pumpVendorApp(tester, location: Routes.pools);
+    await _pumpPools(tester, location: Routes.pools);
     await tester.tap(find.text('Forming 2'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Bright Dental'), findsOneWidget);
@@ -54,7 +88,7 @@ void main() {
   });
 
   testWidgets('Show all lists the 3 other pools', (tester) async {
-    await pumpVendorApp(tester, location: Routes.pools);
+    await _pumpPools(tester, location: Routes.pools);
     expect(find.textContaining('Bradford Opticians'), findsNothing);
     await tester.tap(find.text('Show all'));
     await tester.pumpAndSettle();
@@ -66,7 +100,7 @@ void main() {
   });
 
   testWidgets('tapping a row opens that pool on the right', (tester) async {
-    final app = await pumpVendorApp(tester, location: Routes.pools);
+    final app = await _pumpPools(tester, location: Routes.pools);
     await tester.tap(find.textContaining('Harrogate Vets'));
     await tester.pumpAndSettle();
     expect(app.router.state.uri.path, Routes.pool('pool-1'));
@@ -77,7 +111,7 @@ void main() {
   });
 
   testWidgets('a reply with card or bank details is not sent', (tester) async {
-    await pumpVendorApp(tester, location: Routes.pools);
+    await _pumpPools(tester, location: Routes.pools);
     await tester.enterText(find.byType(TextField), 'Pay by card 4242 4242 4242 4242 and we start today.');
     await tester.tap(find.text('Reply to the pool'));
     await tester.pumpAndSettle();
@@ -102,7 +136,7 @@ void main() {
   });
 
   testWidgets('a sent reply shows in the thread with Pin, only on the vendor reply', (tester) async {
-    final app = await pumpVendorApp(tester, location: Routes.pools);
+    final app = await _pumpPools(tester, location: Routes.pools);
     await tester.tap(find.text('Reply to the pool'));
     await tester.pumpAndSettle();
     expect(find.text(_draft), findsOneWidget); // now in the thread, box empty
@@ -132,7 +166,7 @@ void main() {
   });
 
   testWidgets('phone: the list fits without overflow', (tester) async {
-    await pumpVendorApp(tester, location: Routes.pools, size: phone);
+    await _pumpPools(tester, location: Routes.pools, size: phone);
     expect(tester.takeException(), isNull);
     expect(find.text('Payflow Payroll: 9 pools, 38 businesses'), findsOneWidget);
   });
@@ -329,16 +363,12 @@ void main() {
     });
 
     testWidgets('a failed load shows the plain error card', (tester) async {
-      await pumpVendorApp(
-        tester,
-        location: Routes.pools,
-        setUp: (api, _) => api.failRpc('vendor_pools', 'NOT_ALLOWED'),
-      );
+      await _pumpPools(tester, location: Routes.pools, setUp: (api, _) => api.failRpc('vendor_pools', 'NOT_ALLOWED'));
       expect(find.text("We couldn't load this page"), findsOneWidget);
     });
 
     testWidgets('the open pool failing to load keeps the list', (tester) async {
-      await pumpVendorApp(tester, location: Routes.pools, setUp: (api, _) => api.failRpc('pool_comments', 'NOT_FOUND'));
+      await _pumpPools(tester, location: Routes.pools, setUp: (api, _) => api.failRpc('pool_comments', 'NOT_FOUND'));
       expect(find.text('Payflow Payroll: 9 pools, 38 businesses'), findsOneWidget);
       expect(find.text('Pool 7 · Leeds Salons · 4 of 5 · £34 each'), findsOneWidget);
       expect(find.text("We couldn't load this page"), findsOneWidget);
@@ -346,7 +376,7 @@ void main() {
     });
 
     testWidgets('no pools yet', (tester) async {
-      await pumpVendorApp(
+      await _pumpPools(
         tester,
         location: Routes.pools,
         setUp: (api, _) => api.onRpc('vendor_pools', (_) => {'products': <Object>[], 'pools': <Object>[]}),
@@ -356,7 +386,7 @@ void main() {
     });
 
     testWidgets('the server refusing card or bank details shows the safety sentence', (tester) async {
-      await pumpVendorApp(
+      await _pumpPools(
         tester,
         location: Routes.pools,
         setUp: (api, _) => api.failRpc(
@@ -373,7 +403,7 @@ void main() {
     });
 
     testWidgets('another refusal shows the hint, or a plain sentence', (tester) async {
-      final app = await pumpVendorApp(
+      final app = await _pumpPools(
         tester,
         location: Routes.pools,
         setUp: (api, _) => api.failRpc('vendor_post_comment', 'RATE_LIMITED'),
@@ -391,7 +421,7 @@ void main() {
     });
 
     testWidgets('Pin is offered only on the vendor\'s own comments, never on Poolr notices', (tester) async {
-      await pumpVendorApp(
+      await _pumpPools(
         tester,
         location: Routes.pools,
         setUp: (api, _) => api.onRpc(
@@ -432,7 +462,7 @@ void main() {
     });
 
     testWidgets('Confirm set-up calls confirm_setup and the note updates', (tester) async {
-      final app = await pumpVendorApp(tester, location: Routes.pools);
+      final app = await _pumpPools(tester, location: Routes.pools);
       expect(find.textContaining('setup due 11 Dec', findRichText: true), findsOneWidget);
       await tester.tap(find.text('Confirm set-up'));
       await tester.pumpAndSettle();
@@ -443,14 +473,14 @@ void main() {
     });
 
     testWidgets('a refused set-up confirmation says so', (tester) async {
-      await pumpVendorApp(tester, location: Routes.pools, setUp: (api, _) => api.failRpc('confirm_setup', 'NOT_FOUND'));
+      await _pumpPools(tester, location: Routes.pools, setUp: (api, _) => api.failRpc('confirm_setup', 'NOT_FOUND'));
       await tester.tap(find.text('Confirm set-up'));
       await tester.pumpAndSettle();
       expect(find.text("We couldn't confirm the set-up. Please try again."), findsOneWidget);
     });
 
     testWidgets('Ask to remove a member sends the seat and reason to Poolr', (tester) async {
-      final app = await pumpVendorApp(tester, location: Routes.pools);
+      final app = await _pumpPools(tester, location: Routes.pools);
       await tester.tap(find.text('Ask to remove a member'));
       await tester.pumpAndSettle();
       expect(find.text('Send to Poolr'), findsOneWidget);
@@ -475,7 +505,7 @@ void main() {
     });
 
     testWidgets('a refused removal shows the hint', (tester) async {
-      await pumpVendorApp(
+      await _pumpPools(
         tester,
         location: Routes.pools,
         setUp: (api, _) =>
@@ -493,21 +523,21 @@ void main() {
     });
 
     testWidgets('support can confirm set-ups but not ask to remove members', (tester) async {
-      await pumpVendorApp(tester, location: Routes.pools, setUp: (api, _) => asRole(api, 'support'));
+      await _pumpPools(tester, location: Routes.pools, setUp: (api, _) => asRole(api, 'support'));
       expect(find.text('Ask to remove a member'), findsNothing);
       expect(find.text('Confirm set-up'), findsOneWidget);
       await expectScreen(tester, 'pools_wire_support');
     });
 
     testWidgets('finance sees members without set-up or removal actions', (tester) async {
-      await pumpVendorApp(tester, location: Routes.pools, setUp: (api, _) => asRole(api, 'finance'));
+      await _pumpPools(tester, location: Routes.pools, setUp: (api, _) => asRole(api, 'finance'));
       expect(find.text('Ask to remove a member'), findsNothing);
       expect(find.text('Confirm set-up'), findsNothing);
       expect(find.textContaining('setup due 11 Dec', findRichText: true), findsOneWidget);
     });
 
     testWidgets('replying keeps the list order and the open pool', (tester) async {
-      final app = await pumpVendorApp(tester, location: Routes.pools);
+      final app = await _pumpPools(tester, location: Routes.pools);
       await tester.tap(find.text('Reply to the pool'));
       await tester.pumpAndSettle();
       // Pool 7 no longer waits, but it stays first and open.
