@@ -1,0 +1,106 @@
+{
+  "board": "VMPool",
+  "title": "M3. Reply in a pool",
+  "items": [
+    {
+      "text": "The phone's own clock and battery row is not drawn, so everything sits about 44 pixels higher than on the board. On a real phone the phone draws that row.",
+      "image": "build.png",
+      "rect": [
+        0,
+        0,
+        390,
+        56
+      ]
+    },
+    {
+      "text": "The Back button goes to Pools and members (the board points it at Today).",
+      "image": "build.png",
+      "rect": [
+        16,
+        6,
+        44,
+        44
+      ]
+    },
+    {
+      "text": "In the reply box the first line breaks after 'do' instead of 'do the', because the letters come out a touch wider than on the board.",
+      "image": "build.png",
+      "rect": [
+        20,
+        196,
+        350,
+        130
+      ]
+    },
+    {
+      "text": "'Saved reply: setup times' drops a ready-made sentence into the box: 'Setup takes 2 working days once we have your details. We do the first run with you.' The board does not show this text, so it is a placeholder for you to change.",
+      "image": "build.png",
+      "rect": [
+        20,
+        340,
+        181,
+        40
+      ]
+    },
+    {
+      "text": "'Dictate' shows a simple microphone drawing instead of the microphone emoji, and does nothing yet when tapped.",
+      "image": "build.png",
+      "rect": [
+        210,
+        340,
+        93,
+        40
+      ]
+    },
+    {
+      "text": "The tab icons at the bottom are simple drawings instead of grey squares, and the bar is 2 pixels shorter, so the Send reply button sits 2 pixels lower.",
+      "image": "build.png",
+      "rect": [
+        0,
+        704,
+        390,
+        140
+      ]
+    },
+    {
+      "text": "Send reply posts the reply on this page instead of going back to Today. The reply appears under the question in a light blue box with 'Payflow \u00b7 just now'.",
+      "image": "build_sent.png",
+      "rect": [
+        20,
+        168,
+        350,
+        128
+      ]
+    },
+    {
+      "text": "Added for safety: only your own replies get a small 'Pin' button (it changes to 'Unpin' and adds 'Pinned' next to the time). Members' questions and Poolr notices never get it.",
+      "image": "build_sent.png",
+      "rect": [
+        28,
+        250,
+        60,
+        40
+      ]
+    },
+    {
+      "text": "After sending, the reply box is empty and Send reply turns pale until something is typed again.",
+      "image": "build_sent.png",
+      "rect": [
+        20,
+        332,
+        350,
+        424
+      ]
+    },
+    {
+      "text": "Added for safety: if the reply has a card number or a sort code with an account number, it is not sent and this red message appears under the box. It goes away when the text is changed.",
+      "image": "build_payment_blocked.png",
+      "rect": [
+        20,
+        334,
+        350,
+        40
+      ]
+    }
+  ]
+}

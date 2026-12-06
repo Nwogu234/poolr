@@ -71,3 +71,10 @@ Future<void> expectScreen(WidgetTester tester, String name) async {
   await precacheImages(tester);
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name.png'));
 }
+
+/// C5: the "Confirm it's you" step is showing; enter the emailed code.
+Future<void> enterReauthCode(WidgetTester tester) async {
+  expect(find.text("Confirm it's you"), findsOneWidget);
+  await tester.enterText(find.byType(TextField).last, '482913');
+  await tester.pumpAndSettle();
+}

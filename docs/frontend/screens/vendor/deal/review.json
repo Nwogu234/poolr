@@ -1,0 +1,66 @@
+{
+  "board": "VDeal",
+  "title": "V3. Deals and pricing",
+  "items": [
+    {
+      "text": "The blue outline on the '3 businesses' price box moves to the 4 or 5 businesses box when you pick '4 in' or '5 in' in the member preview, so you can see which price the preview is showing.",
+      "image": "build.png",
+      "rect": [
+        450,
+        230,
+        158,
+        54
+      ]
+    },
+    {
+      "text": "The 'Starts when' box in the terms changes to match the number you pick next to 'Pool starts when' (2, 3, 4 or 5).",
+      "image": "build.png",
+      "rect": [
+        290,
+        563,
+        210,
+        69
+      ]
+    },
+    {
+      "text": "Tapping '+ Add' turns it into a small typing box (grey hint 'What's included'); press Enter and your item appears as a new grey chip. The board does not show the typing box.",
+      "image": "build.png",
+      "rect": [
+        500,
+        787,
+        74,
+        44
+      ]
+    },
+    {
+      "text": "'Save changes' does not leave the page. It saves on this screen only and the button turns pale until you change something again.",
+      "image": "build.png",
+      "rect": [
+        962,
+        750,
+        450,
+        58
+      ]
+    },
+    {
+      "text": "New (not on the board): if a bigger pool's price is higher than a smaller pool's, that price box gets a red outline and a red message explains the rule. A similar red message asks for a price in pounds if a box is empty or not a number.",
+      "image": "build_price_error.png",
+      "rect": [
+        288,
+        230,
+        650,
+        118
+      ]
+    },
+    {
+      "text": "While that red message shows, 'Save changes' is pale and cannot be pressed.",
+      "image": "build_price_error.png",
+      "rect": [
+        962,
+        750,
+        450,
+        58
+      ]
+    }
+  ]
+}
