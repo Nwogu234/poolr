@@ -7,6 +7,7 @@ import '../features/inspections/inspection_fixtures.dart';
 import '../features/payouts/bank_check_fixtures.dart';
 import '../features/payouts/payouts_fixtures.dart';
 import '../features/pools/pools_fixtures.dart';
+import '../features/settings/settings_bank_change_fixtures.dart';
 import '../features/settings/settings_fixtures.dart';
 import '../features/verify/verify_fixtures.dart';
 import '../features/vetting/test_login_fixtures.dart';
@@ -39,6 +40,9 @@ const sampleUser = PoolrSession(userId: 'u_tom_payflow', email: 'tom@payflow.co.
   registerDisputesFixtures(api);
   registerSettingsFixtures(api);
   registerVerifyFixtures(api);
+  // Settings' bank change: the Stripe payouts page link. The new number is
+  // confirmed by the Verify fixtures' vendor-bank-account.
+  registerBankChangeFixtures(api);
   return (api: api, auth: FakeAuthRepository(signedIn: signedIn ? sampleUser : null));
 }
 

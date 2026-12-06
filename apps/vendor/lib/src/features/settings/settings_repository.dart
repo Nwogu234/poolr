@@ -46,9 +46,15 @@ class SettingsRepository {
     params: {'p_vendor_id': vendorId, 'p_email': email.trim(), 'p_role': role},
   );
 
-  // TODO(contract): changing the payout bank waits for the
-  // `vendor-bank-account` edge function; when it lands, call it through
-  // `withReauth` (common/reauth.dart). The board has no bank change control yet.
+  /// Edge function `stripe-dashboard-link`: a single-use link to the
+  /// vendor's own Stripe payouts page, where the bank account is changed.
+  /// Needs a recent sign-in, so call it through `withReauth`. Null when the
+  /// answer has no link. The caller checks the link before opening it.
+  // TODO(contract): stripe-dashboard-link shape to confirm with Backend
+  Future<String?> stripeDashboardLink(String vendorId) async {
+    final res = await _api.invoke<Object?>('stripe-dashboard-link', body: {'vendor_id': vendorId});
+    return res is Map ? _str(res['url']) : null;
+  }
 }
 
 Map<String, dynamic> _map(Object? v) => v is Map ? v.cast<String, dynamic>() : const {};
