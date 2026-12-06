@@ -84,4 +84,10 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 - Company lookups use Companies House (UK) and are reused for 24 hours. Members see the public company details; only staff see the directors (for "director matches ID").
 - "Company name matches" ignores case, punctuation and endings like Ltd/Limited.
 - The V0 bank check (account name matches the company, Confirmation of Payee) needs a CoP provider; Stripe's onboarding collects and verifies the bank account but doesn't return a name match. To add / to go over: pick a CoP provider (or rely on Stripe's checks for launch).
+
+## Account safety (backend choices to check)
+
+- Deleting an account closes the businesses that person owns (cards and team removed), so it waits until those businesses have left every pool and any open problem report is settled. A vendor owner contacts Poolr to close the vendor account first. To add / to go over: handing a business over to a teammate before deleting.
+- Download my data is a JSON file, 3 a day, with a link that works for 15 minutes. Teammates' exports leave out the business's cards; invoices appear for owners and invoice viewers.
+- Changing a teammate's role, setting the default card, downloading data and deleting the account all need "Confirm it's you" (email code in the last 5 minutes).
 - Staff sign-in is checked on the server, not just in the portal screen: the email code must follow the password within 15 minutes, and either step alone opens nothing. Poolr's first admins need a password set at launch.
