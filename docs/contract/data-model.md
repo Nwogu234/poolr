@@ -12,7 +12,8 @@ Legend for "Read by": **self** = the signed-in user, **biz** = members of that b
 | --- | --- | --- |
 | `profiles` | `id` (= auth user), `full_name`, `avatar_path`, `job_title`, `phone`, `standing` (member/trusted/long_standing), `is_pro`, `frozen`, `banned` | self; first name + avatar visible to pool/vendor via `pool_members_v` |
 | `businesses` | `id`, `name`, `country_code`, `company_number`, `sector`, `size_band`, `postcode`, `logo_path`, `verified_at` | biz, staff |
-| `business_members` | `business_id`, `user_id`, `role` (owner/can_join/invoices_only), `monthly_limit_minor`, `invited_email`, `accepted_at` | biz |
+| `business_members` | `business_id`, `user_id`, `role` (owner/can_join/invoices_only), `monthly_limit_minor` | biz |
+| `team_invites` | `id`, `business_id` or `vendor_id`, `email`, `member_role` / `vendor_role`, `monthly_limit_minor`, `expires_at`, `accepted_at` | the invited email, the team owner, staff |
 | `member_interests` | `user_id`, `category_id` | self |
 | `categories` | `id`, `slug`, `name`, `icon` | public |
 | `category_slots` | `category_id`, `country_code`, `max_vendors`, `waitlist_open` | staff |
@@ -21,16 +22,18 @@ Legend for "Read by": **self** = the signed-in user, **biz** = members of that b
 
 | Table | Key fields | Read by |
 | --- | --- | --- |
-| `vendors` | `id`, `business_name`, `trading_name`, `country_code`, `company_number`, `website`, `logo_path`, `about`, `status` (applying/vetting/approved/declined/suspended/left), `vetting_stage`, `grade` (vetted/outstanding/good/requires_improvement/inadequate), `score`, `fee_bps`, `strike_count`, `penalty_until`, `reserve_bps`, `first_delivery_at`, `payouts_enabled` | public sees approved vendors via `vendors_public_v`; vendor + staff see all |
+| `vendors` | `id`, `business_name`, `trading_name`, `country_code`, `company_number`, `website`, `logo_path`, `about`, `category_id`, `status` (applying/vetting/approved/declined/suspended/left), `grade` (vetted/outstanding/good/requires_improvement/inadequate), `score`, `approved_at` | anyone (incl. signed out) sees approved vendors; vendor team + staff see their own in any status |
+| `vendor_terms` | `vendor_id`, `fee_bps`, `reserve_bps`, `strike_count`, `penalty_until`, `first_delivery_at`, `payouts_enabled` | vendor team, staff |
 | `vendor_members` | `vendor_id`, `user_id`, `role` (owner/support/finance), `accepted_at` | vendor |
-| `vetting_applications` | `vendor_id`, `stage`, `answers jsonb`, `documents` (storage paths), `ai_precheck jsonb`, `staff_notes`, `decided_by`, `decided_at` | vendor (no `staff_notes`/`ai_precheck` via `vetting_status_v`), staff |
+| `vetting_applications` | `vendor_id`, `stage`, `answers jsonb`, `documents` (storage paths), `submitted_at`, `decided_at`, `decision_note` | vendor team, staff |
+| `private.vetting_reviews` | `vendor_id`, `ai_precheck`, `staff_notes`, `decided_by` | staff via admin RPCs only |
 | `private.vendor_payment_accounts` | `vendor_id`, `stripe_account_id`, `bank_name_match`, `identity_verified_at` | edge functions only |
 
 ## Products and deals
 
 | Table | Key fields | Read by |
 | --- | --- | --- |
-| `products` | `id`, `vendor_id`, `category_id`, `name`, `summary`, `description`, `kind` (software/local_service), `deal_type` (monthly/one_off/lifetime), `term` (rolling/fixed), `term_months`, `start_at` (2-5, default 3), `normal_price_minor`, `currency`, `includes jsonb`, `lifetime_terms jsonb`, `service_radius_km`, `notice_days`, `ends_after_months`, `price_after_minor`, `status` (draft/in_review/live/paused/retired), `review_note` | public sees `live` via `deals_v`; vendor + staff see all |
+| `products` | `id`, `vendor_id`, `category_id`, `name`, `summary`, `description`, `kind` (software/local_service), `deal_type` (monthly/one_off/lifetime), `term` (rolling/fixed), `term_months`, `start_at` (2-5, default 3), `normal_price_minor`, `currency`, `includes jsonb`, `lifetime_terms jsonb`, `service_radius_km`, `notice_days`, `ends_after_months`, `price_after_minor`, `status` (draft/in_review/live/paused/retired), `review_note` | anyone sees `live` deals of approved vendors; vendor team + staff see all |
 | `product_tiers` | `product_id`, `seats` (2-5), `price_minor` (all-in, per seat per period) | as products |
 | `product_regions` | `product_id`, `country_code` (empty = global) | as products |
 

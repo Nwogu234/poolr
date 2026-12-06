@@ -19,6 +19,8 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 - Money rows first, Stripe second: runners are idempotent and retryable; webhooks confirm.
 - Tests run on plain Postgres 16 with a Supabase shim (no Docker in CI/agents).
 - Internal data in schema `private`, not exposed by the Data API.
+- Prices: in GB the all-in price includes VAT; in the US it excludes sales tax, which Stripe Tax adds at checkout (US norm). Poolr fee is worked out on the price before tax.
+- Vendor commercial terms (fee, strikes, reserve) sit in `vendor_terms`, apart from the public vendor profile, so RLS can hide them without views.
 
 ## Open questions (spec 7.5)
 
