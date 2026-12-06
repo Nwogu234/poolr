@@ -95,7 +95,7 @@ Matchmaking only: no money, Stamp or disputes, and the page says it is arranged 
 | `leave_connect_pool` | `p_connect_pool_id`, `p_business_id` | `{ok}` |
 | `post_connect_comment` | `p_connect_pool_id`, `p_body`, `p_parent_id?` | `{comment_id}` (members; card and bank details blocked) |
 | `delete_connect_comment` | `p_comment_id` | `{ok}` (author or admin) |
-| `invite_vendor_to_poolr` | `p_connect_pool_id`, `p_business_id`, `p_email?` | `{ok, email_sent, asks}`; Poolr emails once per pool, once per address per 30 days, never to unsubscribed addresses; the email names the vendor as plain text and links only to Poolr's vendor sign-up; 3 emails per person a day |
+| `invite_vendor_to_poolr` | `p_connect_pool_id`, `p_business_id`, `p_email?` | `{ok, asks}` (never says whether an email went out); Poolr emails once per pool, once per address per 30 days, never to unsubscribed addresses; the email names the vendor as plain text and links only to Poolr's vendor sign-up; 3 emails per person a day |
 | `unsubscribe_vendor_invites` | `p_token` (from the email's link; no sign-in) | `{ok}` |
 
 When the vendor is approved on Poolr, its open Connect pools become `vendor_joined` (with `vendor_id`) and members get `connect.vendor_joined`, so the app can offer "Start a pool with them".
@@ -198,6 +198,7 @@ All admin RPCs check `staff.role`. Every call is audited.
 | --- | --- | --- |
 | `vetting-precheck` | `{vendor_id}` | `{findings[], risk, summary}` (Claude; stored in `vetting_applications.ai_precheck`) |
 | `ai-runner` | cron (CRON_SECRET) | runs queued Claude jobs: inspection drafts (scores per area, evidence lines, summary, strengths, improvements) and staff-only `ai` events on escalated disputes. Untrusted text goes in tagged data blocks; JSON schema output; the database validates again |
+| `notify-dispatch` | cron (CRON_SECRET) | fans out the outbox, then sends push (FCM) and email (Resend) for new inbox rows per preferences, and pool/vendor invite emails with unsubscribe. Secrets: `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL`, `FCM_SERVICE_ACCOUNT` (JSON; push is skipped until set). App routes it links to: `/inbox`, `/p/{share_slug}`, `/vendors`, `/unsubscribe?t={token}` (calls `unsubscribe_vendor_invites`) |
 
 Admin reads: `admin_overview_v`, `risk_queue_v`, `demand_v` (searches, waitlists, connect-pool demand per vendor), `disputes`, `inspections`, `vendors`, `audit_log_v`, `rules`, `rule_change_requests`.
 

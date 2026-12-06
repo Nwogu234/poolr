@@ -1,0 +1,185 @@
+// Words for push and email. The app writes its own (localised) copy from
+// kind + payload; these are the short English versions sent outside the app.
+// Nothing a member typed goes into a push; emails escape every value.
+
+export type Copy = { title: string; body: string };
+
+const KINDS: Record<string, Copy> = {
+  "charge.succeeded": {
+    title: "Payment taken",
+    body: "Your pool payment went through. Your invoice is in Poolr.",
+  },
+  "charge.failed": {
+    title: "Payment didn't go through",
+    body: "Update your card in Poolr to keep your seat.",
+  },
+  "charge.needs_action": {
+    title: "Confirm your payment",
+    body: "Your bank needs you to confirm a pool payment.",
+  },
+  "card.expiring": { title: "Your card expires soon", body: "Add a new card so your pools carry on." },
+  "pool.started": {
+    title: "Your pool has started",
+    body: "Enough businesses joined. Your deal is now live.",
+  },
+  "pool.member_joined": {
+    title: "Someone joined your pool",
+    body: "Your pool is growing. See the new price in Poolr.",
+  },
+  "pool.member_leaving": {
+    title: "A member is leaving your pool",
+    body: "Your price is protected for now. See what happens next.",
+  },
+  "pool.comment": { title: "New comment in your pool", body: "Open Poolr to read it." },
+  "seat.offered": {
+    title: "A seat is free",
+    body: "A seat opened in a pool you were waiting for. Take it before it goes.",
+  },
+  "seat.left": { title: "You've left the pool", body: "Your seat has ended. Your data is yours to take." },
+  "seat.left_free": {
+    title: "You've left the pool, free",
+    body: "Another business took your seat, so there's nothing more to pay.",
+  },
+  "seat.removed_non_payment": {
+    title: "Your seat was removed",
+    body: "We couldn't take payment. Open Poolr to see what to do.",
+  },
+  "dispute.opened": { title: "A member reported a problem", body: "Reply within the time shown in Poolr." },
+  "dispute.vendor_replied": {
+    title: "The vendor replied",
+    body: "Open your case in Poolr to see their answer.",
+  },
+  "dispute.escalated": {
+    title: "Poolr is looking at your case",
+    body: "A reviewer will decide. We'll tell you when.",
+  },
+  "dispute.decided": { title: "Your case has been decided", body: "Open Poolr to see the decision." },
+  "dispute.settled": { title: "Your case is settled", body: "Open Poolr to see the details." },
+  "dispute.withdrawn": { title: "A case was withdrawn", body: "The member withdrew their report." },
+  "payout.scheduled": {
+    title: "Payout on its way",
+    body: "Your next payout is scheduled. See the details in Poolr.",
+  },
+  "vendor.strike": { title: "You've received a strike", body: "Open Poolr to see why and what it means." },
+  "vendor.bank_changed": {
+    title: "Your bank details changed",
+    body: "If this wasn't you, contact Poolr straight away.",
+  },
+  "inspection.draft_ready": {
+    title: "Your inspection report is ready",
+    body: "Read it and reply before it's published.",
+  },
+  "inspection.published": {
+    title: "Your inspection is published",
+    body: "See your grade and report in Poolr.",
+  },
+  "resource.publish": { title: "Your post is live", body: "Your post is now in the Resources feed." },
+  "resource.question": {
+    title: "A question about your post",
+    body: "Poolr has a question before publishing it.",
+  },
+  "resource.reject": { title: "Your post wasn't published", body: "Open Poolr to see why." },
+  "connect.vendor_joined": {
+    title: "The vendor joined Poolr",
+    body: "You can now start a real pool with them.",
+  },
+  "security.new_device_sign_in": {
+    title: "New sign-in to Poolr",
+    body: "If this wasn't you, change your password now.",
+  },
+};
+
+const CATEGORY: Record<string, Copy> = {
+  money: { title: "Payment update", body: "Open Poolr to see the details." },
+  vendor: { title: "Update for your business", body: "Open the Poolr vendor portal to see it." },
+  staff: { title: "Poolr staff task", body: "Something needs a look in the admin portal." },
+  account: { title: "Account update", body: "Open Poolr to see the details." },
+  resources: { title: "Resources update", body: "Open Poolr to see it." },
+  pools: { title: "Pool update", body: "Open Poolr to see what's new in your pools." },
+};
+
+export function copyFor(kind: string, category: string): Copy {
+  return KINDS[kind] ?? CATEGORY[category] ?? CATEGORY.pools;
+}
+
+export function esc(v: unknown): string {
+  return String(v ?? "").replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
+  );
+}
+
+/** Plain, branded email: blue and white, one button, an optional footer line. */
+export function emailHtml(
+  heading: string,
+  lines: string[],
+  button: { label: string; url: string },
+  footer = "",
+): string {
+  const p = lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join("");
+  return `<!doctype html><html><body style="margin:0;background:#f4f7fb;font-family:Helvetica,Arial,sans-serif;color:#0b1f3a">` +
+    `<div style="max-width:520px;margin:0 auto;padding:24px"><div style="background:#fff;border-radius:12px;padding:24px">` +
+    `<div style="color:#1d4ed8;font-weight:700;font-size:20px;margin-bottom:16px">Poolr</div>` +
+    `<h1 style="font-size:20px;margin:0 0 12px">${esc(heading)}</h1>${p}` +
+    `<a href="${
+      esc(button.url)
+    }" style="display:inline-block;background:#1d4ed8;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px">${
+      esc(button.label)
+    }</a></div>` +
+    (footer ? `<p style="font-size:12px;color:#5b6b82;margin:16px 0 0">${footer}</p>` : "") +
+    `</div></body></html>`;
+}
+
+type Invite = { data: Record<string, unknown>; unsubscribeUrl: string; appUrl: string };
+
+/** A member invited another business to their pool (C1: first name + business only). */
+export function poolInviteEmail({ data, unsubscribeUrl, appUrl }: Invite) {
+  const who = data.inviter_first_name && data.business_name
+    ? `${data.inviter_first_name} from ${data.business_name}`
+    : String(data.business_name ?? "A business");
+  const subject = `${who} has invited you to a pool on Poolr`;
+  const lines = [
+    `${who} has invited you to join their pool for ${data.product_name} by ${data.vendor_name}.`,
+    "Businesses on Poolr buy together to get a better price. Joining is free until the pool starts.",
+  ];
+  const url = `${appUrl}/p/${encodeURIComponent(String(data.share_slug))}`;
+  return mail(
+    subject,
+    "You've been invited to a pool",
+    lines,
+    { label: "See the pool", url },
+    unsubscribeUrl,
+  );
+}
+
+/** Members asked Poolr to invite a vendor. Plain text name; the only link is Poolr's own sign-up. */
+export function vendorInviteEmail({ data, unsubscribeUrl, appUrl }: Invite) {
+  const n = Number(data.member_count ?? 0);
+  const subject = `Businesses want to buy ${data.vendor_name} together on Poolr`;
+  const lines = [
+    `${n} ${
+      n === 1 ? "business wants" : "businesses want"
+    } to buy from ${data.vendor_name} as a group on Poolr.`,
+    "Poolr brings small businesses together so vendors win several customers at once. Listing is free; Poolr handles payments.",
+  ];
+  return mail(subject, "Businesses want to buy from you", lines, {
+    label: "Learn about selling on Poolr",
+    url: `${appUrl}/vendors`,
+  }, unsubscribeUrl);
+}
+
+function mail(
+  subject: string,
+  heading: string,
+  lines: string[],
+  button: { label: string; url: string },
+  unsub: string,
+) {
+  const footer = `You got this because a Poolr member gave us your address. ` +
+    `<a href="${esc(unsub)}" style="color:#5b6b82">Don't email me again</a>.`;
+  return {
+    subject,
+    html: emailHtml(heading, lines, button, footer),
+    text: `${lines.join("\n\n")}\n\n${button.label}: ${button.url}\n\nDon't email me again: ${unsub}`,
+  };
+}
