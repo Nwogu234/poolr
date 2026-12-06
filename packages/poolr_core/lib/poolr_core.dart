@@ -31,5 +31,6 @@ export 'src/repositories/deals_repository.dart';
 export 'src/repositories/inbox_repository.dart';
 export 'src/repositories/pool_preview_repository.dart';
 export 'src/repositories/pools_repository.dart';
+export 'src/repositories/reauth_required.dart';
 export 'src/repositories/vendor_repository.dart';
 export 'src/repositories/wallet_repository.dart';

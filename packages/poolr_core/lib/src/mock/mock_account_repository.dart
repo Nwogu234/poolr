@@ -13,6 +13,10 @@ class MockAccountRepository implements AccountRepository {
   final _controller = StreamController<AppUser?>.broadcast();
   final Set<String> interests = {};
 
+  /// C5 codes sent, and when the session was last freshly confirmed.
+  int reauthCodesSent = 0;
+  DateTime? reauthedAt;
+
   void _set(AppUser? u) {
     _user = u;
     _controller.add(u);
@@ -38,6 +42,21 @@ class MockAccountRepository implements AccountRepository {
     final u = AppUser(id: 'u_${email.hashCode}', email: email);
     _set(u);
     return u;
+  }
+
+  @override
+  Future<void> sendReauthCode() async {
+    if (_user == null) throw StateError('Not signed in');
+    reauthCodesSent++;
+  }
+
+  @override
+  Future<void> confirmReauthCode(String code) async {
+    if (_user == null) throw StateError('Not signed in');
+    if (!RegExp(r'^\d{6}$').hasMatch(code) || code == '000000') {
+      throw const AuthCodeException('invalid');
+    }
+    reauthedAt = DateTime.now();
   }
 
   @override

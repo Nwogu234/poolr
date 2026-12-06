@@ -2859,6 +2859,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'ve sent today\'s invites. Try again tomorrow.'**
   String get vendorInviteRateLimited;
+
+  /// No description provided for @reauthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you'**
+  String get reauthTitle;
+
+  /// No description provided for @reauthSub1.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ve sent a code to '**
+  String get reauthSub1;
+
+  /// No description provided for @reauthSub2.
+  ///
+  /// In en, this message translates to:
+  /// **' to confirm this change.'**
+  String get reauthSub2;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

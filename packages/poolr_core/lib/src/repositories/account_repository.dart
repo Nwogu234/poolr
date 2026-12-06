@@ -15,6 +15,18 @@ abstract interface class AccountRepository {
   /// Throws [AuthCodeException] if the code is wrong or expired.
   Future<AppUser> verifyEmailCode(String email, String code);
 
+  /// C5 "Confirm it's you": emails a fresh 6-digit code to the signed-in
+  /// user's own email. Never creates a user. Throws [StateError] if nobody
+  /// is signed in.
+  Future<void> sendReauthCode();
+
+  /// C5: checks [code] for the signed-in user. Completes only once a new
+  /// session for that same user, freshly authenticated, is in place, so the
+  /// refused action can be retried. Throws [AuthCodeException] if the code
+  /// is wrong or expired, or if the resulting session is not fresh or is for
+  /// a different user.
+  Future<void> confirmReauthCode(String code);
+
   Future<AppUser> signInWithApple();
 
   Future<AppUser> signInWithGoogle();

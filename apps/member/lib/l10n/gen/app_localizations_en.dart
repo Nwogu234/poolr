@@ -1846,4 +1846,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vendorInviteRateLimited => 'You\'ve sent today\'s invites. Try again tomorrow.';
+
+  @override
+  String get reauthTitle => 'Confirm it\'s you';
+
+  @override
+  String get reauthSub1 => 'We\'ve sent a code to ';
+
+  @override
+  String get reauthSub2 => ' to confirm this change.';
 }
