@@ -10,6 +10,7 @@ What the apps call and what comes back. Backend owns this file; changes go throu
 - **Money:** `*_minor` integers + `currency`. Format in the app.
 - **Times:** ISO 8601 UTC. Show in the device time zone.
 - **Ids:** uuid strings.
+- **Select named columns.** Some tables use column grants (e.g. `vendors` hides `created_by`), so `select('*')` fails there. Always list the columns you need.
 
 ## Member app
 
