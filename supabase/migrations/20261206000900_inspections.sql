@@ -399,22 +399,56 @@ $$;
 -- staff-only summary and recommendation on escalated disputes. Member and
 -- vendor text is passed to Claude as untrusted data.
 -- ---------------------------------------------------------------------------
+alter table private.outbox add column attempts int not null default 0;
+alter table private.outbox add column next_attempt_at timestamptz;
+alter table private.outbox add column failed_at timestamptz;
+alter table private.outbox add column last_error text;
+
 create or replace function private.claim_ai_jobs(p_limit int default 5)
 returns table (job_id bigint, kind text, target_id uuid)
 language sql security definer set search_path = '' as $$
   with j as (
     select o.id from private.outbox o
-     where o.kind in ('inspection.draft', 'dispute.ai_review') and o.sent_at is null
+     where o.kind in ('inspection.draft', 'dispute.ai_review') and o.sent_at is null and o.failed_at is null
+       and (o.next_attempt_at is null or o.next_attempt_at <= now())
      order by o.id limit greatest(least(p_limit, 20), 1) for update skip locked)
-  update private.outbox o set sent_at = now() from j where o.id = j.id
+  update private.outbox o set sent_at = now(), attempts = o.attempts + 1 from j where o.id = j.id
   returning o.id, o.kind, coalesce(o.payload ->> 'inspection_id', o.payload ->> 'dispute_id')::uuid;
 $$;
 
--- Put a job back after a failure so the next run retries it.
-create or replace function private.retry_ai_job(p_job bigint) returns void
-language sql security definer set search_path = '' as $$
-  update private.outbox set sent_at = null where id = p_job;
-$$;
+-- Give up on a job: staff are told to do it by hand. Claude never retries a refusal.
+create or replace function private.fail_ai_job(p_job bigint, p_error text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare o private.outbox; v_inspector uuid;
+begin
+  update private.outbox set failed_at = now(), sent_at = now(), last_error = left(p_error, 500)
+   where id = p_job and failed_at is null returning * into o;
+  if o.id is null then return; end if;
+  if o.kind = 'inspection.draft' then
+    select inspector_id into v_inspector from public.inspections where id = (o.payload ->> 'inspection_id')::uuid;
+    perform private.notify('staff.ai_failed', null, jsonb_build_object('inspection_id', o.payload ->> 'inspection_id',
+      'message', 'Claude couldn''t draft this inspection; score it by hand.'), v_inspector);
+  else
+    perform private.notify('staff.ai_failed', null, jsonb_build_object('dispute_id', o.payload ->> 'dispute_id',
+      'message', 'Claude couldn''t review this dispute; decide it from the evidence.'));
+  end if;
+  perform private.audit_as('system', 'ai.job_failed', 'outbox', p_job::text, jsonb_build_object('kind', o.kind));
+end $$;
+
+-- Retry with backoff (5, 10, 20 minutes...), giving up after 3 attempts.
+create or replace function private.retry_ai_job(p_job bigint, p_error text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_attempts int;
+begin
+  select attempts into v_attempts from private.outbox where id = p_job;
+  if v_attempts >= 3 then
+    perform private.fail_ai_job(p_job, p_error);
+  else
+    update private.outbox set sent_at = null, last_error = left(p_error, 500),
+           next_attempt_at = now() + make_interval(mins => 5 * power(2, greatest(v_attempts - 1, 0))::int)
+     where id = p_job;
+  end if;
+end $$;
 
 create or replace function private.inspection_context(p_inspection uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
@@ -472,7 +506,8 @@ begin
 end $$;
 
 grant execute on function private.claim_ai_jobs(int) to service_role;
-grant execute on function private.retry_ai_job(bigint) to service_role;
+grant execute on function private.retry_ai_job(bigint, text) to service_role;
+grant execute on function private.fail_ai_job(bigint, text) to service_role;
 grant execute on function private.inspection_context(uuid) to service_role;
 grant execute on function private.dispute_context(uuid) to service_role;
 grant execute on function private.save_dispute_ai(uuid, jsonb) to service_role;

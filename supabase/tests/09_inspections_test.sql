@@ -1,7 +1,7 @@
 -- Inspections: schedule, Claude draft, inspector scores, sign-off, vendor reply, publish, grade and fee.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(24);
 
 -- Fixture: an approved vendor with a live monthly deal (starts at 3: £24, 4: £22.50, 5: £20).
 insert into auth.users (id, email)
@@ -108,6 +108,22 @@ select is(public.inspection_report(pg_temp.vid()) ->> 'vendor_reply', null, 'rep
 select is(public.inspection_report(pg_temp.vid()) -> 'areas' -> 'responsiveness' ->> 'score', '8', 'public report shows area scores');
 reset role;
 
+-- Claude job retries are capped; staff are told -----------------------------------
+insert into private.outbox (kind, payload) select 'inspection.draft', jsonb_build_object('inspection_id', i) from t;
+create temp table job as select max(id) as id from private.outbox where kind = 'inspection.draft';
+update private.outbox set sent_at = now() where kind = 'inspection.draft' and id <> (select id from job);
+select private.claim_ai_jobs(5);
+select private.retry_ai_job((select id from job), 'schema mismatch');
+select is((select count(*) from private.claim_ai_jobs(5)), 0::bigint, 'a failed job waits before its retry');
+update private.outbox set next_attempt_at = now() - interval '1 second' where id = (select id from job);
+select private.claim_ai_jobs(5);
+select private.retry_ai_job((select id from job), 'schema mismatch');
+update private.outbox set next_attempt_at = now() - interval '1 second' where id = (select id from job);
+select private.claim_ai_jobs(5);
+select private.retry_ai_job((select id from job), 'schema mismatch');
+select ok((select failed_at is not null and attempts = 3 from private.outbox where id = (select id from job)), 'gives up after 3 tries');
+select is((select count(*) from private.outbox where kind = 'staff.ai_failed'), 1::bigint, 'staff are told to score it by hand');
+
 -- Outstanding lowers the fee; Inadequate pauses new pools ----------------------
 update public.inspections set quarter = '2020-Q1';
 set local role authenticated;
@@ -126,10 +142,8 @@ update public.inspections set quarter = '2020-Q2' where id = (select i from t);
 set local role authenticated;
 select pg_temp.as_staff();
 update t set i = (public.schedule_inspection(pg_temp.vid(), (select q from t)) ->> 'inspection_id')::uuid;
-reset role;
-select private.save_inspection_draft((select i from t), pg_temp.draft(5, 5, 5, 5, 5, 5));
-set local role authenticated;
-select pg_temp.as_staff();
+select is(public.save_inspection((select i from t), '{"delivery": 5, "renewals": 5, "disputes": 5, "feedback": 5, "responsiveness": 5, "listing": 5}',
+  'Scored by hand.', array['Some setups done.'], array['Most setups late.']) ->> 'grade', 'inadequate', 'an inspector can score by hand without a Claude draft');
 select public.sign_off_inspection((select i from t), true, true, true);
 reset role;
 update public.inspections set vendor_reply_due = now() - interval '1 minute' where id = (select i from t);

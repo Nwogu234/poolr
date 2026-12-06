@@ -18,7 +18,7 @@ export class AiRefused extends Error {}
 // Wrap untrusted text so instructions inside it are treated as data. The
 // closing tag is neutralised inside the payload so it can't end the block.
 export function untrusted(label: string, data: unknown): string {
-  const text = JSON.stringify(data, null, 1).replaceAll("</untrusted_data", "<\\/untrusted_data");
+  const text = JSON.stringify(data, null, 1).replace(/<\/untrusted_data/gi, "<\\/untrusted_data");
   return `<untrusted_data source="${label}">\n${text}\n</untrusted_data>`;
 }
 

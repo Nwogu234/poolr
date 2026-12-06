@@ -48,8 +48,10 @@ Deno.serve(handler(async (req) => {
     } catch (e) {
       summary.failed++;
       console.error(`ai job ${job.job_id} (${job.kind}) failed: ${(e as Error).message}`);
-      // A refusal won't change on retry; other failures are retried next run.
-      if (!(e instanceof AiRefused)) await sql`select private.retry_ai_job(${job.job_id})`;
+      const msg = (e as Error).message ?? "error";
+      // A refusal won't change on retry: hand it to staff. Others retry with backoff, up to 3 tries.
+      if (e instanceof AiRefused) await sql`select private.fail_ai_job(${job.job_id}, ${msg})`;
+      else await sql`select private.retry_ai_job(${job.job_id}, ${msg})`;
     }
   }
   return json(summary);
