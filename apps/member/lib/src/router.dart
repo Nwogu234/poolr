@@ -30,6 +30,7 @@ import 'features/onboarding/interests_screen.dart';
 import 'features/onboarding/welcome_screen.dart';
 import 'features/pools/comments_screen.dart';
 import 'features/pools/connect_pool_screen.dart';
+import 'features/pools/feedback_screen.dart';
 import 'features/pools/joined_screen.dart';
 import 'features/pools/leave_pool_screen.dart';
 import 'features/pools/my_pools_screen.dart';
@@ -153,6 +154,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'problem',
             builder: (_, s) => ReportProblemScreen(poolId: s.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: 'feedback',
+            builder: (_, s) => FeedbackScreen(poolId: s.pathParameters['id']!),
           ),
         ],
       ),

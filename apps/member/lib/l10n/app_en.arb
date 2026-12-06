@@ -2739,5 +2739,54 @@
   "inboxDisputeDecidedTitle": "Your case has been decided",
   "inboxDisputeDecidedDetail": "Open your case to see the decision",
   "inboxDisputeSettledTitle": "Your case is settled",
-  "inboxDisputeSettledDetail": "Open your case to see the details"
+  "inboxDisputeSettledDetail": "Open your case to see the details",
+  "feedbackTitle": "How is {vendor} going?",
+  "@feedbackTitle": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackIntro": "Poolr uses your ratings in {vendor}'s quarterly inspection.",
+  "@feedbackIntro": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackDelivery": "Did what they promised",
+  "feedbackValue": "Value for money",
+  "feedbackSupport": "Help when you needed it",
+  "feedbackRatingLabel": "{n} out of 5",
+  "@feedbackRatingLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "feedbackCommentLabel": "Anything to add? (optional)",
+  "feedbackShowToVendor": "Show my comment to {vendor}, with my business type and town",
+  "@feedbackShowToVendor": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackShowToVendorNote": "Never your name. You can turn this off any time.",
+  "feedbackSend": "Send feedback",
+  "feedbackSaveChanges": "Save changes",
+  "feedbackSaved": "Thanks, your feedback is saved.",
+  "feedbackNotSaved": "Couldn't save your feedback. Try again.",
+  "feedbackGiveOn": "Give feedback on {vendor}",
+  "@feedbackGiveOn": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  }
 }
