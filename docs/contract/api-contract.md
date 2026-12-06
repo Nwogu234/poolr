@@ -35,7 +35,7 @@ What the apps call and what comes back. Backend owns this file; changes go throu
 | `log_search` | `p_query`, `p_category_id?`, `p_results int` | `{ok}` |
 | `join_pool` | `p_product_id`, `p_business_id`, `p_payment_method_id`, `p_pool_id?` (join a specific pool, e.g. from an invite), `p_accept_terms bool` | `{seat_id, pool_id, pool_number, status: 'pledged'\|'active', seats_now, start_at, seats_to_start, price_now_minor, kicked_off bool}` |
 | `join_by_link` | `p_share_slug`, `p_business_id`, `p_payment_method_id`, `p_accept_terms` | same as `join_pool` |
-| `pool_preview` | `p_share_slug` | `{pool_id, pool_number, status, seats_now, start_at, max_seats, price_now_minor, product{id, name, summary, deal_type, term, term_months, normal_price_minor, currency, includes, lifetime_terms, notice_days, ends_after_months, price_after_minor}, tiers[{seats, price_minor}], inviter{full_name, business_name, town}, members[{business_name, joined_at}], vendor{id, name, logo_path, about, grade, score}}` (works signed out) |
+| `pool_preview` | `p_share_slug` | `{pool_id, pool_number, status, seats_now, start_at, max_seats, member_count, price_now_minor, product{…}, tiers[], inviter{first_name, full_name (signed in only), initials, business_name, town}, members[{business_name (signed in only), business_initials, joined_at}], vendor{id, name, logo_path, about, grade, score}}` (works signed out; decision C1; the inviter's first name shows signed out on this page only, CLEMENCE 2026-12-06) |
 | `my_pools` | `p_business_id` | `[{seat_id, seat_status, pool_id, pool_number, pool_status, share_slug, product_id, product_name, deal_type, vendor_name, vendor_logo_path, grade, seats_now, start_at, price_now_minor, next_tier{seats, price_minor}, normal_price_minor, currency, next_bill_at, leaves_at, committed_until}]` |
 | `pool_members` | `p_pool_id` | `[{seat_id, business_name, business_logo_path, first_name, standing, status, joined_at, is_mine}]` |
 | `cancel_pledge` | `p_seat_id` | `{ok}` (only while pledged) |
@@ -53,10 +53,20 @@ Kickstart: when the seat that reaches `start_at` joins, `join_pool` marks the po
 
 | RPC | Params | Returns |
 | --- | --- | --- |
-| `post_comment` | `p_pool_id`, `p_body`, `p_parent_id?`, `p_is_question bool` | `{comment}` |
-| `edit_comment` | `p_comment_id`, `p_body` | `{comment}` |
-| `delete_comment` | `p_comment_id` | `{ok}` |
-| `like_comment` / `unlike_comment` | `p_comment_id` | `{likes}` |
+| `pool_comments` | `p_pool_id`, `p_before? timestamptz` (page back), `p_limit?` (default 50, max 100) | `{vendor_reply_hours (median, last 90 days, null if none), comments[{id, parent_id, body, created_at, edited_at, is_question, answered_at, pinned, is_vendor, is_poolr, deleted, author_first_name, author_business_name, author_standing, likes, liked_by_me, is_mine}]}` newest first; `NOT_FOUND` unless an open seat (pledged/active/notice), vendor team or staff; a business that left sees comments up to its `left_at`, a removed one sees nothing |
+| `post_comment` | `p_pool_id`, `p_body`, `p_parent_id?`, `p_is_question bool` | `{comment_id}`; pool members only; 30 an hour; `COMMENT_HAS_PAYMENT_DETAILS` (C5) |
+| `vendor_post_comment` | `p_pool_id`, `p_body`, `p_parent_id?` | `{comment_id}`; vendor owner/support; a reply marks the question answered |
+| `post_poolr_notice` | `p_pool_id`, `p_body` | `{comment_id}`; admin; pinned |
+| `edit_comment` | `p_comment_id`, `p_body` | `{ok}` (author only) |
+| `delete_comment` | `p_comment_id` | `{ok}` (author or admin; body becomes `[deleted]`) |
+| `like_comment` | `p_comment_id`, `p_like bool` (false = unlike) | `{likes}` |
+| `pin_comment` | `p_comment_id`, `p_pinned bool` | `{ok}`; vendor team on its own comments; admin on any (only admin can pin/unpin Poolr notices) |
+| `invite_to_pool` | `p_pool_id`, `p_email` | `{ok}`; emails the share link; pool members only; 10 a day |
+| `pool_payments` | `p_seat_id` | `[{charge_id, kind, period_start, period_end, amount_minor, currency, status, invoice_number, paid_at, created_at}]` newest first; no card details |
+| `my_pools_summary` | `p_business_id` | `{currency, monthly_total_minor, saved_this_year_minor, next_payment{amount_minor, due_at, product_name, vendor_name}\|null}` |
+| `set_invoice_email` | `p_business_id`, `p_email` | `{ok}`; owner; needs a recent sign-in (C5) |
+
+New comments add a `pool_events` row with kind `comment`; re-fetch `pool_comments` on it.
 
 ### Problems and feedback
 
@@ -87,6 +97,7 @@ Kickstart: when the seat that reaches `start_at` joins, `join_pool` marks the po
 | `rsvp_event` / `cancel_rsvp` | `p_post_id` | `{ok}` |
 | `mark_notifications_read` | `p_ids uuid[]?` (null = all) | `{count}` |
 | `register_push_token` | `p_token`, `p_platform` | `{ok}` |
+| `register_device` | `p_device_id` (stable per install), `p_label?` | `{new_device}`; call after every sign-in; a new device emails the member (C5) |
 | `set_notification_pref` | `p_kind`, `p_push bool`, `p_email bool` | `{ok}` |
 
 ### Edge functions (member)
@@ -148,7 +159,8 @@ All admin RPCs check `staff.role`. Every call is audited.
 | `decide_rule_change` | admin (not the requester) | `p_request_id`, `p_approve bool` | `{status}` |
 | `set_staff` | admin | `p_user_id`, `p_role`, `p_active` | `{ok}` |
 | `freeze_member` / `unfreeze_member` | admin | `p_user_id`, `p_reason` | `{ok}` |
-| `hold_payout` / `release_payout` | finance | `p_payout_id`, `p_reason` | `{status}` |
+| `hold_payout` / `release_payout` | finance | `p_payout_id`, `p_reason` | `{status, held, approval_needed}` (releases over £500 need a second person, C4) |
+| `decide_approval` | admin or finance, not the requester | `p_request_id`, `p_approve` | `{status}` (refunds and payout releases over the threshold) |
 
 | Edge function | Body | Returns |
 | --- | --- | --- |
@@ -210,3 +222,5 @@ Realtime respects RLS, so subscribe with `postgres_changes` filtered by the id.
 | `TIERS_INVALID` | Tiers not decreasing, outside 2-5, or above normal price |
 | `SECOND_ADMIN_REQUIRED` | Rule change decided by the requester |
 | `RATE_LIMITED` | Too many calls |
+| `REAUTH_REQUIRED` | Sign in again (email code) and retry: card add/remove, team invites/removals, payout bank, invoice email (C5) |
+| `COMMENT_HAS_PAYMENT_DETAILS` | A comment contains a card number or bank details (C5) |

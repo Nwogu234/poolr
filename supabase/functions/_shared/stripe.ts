@@ -19,4 +19,5 @@ export const cryptoProvider = Stripe.createSubtleCryptoProvider();
 export const idem = {
   customer: (businessId: string) => `customer:${businessId}`,
   refund: (refundId: string) => `refund:${refundId}`,
+  payout: (payoutId: string) => `payout:${payoutId}`,
 };
