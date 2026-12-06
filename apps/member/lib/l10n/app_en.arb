@@ -2020,5 +2020,94 @@
   "accountContact": "Contact Poolr",
   "accountContactSub": "Chat, usually replies within an hour",
   "accountSignOut": "Sign out",
-  "accountCloseBusiness": "Close my business account"
+  "accountCloseBusiness": "Close my business account",
+  "businessTeamTitle": "Business and team",
+  "businessTeamDetails": "Business details",
+  "businessTeamName": "Name",
+  "businessTeamCompanyNo": "Company no.",
+  "businessTeamCompanyNoValue": "{number} · from Companies House",
+  "@businessTeamCompanyNoValue": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "businessTeamAddress": "Address",
+  "businessTeamSector": "Sector",
+  "businessTeamSectorValue": "{sector} · {count} staff",
+  "@businessTeamSectorValue": {
+    "placeholders": {
+      "sector": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "businessTeamCountry": "Country",
+  "businessTeamCountryValue": "{country} · {currency} · {vat}% VAT",
+  "@businessTeamCountryValue": {
+    "placeholders": {
+      "country": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      },
+      "vat": {
+        "type": "String"
+      }
+    }
+  },
+  "businessTeamShownAs": "Shown to members as",
+  "businessTeamAutoUpdate": "Name and address update from Companies House automatically.",
+  "businessTeamSomethingWrong": "Something wrong?",
+  "businessTeamTeam": "Team",
+  "businessTeamYou": "You",
+  "businessTeamRoleOwner": "Owner",
+  "businessTeamRoleCanJoin": "Can join pools",
+  "businessTeamRoleInvoices": "Invoices only",
+  "businessTeamInvite": "Invite someone",
+  "businessTeamRolesTitle": "What each role can do",
+  "businessTeamRoleOwnerBody": "everything, including cards and closing the account.",
+  "businessTeamRoleCanJoinBody": "join and start pools up to a monthly limit you set.",
+  "businessTeamRoleInvoicesBody": "see and download invoices. Handy for your accountant.",
+  "businessTeamMonthlyLimit": "Monthly limit for team pools",
+  "businessTeamNameLabel": "Business name",
+  "businessTeamNameInvalid": "Names can't contain web or email addresses.",
+  "businessTeamSave": "Save",
+  "businessTeamEmail": "Work email",
+  "businessTeamRole": "Role",
+  "businessTeamSendInvite": "Send invite",
+  "businessTeamInviteSent": "Invite sent to {email}.",
+  "@businessTeamInviteSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "businessTeamInvited": "Invite sent",
+  "businessTeamRemove": "Remove from team",
+  "businessTeamRemoved": "{name} removed from the team.",
+  "@businessTeamRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "businessTeamRoleChanged": "{name}'s role is now {role}.",
+  "@businessTeamRoleChanged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  }
 }
