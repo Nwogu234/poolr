@@ -42,6 +42,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Send invite'));
     await tester.pumpAndSettle();
+    await enterReauthCode(tester);
     expect(repo.reauthPrompts, 1);
     expect(find.text('Invite sent to sam@brightdental.co.uk.'), findsOneWidget);
     expect(find.text('sam@brightdental.co.uk'), findsOneWidget);
@@ -54,6 +55,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Invoices only').last);
     await tester.pumpAndSettle();
+    await enterReauthCode(tester);
     expect(repo.reauthPrompts, 1);
     expect(find.text("James Mensah's role is now Invoices only."), findsOneWidget);
     expect(find.text('Invoices only'), findsNWidgets(2));
@@ -65,6 +67,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Remove from team'));
     await tester.pumpAndSettle();
+    await enterReauthCode(tester);
     expect(repo.reauthPrompts, 1);
     expect(find.text('Ruth Patel removed from the team.'), findsOneWidget);
     expect(find.text('Ruth Patel'), findsNothing);

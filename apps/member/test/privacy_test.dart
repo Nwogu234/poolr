@@ -65,6 +65,7 @@ void main() {
     await pump(tester);
     await tester.tap(find.text('Download my data'));
     await tester.pumpAndSettle();
+    await enterReauthCode(tester);
     expect(repo.exportCalls, 2);
     expect(opened, [PrivacySampleData.exportLink]);
   });

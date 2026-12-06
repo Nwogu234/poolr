@@ -146,7 +146,6 @@ class TabHeader extends ConsumerWidget {
           else
             Semantics(header: true, child: Text(title!, style: PoolrType.screenTitle)),
           const Spacer(),
-          // Account (12) arrives in a later update.
           PoolrIconButton(
             icon: LucideIcons.bell,
             tooltip: l10n.inboxTooltip,
@@ -165,7 +164,7 @@ class TabHeader extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(PoolrRadius.md),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(PoolrRadius.md),
-                  onTap: () => context.go('/'),
+                  onTap: () => context.push(Routes.account),
                   child: SizedBox.square(
                     dimension: 44,
                     child: Center(

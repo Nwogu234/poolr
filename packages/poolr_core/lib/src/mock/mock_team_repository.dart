@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../models/money.dart';
 import '../models/team.dart';
+import '../repositories/reauth_required.dart';
 import '../repositories/team_repository.dart';
 
 /// Bright Dental's business and team from the "Business and team" board.
@@ -68,7 +69,7 @@ class MockTeamRepository implements TeamRepository {
       // The confirm step refreshes the sign-in, so the retry goes through.
       needsReauth = false;
       reauthPrompts++;
-      throw const TeamException(TeamException.reauthRequired);
+      throw const ReauthRequiredException();
     }
   }
 

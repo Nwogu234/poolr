@@ -103,4 +103,11 @@ void main() {
     expect(app.account.currentUser, isNull);
     expect(app.router.state.uri.path, Routes.welcome);
   });
+
+  testWidgets('the account square on the Deals tab opens Account', (tester) async {
+    await pumpMemberApp(tester, user: aisha);
+    await tester.tap(find.byTooltip('Account and settings').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(AccountScreen), findsOneWidget);
+  });
 }

@@ -1,5 +1,6 @@
 import '../models/privacy.dart';
 import '../repositories/privacy_repository.dart';
+import '../repositories/reauth_required.dart';
 
 /// Board "Privacy and security" sample content.
 abstract final class PrivacySampleData {
@@ -17,9 +18,8 @@ abstract final class PrivacySampleData {
 class MockPrivacyRepository implements PrivacyRepository {
   /// [reauthOnExport] makes the first export fail with REAUTH_REQUIRED, as
   /// the server does when the last sign-in is not recent (C5).
-  MockPrivacyRepository({AppUnlock? appUnlock, bool showInitials = false, this.reauthOnExport = false})
-    : _appUnlock = appUnlock ?? PrivacySampleData.appUnlock,
-      _showInitials = showInitials;
+  MockPrivacyRepository({AppUnlock? appUnlock, this._showInitials = false, this.reauthOnExport = false})
+    : _appUnlock = appUnlock ?? PrivacySampleData.appUnlock;
 
   final AppUnlock _appUnlock;
   bool _showInitials;
@@ -43,7 +43,7 @@ class MockPrivacyRepository implements PrivacyRepository {
     exportCalls++;
     if (reauthOnExport) {
       reauthOnExport = false;
-      throw Exception('REAUTH_REQUIRED');
+      throw const ReauthRequiredException();
     }
     return PrivacySampleData.exportLink;
   }
