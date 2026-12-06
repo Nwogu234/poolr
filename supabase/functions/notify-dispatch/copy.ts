@@ -62,7 +62,7 @@ const KINDS: Record<string, Copy> = {
   },
   "payout.paid": {
     title: "Payout sent",
-    body: "Your payout has been paid to your bank. See the details in Poolr.",
+    body: "Your payout has been sent. See the details in Poolr.",
   },
   "payout.scheduled": {
     title: "Payout on its way",

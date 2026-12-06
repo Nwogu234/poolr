@@ -1,7 +1,7 @@
 -- Vendor portal follow-ups: dashboard tip on object area scores, dispute amounts, vendor notices.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(6);
+select plan(10);
 
 insert into auth.users (id, email)
   select ('00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'))::uuid, 'u' || i || '@test.local' from generate_series(1, 3) i;
@@ -103,6 +103,21 @@ insert into public.payouts (id, vendor_id, gross_minor, amount_minor, currency, 
   values ('00000000-0000-0000-0000-00000000c000', '00000000-0000-0000-0000-00000000a000', 5000, 5000, 'GBP', 'sent', current_date);
 select private.payout_result('00000000-0000-0000-0000-00000000c000', true, 'tr_test');
 select is((select payload ->> 'amount_minor' from private.outbox where kind = 'payout.paid'), '5000', 'a paid payout tells the vendor');
+
+
+-- Payout notices go to owner and finance, never support.
+insert into private.outbox (kind, vendor_id, payload)
+  values ('payout.scheduled', '00000000-0000-0000-0000-00000000a000', '{"amount_minor": 5000}');
+select private.fanout_outbox();
+select is((select array_agg(user_id order by user_id)::text from public.notifications where kind = 'payout.scheduled'),
+  '{00000000-0000-0000-0000-000000000900,00000000-0000-0000-0000-000000000902}', 'payout.scheduled goes to owner and finance only');
+select is((select count(*)::int from public.notifications where kind = 'payout.paid'
+            and user_id = '00000000-0000-0000-0000-000000000901'), 0, 'support gets no payout notice');
+select is((select count(*)::int from public.notifications where kind = 'payout.paid'
+            and user_id in ('00000000-0000-0000-0000-000000000900', '00000000-0000-0000-0000-000000000902')), 2,
+  'owner and finance get the payout notice');
+select is((select count(*)::int from public.notifications where kind = 'pool.question'
+            and user_id = '00000000-0000-0000-0000-000000000901'), 1, 'support still hears about questions');
 
 select * from finish();
 rollback;

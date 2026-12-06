@@ -150,3 +150,37 @@ begin
                            'currency', v.currency), null, v.vendor_id);
   end if;
 end $$;
+
+-- Payout notices (amounts) reach only the vendor's owner and finance people, like the payout screens.
+create or replace function private.fanout_outbox(p_limit int default 500) returns int
+language plpgsql security definer set search_path = '' as $$
+declare o record; n int := 0; v_cat text;
+begin
+  if not pg_try_advisory_xact_lock(hashtextextended('job:fanout_outbox', 0)) then return 0; end if;
+  for o in
+    select * from private.outbox
+     where sent_at is null and kind not in ('inspection.draft', 'dispute.ai_review', 'resource.ai_check',
+                                            'pool.invite_email', 'connect.vendor_invite')
+     order by id limit p_limit for update skip locked
+  loop
+    v_cat := private.notification_category(o.kind);
+    insert into public.notifications (user_id, kind, category, business_id, vendor_id, payload, needs_action)
+    select distinct r.user_id, o.kind, v_cat, o.business_id, o.vendor_id, o.payload,
+           o.kind in ('card.expiring', 'charge.failed', 'seat.offered', 'dispute.vendor_replied', 'inspection.draft_ready', 'dispute.opened')
+      from (
+        select m.user_id from public.business_members m
+         where o.business_id is not null and m.business_id = o.business_id
+           and (m.role in ('owner', 'can_join') or (m.role = 'invoices_only' and v_cat = 'money'))
+        union
+        select vm.user_id from public.vendor_members vm where o.vendor_id is not null and vm.vendor_id = o.vendor_id
+           and (o.kind !~ '^payout' or vm.role in ('owner', 'finance'))  -- payout figures: owner and finance only
+        union
+        select o.user_id where o.user_id is not null
+        union
+        select s.user_id from public.staff s where v_cat = 'staff' and o.user_id is null and s.active
+      ) r;
+    update private.outbox set sent_at = now() where id = o.id;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
