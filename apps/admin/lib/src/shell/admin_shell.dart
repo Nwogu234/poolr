@@ -4,8 +4,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../auth/admin_auth_repository.dart';
 import '../features/queue/queue_data.dart';
 import '../providers.dart';
+import '../router.dart';
 import '../routes.dart';
 
 /// Navy side navigation shared by every admin page (left of each admin
@@ -73,8 +75,9 @@ class _SideNav extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final staff = ref.watch(staffUserProvider);
     final waiting = ref.watch(queueCountProvider);
+    final role = ref.watch(staffRoleProvider);
     final links = [
-      for (final item in _items)
+      for (final item in _items.where((i) => role != null && roleMayOpen(role, i.path)))
         _NavLink(
           label: item.label,
           selected: location == item.path,
@@ -117,6 +120,14 @@ class _SideNav extends ConsumerWidget {
               child: Text(
                 'Signed in as ${staff.name} · ${staff.role}',
                 style: PoolrType.small.copyWith(color: PoolrColors.faint),
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => ref.read(adminAuthRepositoryProvider).signOut(),
+                style: TextButton.styleFrom(foregroundColor: PoolrColors.onNavyMuted, minimumSize: const Size(44, 44)),
+                child: const Text('Sign out'),
               ),
             ),
           ],

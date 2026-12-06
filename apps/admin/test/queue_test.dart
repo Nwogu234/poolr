@@ -45,9 +45,9 @@ void main() {
 
   testWidgets('side menu moves between pages', (tester) async {
     final app = await pumpAdminApp(tester);
-    await tester.tap(find.text('Rules and countries'));
+    await tester.tap(find.text('Vendors'));
     await tester.pumpAndSettle();
-    expect(app.router.routerDelegate.currentConfiguration.uri.path, Routes.rules);
+    expect(app.router.routerDelegate.currentConfiguration.uri.path, Routes.vendors);
   });
 
   testWidgets('narrow window puts the menu above the page', (tester) async {
