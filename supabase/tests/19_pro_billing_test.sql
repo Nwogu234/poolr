@@ -1,7 +1,7 @@
 -- Poolr Pro status follows Stripe's subscription events.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(10);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000101', 'u1@test.local');
 select private.set_pro_customer('00000000-0000-0000-0000-000000000101', 'cus_pro1');
@@ -19,6 +19,9 @@ select is((select count(*)::int from private.outbox where kind = 'account.pro_st
 select private.pro_subscription_changed('sub_1', 'cus_pro1', 'past_due', false, now() + interval '1 month');
 select ok((select is_pro and pro_status = 'past_due' from public.profiles where id = '00000000-0000-0000-0000-000000000101'),
   'Pro stays on while Stripe retries a failed payment');
+select private.pro_subscription_changed('sub_1', 'cus_pro1', 'unpaid', false, now() + interval '1 month');
+select ok((select not is_pro and pro_status = 'none' from public.profiles where id = '00000000-0000-0000-0000-000000000101'),
+  'once Stripe stops retrying (unpaid), Pro ends');
 select private.pro_subscription_changed('sub_1', 'cus_pro1', 'active', true, now() + interval '20 days');
 select ok((select is_pro and pro_status = 'cancelling' from public.profiles where id = '00000000-0000-0000-0000-000000000101'),
   'after cancelling, Pro lasts to the end of the paid month');

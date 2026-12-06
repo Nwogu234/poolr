@@ -46,7 +46,7 @@ begin
   if not found then return; end if;                 -- an old subscription's late event
   v_new := case when p_status in ('active', 'trialing') and p_cancel_at_period_end then 'cancelling'
                 when p_status in ('active', 'trialing') then 'active'
-                when p_status in ('past_due', 'unpaid') then 'past_due'
+                when p_status = 'past_due' then 'past_due'           -- unpaid (retries over) ends Pro
                 else 'none' end;
   select pro_status into v_old from public.profiles where id = v_uid;
   update public.profiles set pro_status = v_new, is_pro = v_new <> 'none',

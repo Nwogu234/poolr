@@ -35,13 +35,28 @@ Deno.serve(handler(async (req) => {
   }
   const customer = acct.stripe_customer_id as string;
 
-  // A checkout left unfinished: reuse its subscription rather than starting another.
+  // One live subscription per person. If Stripe already has one that is paid
+  // (the webhook may not have landed yet), record it and stop: never bill twice.
   let subscription = acct.stripe_subscription_id
     ? await stripe().subscriptions.retrieve(acct.stripe_subscription_id, {
       expand: ["latest_invoice.payment_intent"],
     })
     : null;
+  if (subscription?.status === "unpaid") {
+    // Stripe stopped retrying an old one: close it before starting again.
+    await stripe().subscriptions.cancel(subscription.id);
+    subscription = null;
+  }
+  if (subscription && ["active", "trialing", "past_due"].includes(subscription.status)) {
+    await sql`select private.pro_subscription_changed(${subscription.id}, ${customer}, ${subscription.status},
+      ${subscription.cancel_at_period_end}, ${
+      new Date(subscription.current_period_end * 1000).toISOString()
+    })`;
+    throw new HttpError(409, "WRONG_STATE", "You already have Pro.");
+  }
+  // An unfinished checkout is reused; a new one only when there is none or it ended.
   if (!subscription || subscription.status !== "incomplete") {
+    // Ends here only with none, canceled or incomplete_expired.
     subscription = await stripe().subscriptions.create({
       customer,
       items: [{ price: env("STRIPE_PRO_PRICE_ID") }],
@@ -49,7 +64,7 @@ Deno.serve(handler(async (req) => {
       payment_settings: { save_default_payment_method: "on_subscription", payment_method_types: ["card"] },
       expand: ["latest_invoice.payment_intent"],
       metadata: { user_id: user.id, purpose: "poolr_pro" },
-    });
+    }, { idempotencyKey: `pro-subscription:${user.id}:${acct.stripe_subscription_id ?? "first"}` });
     await sql`select private.set_pro_subscription(${user.id}, ${subscription.id})`;
   }
 
