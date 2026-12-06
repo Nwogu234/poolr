@@ -29,7 +29,7 @@ insert into public.payment_methods (id, business_id, brand, last4, exp_month, ex
 -- join as user i for business i with card i
 create function pg_temp.as_user(i int) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'),
-    'email', 'u' || i || '@test.local', 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)),
+    'email', 'u' || i || '@test.local', 'role', 'authenticated', 'session_id', 'test-session', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)),
     'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 create function pg_temp.join(i int) returns jsonb language sql as $$
@@ -52,7 +52,7 @@ create temp table t as select (select id from public.pools) as pool_id,
   (select id from public.pool_seats where business_id = '00000000-0000-0000-0000-000000000201') as seat1;
 grant select on t to authenticated;
 create function pg_temp.as_vendor() returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000900', 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+  select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000900', 'role', 'authenticated', 'session_id', 'test-session', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 grant execute on all functions in schema pg_temp to authenticated;
 
@@ -120,7 +120,7 @@ select throws_ok($$ select public.pool_payments((select seat1 from t)) $$, 'P000
   'another business cannot see those payments');
 
 -- Invoice email (C5) ---------------------------------------------------------
-select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000101', 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)),
+select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000101', 'role', 'authenticated', 'session_id', 'test-session', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)),
   'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now() - interval '1 hour')::bigint)))::text, true);
 select throws_ok($$ select public.set_invoice_email('00000000-0000-0000-0000-000000000201', 'ap@bright.example') $$,
   'P0001', 'REAUTH_REQUIRED', 'C5: changing the invoice email needs a recent sign-in');
@@ -132,7 +132,7 @@ reset role;
 -- Pinning and former members -------------------------------------------------
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'admin@test.local');
 insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000000a1', 'admin', 'Admin');
-insert into private.staff_signins (user_id, password_at) select user_id, now() - interval '1 minute' from public.staff on conflict (user_id) do nothing;  -- password step done (migration 0017)
+insert into private.staff_signins (user_id, token_hash, password_at, linked_at, session_id) select user_id, extensions.digest(user_id::text, 'sha256'), now() - interval '1 minute', now(), 'test-session' from public.staff on conflict do nothing;  -- staff sign-in done (migration 0017)
 insert into public.pool_comments (pool_id, author_id, business_id, body)
   select pool_id, '00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-000000000201', 'member note' from t;
 update t set q = (select id from public.pool_comments where body = 'member note');
@@ -144,7 +144,7 @@ update t set q = (select id from public.pool_comments where as_vendor);
 set local role authenticated;
 select pg_temp.as_vendor();
 select lives_ok($$ select public.pin_comment((select q from t), true) $$, 'vendors pin their own comments');
-select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a1', 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a1', 'role', 'authenticated', 'session_id', 'test-session', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 select lives_ok($$ select public.post_poolr_notice((select pool_id from t), 'Never share card or bank details here.') $$,
   'staff post a Poolr notice');
 reset role;

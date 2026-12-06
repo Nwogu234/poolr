@@ -11,10 +11,10 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000d', 'vendor@test.local'),
   ('00000000-0000-0000-0000-00000000000e', 'admin@test.local');
 insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-00000000000e', 'admin', 'Admin');
-insert into private.staff_signins (user_id, password_at) select user_id, now() - interval '1 minute' from public.staff on conflict (user_id) do nothing;  -- password step done (migration 0017)
+insert into private.staff_signins (user_id, token_hash, password_at, linked_at, session_id) select user_id, extensions.digest(user_id::text, 'sha256'), now() - interval '1 minute', now(), 'test-session' from public.staff on conflict do nothing;  -- staff sign-in done (migration 0017)
 
 create function pg_temp.login(p_id text, p_email text) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', p_id, 'email', p_email, 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)),
+  select set_config('request.jwt.claims', json_build_object('sub', p_id, 'email', p_email, 'role', 'authenticated', 'session_id', 'test-session', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)),
     'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 

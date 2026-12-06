@@ -10,7 +10,7 @@ insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000900
   ('00000000-0000-0000-0000-0000000000a1', 'admin@test.local');
 update public.profiles set is_pro = true, full_name = 'Aisha Okafor' where id = '00000000-0000-0000-0000-000000000101';
 insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000000a1', 'admin', 'Ada');
-insert into private.staff_signins (user_id, password_at) select user_id, now() - interval '1 minute' from public.staff on conflict (user_id) do nothing;  -- password step done (migration 0017)
+insert into private.staff_signins (user_id, token_hash, password_at, linked_at, session_id) select user_id, extensions.digest(user_id::text, 'sha256'), now() - interval '1 minute', now(), 'test-session' from public.staff on conflict do nothing;  -- staff sign-in done (migration 0017)
 insert into public.vendors (id, business_name, country_code, company_number, status, created_by, approved_at)
   values ('00000000-0000-0000-0000-00000000a000', 'Brightly Ltd', 'GB', '11111111', 'approved', '00000000-0000-0000-0000-000000000900', now()),
          ('00000000-0000-0000-0000-00000000a001', 'Acme Tools Ltd', 'GB', '22222222', 'vetting', '00000000-0000-0000-0000-000000000900', null);
@@ -26,13 +26,13 @@ create temp table ids (k text primary key, v uuid, s text);
 grant select, insert, update on ids to authenticated;
 create function pg_temp.as_user(i int) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'),
-    'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+    'role', 'authenticated', 'session_id', 'test-session', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 create function pg_temp.as_vendor() returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000900', 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+  select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000900', 'role', 'authenticated', 'session_id', 'test-session', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 create function pg_temp.as_staff() returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a1', 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+  select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a1', 'role', 'authenticated', 'session_id', 'test-session', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 create function pg_temp.b(i int) returns uuid language sql as $$
   select ('00000000-0000-0000-0000-0000000002' || lpad(i::text, 2, '0'))::uuid;

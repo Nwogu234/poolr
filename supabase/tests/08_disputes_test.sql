@@ -29,7 +29,7 @@ insert into public.payment_methods (id, business_id, brand, last4, exp_month, ex
 -- join as user i for business i with card i
 create function pg_temp.as_user(i int) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'),
-    'email', 'u' || i || '@test.local', 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)),
+    'email', 'u' || i || '@test.local', 'role', 'authenticated', 'session_id', 'test-session', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)),
     'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 create function pg_temp.join(i int) returns jsonb language sql as $$
@@ -47,7 +47,7 @@ update public.profiles set full_name = 'Aisha Okafor' where id = '00000000-0000-
 reset role;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'admin@test.local');
 insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000000a1', 'inspector', 'Sam');
-insert into private.staff_signins (user_id, password_at) select user_id, now() - interval '1 minute' from public.staff on conflict (user_id) do nothing;  -- password step done (migration 0017)
+insert into private.staff_signins (user_id, token_hash, password_at, linked_at, session_id) select user_id, extensions.digest(user_id::text, 'sha256'), now() - interval '1 minute', now(), 'test-session' from public.staff on conflict do nothing;  -- staff sign-in done (migration 0017)
 insert into private.vendor_payment_accounts (vendor_id, stripe_account_id) values ('00000000-0000-0000-0000-00000000a000', 'acct_1');
 update public.vendor_terms set payouts_enabled = true, first_delivery_at = now() - interval '200 days';
 update public.charges set status = 'succeeded', paid_at = now() - interval '10 days';
@@ -61,10 +61,10 @@ create temp table t as select
   null::uuid as d;
 grant select, update on t to authenticated;
 create function pg_temp.as_vendor() returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000900', 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+  select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000900', 'role', 'authenticated', 'session_id', 'test-session', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 create function pg_temp.as_staff() returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a1', 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+  select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a1', 'role', 'authenticated', 'session_id', 'test-session', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 -- open, escalate and decide a case on a seat as user i (for strikes)
 create function pg_temp.upheld_case(i int, seat uuid) returns jsonb language plpgsql as $$
@@ -168,7 +168,7 @@ select is((select status::text from public.pool_seats where id = (select seat2 f
 reset role;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a2', 'finance@test.local');
 insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000000a2', 'finance', 'Fin');
-insert into private.staff_signins (user_id, password_at) select user_id, now() - interval '1 minute' from public.staff on conflict (user_id) do nothing;  -- password step done (migration 0017)
+insert into private.staff_signins (user_id, token_hash, password_at, linked_at, session_id) select user_id, extensions.digest(user_id::text, 'sha256'), now() - interval '1 minute', now(), 'test-session' from public.staff on conflict do nothing;  -- staff sign-in done (migration 0017)
 update public.rules set value = '300' where key = 'refund.second_approval_minor' and country_code is null;
 create temp table before as select
   (select status::text from public.charges where business_id = '00000000-0000-0000-0000-000000000203' order by created_at limit 1) as charge_status,
@@ -183,7 +183,7 @@ reset role;
 select is((select status from public.refunds where dispute_id = (select d from t)), 'awaiting_approval', 'C4: over the threshold waits');
 select is((select refund_minor from public.disputes where id = (select d from t)), 0::bigint, 'nothing counted as refunded yet');
 set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a2', 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a2', 'role', 'authenticated', 'session_id', 'test-session', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 select public.decide_approval((select id from public.approval_requests where status = 'pending' limit 1), false);
 reset role;
 select ok((select charge_status = (select status::text from public.charges where business_id = '00000000-0000-0000-0000-000000000203' order by created_at limit 1)
