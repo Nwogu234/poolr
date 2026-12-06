@@ -6,7 +6,7 @@ import '../helpers.dart';
 
 void main() {
   testWidgets('A7 rules and countries', (tester) async {
-    await pumpAdminApp(tester, location: Routes.rules, size: const Size(1440, 1900));
+    await pumpAdminApp(tester, location: Routes.rules, staff: samAdmin, size: const Size(1440, 1900));
     await expectScreen(tester, 'a7_rules_countries');
   });
 }
