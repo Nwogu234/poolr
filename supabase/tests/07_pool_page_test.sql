@@ -1,7 +1,7 @@
 -- Pool page: comments, invite by email, payment history, My Pools summary, invoice email.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(38);
 
 -- Fixture: an approved vendor with a live monthly deal (starts at 3: £24, 4: £22.50, 5: £20).
 insert into auth.users (id, email)
@@ -132,14 +132,29 @@ reset role;
 -- Pinning and former members -------------------------------------------------
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'admin@test.local');
 insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000000a1', 'admin', 'Admin');
+insert into public.pool_comments (pool_id, author_id, business_id, body)
+  select pool_id, '00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-000000000201', 'member note' from t;
+update t set q = (select id from public.pool_comments where body = 'member note');
 set local role authenticated;
 select pg_temp.as_vendor();
-select throws_ok($$ select public.pin_comment((select q from t), true) $$, 'P0001', 'NOT_ALLOWED', 'vendors cannot change pinning');
+select throws_ok($$ select public.pin_comment((select q from t), true) $$, 'P0001', 'NOT_ALLOWED', 'vendors cannot pin members'' comments');
+reset role;
+update t set q = (select id from public.pool_comments where as_vendor);
+set local role authenticated;
+select pg_temp.as_vendor();
+select lives_ok($$ select public.pin_comment((select q from t), true) $$, 'vendors pin their own comments');
 select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a1', 'role', 'authenticated')::text, true);
 select lives_ok($$ select public.post_poolr_notice((select pool_id from t), 'Never share card or bank details here.') $$,
   'staff post a Poolr notice');
 reset role;
 select is((select pinned from public.pool_comments where as_poolr), true, 'the Poolr notice is pinned');
+update t set q = (select id from public.pool_comments where as_poolr);
+set local role authenticated;
+select pg_temp.as_vendor();
+select throws_ok($$ select public.pin_comment((select q from t), false) $$, 'P0001', 'NOT_ALLOWED', 'vendors cannot unpin Poolr''s notice');
+select pg_temp.as_user(1);
+select throws_ok($$ select public.pin_comment((select q from t), false) $$, 'P0001', 'NOT_ALLOWED', 'nor can members');
+reset role;
 update public.pool_seats set status = 'removed', left_at = now() where business_id = '00000000-0000-0000-0000-000000000202';
 update public.pool_seats set status = 'left', left_at = now() - interval '1 hour' where business_id = '00000000-0000-0000-0000-000000000203';
 set local role authenticated;

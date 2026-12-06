@@ -178,12 +178,18 @@ end $$;
 
 create or replace function public.pin_comment(p_comment_id uuid, p_pinned boolean)
 returns jsonb language plpgsql security definer set search_path = '' as $$
+-- CLEMENCE (2026-12-06): vendors pin and unpin their own comments in their own
+-- pools; only staff pin or unpin anything else, including Poolr's notice.
+declare c public.pool_comments; v record;
 begin
   perform private.uid();
-  -- Staff only: pinning is how Poolr keeps its safety notice on top.
-  if not private.is_staff('admin') then perform private.err('NOT_ALLOWED'); end if;
+  select * into c from public.pool_comments where id = p_comment_id and deleted_at is null;
+  if c.id is null then perform private.err('NOT_FOUND'); end if;
+  if not private.is_staff('admin') then
+    select * into v from private.pool_poster(c.pool_id);
+    if not (v.is_vendor and c.as_vendor and not c.as_poolr) then perform private.err('NOT_ALLOWED'); end if;
+  end if;
   update public.pool_comments set pinned = p_pinned where id = p_comment_id;
-  if not found then perform private.err('NOT_FOUND'); end if;
   perform private.audit('pool.comment_pin', 'pool_comment', p_comment_id::text);
   return jsonb_build_object('ok', true);
 end $$;

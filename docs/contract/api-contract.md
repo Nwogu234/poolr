@@ -60,7 +60,7 @@ Kickstart: when the seat that reaches `start_at` joins, `join_pool` marks the po
 | `edit_comment` | `p_comment_id`, `p_body` | `{ok}` (author only) |
 | `delete_comment` | `p_comment_id` | `{ok}` (author or admin; body becomes `[deleted]`) |
 | `like_comment` | `p_comment_id`, `p_like bool` (false = unlike) | `{likes}` |
-| `pin_comment` | `p_comment_id`, `p_pinned bool` | `{ok}` (admin only) |
+| `pin_comment` | `p_comment_id`, `p_pinned bool` | `{ok}`; vendor team on its own comments; admin on any (only admin can pin/unpin Poolr notices) |
 | `invite_to_pool` | `p_pool_id`, `p_email` | `{ok}`; emails the share link; pool members only; 10 a day |
 | `pool_payments` | `p_seat_id` | `[{charge_id, kind, period_start, period_end, amount_minor, currency, status, invoice_number, paid_at, created_at}]` newest first; no card details |
 | `my_pools_summary` | `p_business_id` | `{currency, monthly_total_minor, saved_this_year_minor, next_payment{amount_minor, due_at, product_name, vendor_name}\|null}` |
