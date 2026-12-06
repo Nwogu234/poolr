@@ -1927,5 +1927,83 @@
   "vendorEmailHint": "name@company.com",
   "vendorInviteThanks": "Thanks, we'll let them know.",
   "vendorInviteBadEmail": "Check the email address.",
-  "vendorInviteRateLimited": "You've sent today's invites. Try again tomorrow."
+  "vendorInviteRateLimited": "You've sent today's invites. Try again tomorrow.",
+  "reportProblemTitle": "Report a problem",
+  "reportProblemWhichPool": "Which pool?",
+  "reportProblemPoolLine": "{price}/month · live since {month}",
+  "@reportProblemPoolLine": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "reportProblemPoolPrice": "{price}/month",
+  "@reportProblemPoolPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "reportProblemWhatWentWrong": "What went wrong?",
+  "reportProblemNotAsDescribed": "Not as described",
+  "reportProblemNotDelivered": "Not delivered",
+  "reportProblemChargedWrongly": "Charged wrongly",
+  "reportProblemPoorSupport": "Poor support",
+  "reportProblemSomethingElse": "Something else",
+  "reportProblemTellUs": "Tell us what happened",
+  "reportProblemTypeOrSpeak": "Type or speak",
+  "reportProblemSpeak": "Speak instead",
+  "reportProblemAddProof": "Add proof (optional)",
+  "reportProblemAddProofButton": "Add screenshots or emails",
+  "reportProblemPutRight": "What would put it right?",
+  "reportProblemGiveWhatPromised": "Give me what was promised",
+  "reportProblemRefundThisMonth": "Refund this month",
+  "reportProblemLeaveFree": "Let me leave the pool for free",
+  "reportProblemSend": "Send to {vendor} and Poolr",
+  "@reportProblemSend": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      }
+    }
+  },
+  "reportProblemReplyNote": "{vendor} has {days, plural, =1{1 working day} other{{days} working days}} to reply. Their payment is held meanwhile.",
+  "@reportProblemReplyNote": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "reportProblemSent": "Sent to {vendor} and Poolr. Your case number is {number}.",
+  "@reportProblemSent": {
+    "placeholders": {
+      "vendor": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "reportProblemRateLimited": "You've reported a lot of problems today. Try again tomorrow.",
+  "reportProblemAlreadyOpen": "There's already an open problem for this pool.",
+  "reportProblemNotReportable": "You can report a problem on a pool you're in, or one you left in the last 90 days.",
+  "reportProblemNotSent": "That didn't send. Try again.",
+  "reportProblemRemoveFile": "Remove {name}",
+  "@reportProblemRemoveFile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

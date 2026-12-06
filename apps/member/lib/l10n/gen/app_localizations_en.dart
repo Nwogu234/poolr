@@ -1846,4 +1846,99 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vendorInviteRateLimited => 'You\'ve sent today\'s invites. Try again tomorrow.';
+
+  @override
+  String get reportProblemTitle => 'Report a problem';
+
+  @override
+  String get reportProblemWhichPool => 'Which pool?';
+
+  @override
+  String reportProblemPoolLine(String price, String month) {
+    return '$price/month · live since $month';
+  }
+
+  @override
+  String reportProblemPoolPrice(String price) {
+    return '$price/month';
+  }
+
+  @override
+  String get reportProblemWhatWentWrong => 'What went wrong?';
+
+  @override
+  String get reportProblemNotAsDescribed => 'Not as described';
+
+  @override
+  String get reportProblemNotDelivered => 'Not delivered';
+
+  @override
+  String get reportProblemChargedWrongly => 'Charged wrongly';
+
+  @override
+  String get reportProblemPoorSupport => 'Poor support';
+
+  @override
+  String get reportProblemSomethingElse => 'Something else';
+
+  @override
+  String get reportProblemTellUs => 'Tell us what happened';
+
+  @override
+  String get reportProblemTypeOrSpeak => 'Type or speak';
+
+  @override
+  String get reportProblemSpeak => 'Speak instead';
+
+  @override
+  String get reportProblemAddProof => 'Add proof (optional)';
+
+  @override
+  String get reportProblemAddProofButton => 'Add screenshots or emails';
+
+  @override
+  String get reportProblemPutRight => 'What would put it right?';
+
+  @override
+  String get reportProblemGiveWhatPromised => 'Give me what was promised';
+
+  @override
+  String get reportProblemRefundThisMonth => 'Refund this month';
+
+  @override
+  String get reportProblemLeaveFree => 'Let me leave the pool for free';
+
+  @override
+  String reportProblemSend(String vendor) {
+    return 'Send to $vendor and Poolr';
+  }
+
+  @override
+  String reportProblemReplyNote(String vendor, int days) {
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '$days working days', one: '1 working day');
+    return '$vendor has $_temp0 to reply. Their payment is held meanwhile.';
+  }
+
+  @override
+  String reportProblemSent(String vendor, int number) {
+    return 'Sent to $vendor and Poolr. Your case number is $number.';
+  }
+
+  @override
+  String get reportProblemRateLimited => 'You\'ve reported a lot of problems today. Try again tomorrow.';
+
+  @override
+  String get reportProblemAlreadyOpen => 'There\'s already an open problem for this pool.';
+
+  @override
+  String get reportProblemNotReportable =>
+      'You can report a problem on a pool you\'re in, or one you left in the last 90 days.';
+
+  @override
+  String get reportProblemNotSent => 'That didn\'t send. Try again.';
+
+  @override
+  String reportProblemRemoveFile(String name) {
+    return 'Remove $name';
+  }
 }

@@ -2859,6 +2859,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'ve sent today\'s invites. Try again tomorrow.'**
   String get vendorInviteRateLimited;
+
+  /// No description provided for @reportProblemTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get reportProblemTitle;
+
+  /// No description provided for @reportProblemWhichPool.
+  ///
+  /// In en, this message translates to:
+  /// **'Which pool?'**
+  String get reportProblemWhichPool;
+
+  /// No description provided for @reportProblemPoolLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{price}/month · live since {month}'**
+  String reportProblemPoolLine(String price, String month);
+
+  /// No description provided for @reportProblemPoolPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'{price}/month'**
+  String reportProblemPoolPrice(String price);
+
+  /// No description provided for @reportProblemWhatWentWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'What went wrong?'**
+  String get reportProblemWhatWentWrong;
+
+  /// No description provided for @reportProblemNotAsDescribed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not as described'**
+  String get reportProblemNotAsDescribed;
+
+  /// No description provided for @reportProblemNotDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Not delivered'**
+  String get reportProblemNotDelivered;
+
+  /// No description provided for @reportProblemChargedWrongly.
+  ///
+  /// In en, this message translates to:
+  /// **'Charged wrongly'**
+  String get reportProblemChargedWrongly;
+
+  /// No description provided for @reportProblemPoorSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Poor support'**
+  String get reportProblemPoorSupport;
+
+  /// No description provided for @reportProblemSomethingElse.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get reportProblemSomethingElse;
+
+  /// No description provided for @reportProblemTellUs.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what happened'**
+  String get reportProblemTellUs;
+
+  /// No description provided for @reportProblemTypeOrSpeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Type or speak'**
+  String get reportProblemTypeOrSpeak;
+
+  /// No description provided for @reportProblemSpeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak instead'**
+  String get reportProblemSpeak;
+
+  /// No description provided for @reportProblemAddProof.
+  ///
+  /// In en, this message translates to:
+  /// **'Add proof (optional)'**
+  String get reportProblemAddProof;
+
+  /// No description provided for @reportProblemAddProofButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add screenshots or emails'**
+  String get reportProblemAddProofButton;
+
+  /// No description provided for @reportProblemPutRight.
+  ///
+  /// In en, this message translates to:
+  /// **'What would put it right?'**
+  String get reportProblemPutRight;
+
+  /// No description provided for @reportProblemGiveWhatPromised.
+  ///
+  /// In en, this message translates to:
+  /// **'Give me what was promised'**
+  String get reportProblemGiveWhatPromised;
+
+  /// No description provided for @reportProblemRefundThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund this month'**
+  String get reportProblemRefundThisMonth;
+
+  /// No description provided for @reportProblemLeaveFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Let me leave the pool for free'**
+  String get reportProblemLeaveFree;
+
+  /// No description provided for @reportProblemSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to {vendor} and Poolr'**
+  String reportProblemSend(String vendor);
+
+  /// No description provided for @reportProblemReplyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{vendor} has {days, plural, =1{1 working day} other{{days} working days}} to reply. Their payment is held meanwhile.'**
+  String reportProblemReplyNote(String vendor, int days);
+
+  /// No description provided for @reportProblemSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {vendor} and Poolr. Your case number is {number}.'**
+  String reportProblemSent(String vendor, int number);
+
+  /// No description provided for @reportProblemRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve reported a lot of problems today. Try again tomorrow.'**
+  String get reportProblemRateLimited;
+
+  /// No description provided for @reportProblemAlreadyOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s already an open problem for this pool.'**
+  String get reportProblemAlreadyOpen;
+
+  /// No description provided for @reportProblemNotReportable.
+  ///
+  /// In en, this message translates to:
+  /// **'You can report a problem on a pool you\'re in, or one you left in the last 90 days.'**
+  String get reportProblemNotReportable;
+
+  /// No description provided for @reportProblemNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t send. Try again.'**
+  String get reportProblemNotSent;
+
+  /// No description provided for @reportProblemRemoveFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String reportProblemRemoveFile(String name);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
