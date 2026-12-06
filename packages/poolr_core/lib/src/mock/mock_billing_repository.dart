@@ -59,7 +59,7 @@ abstract final class BillingSampleData {
         priceDroppedTo: const Money.whole(24, 'GBP'),
       ),
     ],
-    details: const InvoiceDetails(invoiceEmail: 'accounts@brightdental.co.uk', vatNumber: 'GB 123 4567 89'),
+    details: const InvoiceDetails(invoiceEmail: 'accounts@example.com', vatNumber: 'GB 123 4567 89'),
   );
 }
 

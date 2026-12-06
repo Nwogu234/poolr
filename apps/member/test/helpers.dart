@@ -12,7 +12,7 @@ import 'package:poolr_test/poolr_test.dart';
 /// Aisha from the boards, signed in and onboarded.
 const aisha = AppUser(
   id: 'u_aisha',
-  email: 'aisha@brightdental.co.uk',
+  email: 'aisha@example.com',
   fullName: 'Aisha Okafor',
   businessId: 'b_bright',
   businessName: 'Bright Dental Ltd',

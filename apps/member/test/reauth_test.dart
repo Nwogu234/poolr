@@ -40,7 +40,7 @@ void main() {
 
     expect(find.text(title), findsOneWidget);
     expect(
-      find.textContaining('We\'ve sent a code to aisha@brightdental.co.uk to confirm this change.', findRichText: true),
+      find.textContaining('We\'ve sent a code to aisha@example.com to confirm this change.', findRichText: true),
       findsOneWidget,
     );
     expect(app.account.reauthCodesSent, 1);

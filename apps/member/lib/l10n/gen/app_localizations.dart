@@ -4797,6 +4797,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open your case to see the details'**
   String get inboxDisputeSettledDetail;
+
+  /// No description provided for @feedbackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How is {vendor} going?'**
+  String feedbackTitle(String vendor);
+
+  /// No description provided for @feedbackIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Poolr uses your ratings in {vendor}\'s quarterly inspection.'**
+  String feedbackIntro(String vendor);
+
+  /// No description provided for @feedbackDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Did what they promised'**
+  String get feedbackDelivery;
+
+  /// No description provided for @feedbackValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value for money'**
+  String get feedbackValue;
+
+  /// No description provided for @feedbackSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Help when you needed it'**
+  String get feedbackSupport;
+
+  /// No description provided for @feedbackRatingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} out of 5'**
+  String feedbackRatingLabel(int n);
+
+  /// No description provided for @feedbackCommentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything to add? (optional)'**
+  String get feedbackCommentLabel;
+
+  /// No description provided for @feedbackShowToVendor.
+  ///
+  /// In en, this message translates to:
+  /// **'Show my comment to {vendor}, with my business type and town'**
+  String feedbackShowToVendor(String vendor);
+
+  /// No description provided for @feedbackShowToVendorNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Never your name. You can turn this off any time.'**
+  String get feedbackShowToVendorNote;
+
+  /// No description provided for @feedbackSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send feedback'**
+  String get feedbackSend;
+
+  /// No description provided for @feedbackSaveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get feedbackSaveChanges;
+
+  /// No description provided for @feedbackSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks, your feedback is saved.'**
+  String get feedbackSaved;
+
+  /// No description provided for @feedbackNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save your feedback. Try again.'**
+  String get feedbackNotSaved;
+
+  /// No description provided for @feedbackGiveOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Give feedback on {vendor}'**
+  String feedbackGiveOn(String vendor);
+
+  /// No description provided for @proStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start Pro. Try again.'**
+  String get proStartFailed;
+
+  /// No description provided for @proStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on Pro.'**
+  String get proStarted;
+
+  /// No description provided for @proStartPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment received. Pro will switch on in a moment.'**
+  String get proStartPending;
+
+  /// No description provided for @reportProblemProofRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach photos or PDFs up to 10 MB.'**
+  String get reportProblemProofRefused;
+
+  /// No description provided for @loadFailedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your account. Check your connection.'**
+  String get loadFailedMessage;
+
+  /// No description provided for @loadFailedTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get loadFailedTryAgain;
+
+  /// No description provided for @notSetUpMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This build isn\'t set up. Please update the app.'**
+  String get notSetUpMessage;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

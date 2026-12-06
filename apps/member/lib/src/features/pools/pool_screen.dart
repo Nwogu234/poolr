@@ -126,6 +126,15 @@ class _PoolBody extends ConsumerWidget {
                     trailing: const Icon(LucideIcons.chevronRight, size: 18, color: PoolrColors.slate),
                     onTap: () => context.push(Routes.deal(d.id)),
                   ),
+                  // Off-canvas (no board): feedback on the vendor.
+                  if (p.seatStatus == SeatStatus.active || p.seatStatus == SeatStatus.leaving) ...[
+                    const SizedBox(height: 10),
+                    _LinkRow(
+                      label: l10n.feedbackGiveOn(d.vendor.name),
+                      trailing: const Icon(LucideIcons.chevronRight, size: 18, color: PoolrColors.slate),
+                      onTap: () => context.push(Routes.feedback(pool.id)),
+                    ),
+                  ],
                   if (p.seatStatus == SeatStatus.active) ...[
                     const SizedBox(height: 10),
                     _LinkRow(

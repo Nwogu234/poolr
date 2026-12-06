@@ -78,9 +78,9 @@ void main() {
     await tester.tap(find.text('Invite a business'));
     await tester.pumpAndSettle();
     expect(find.text('Invite businesses'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'sam@harlowphysio.co.uk');
+    await tester.enterText(find.byType(TextField), 'sam@example.com');
     await tester.tap(find.text('Send'));
     await tester.pumpAndSettle();
-    expect(find.text('Invite sent to sam@harlowphysio.co.uk'), findsOneWidget);
+    expect(find.text('Invite sent to sam@example.com'), findsOneWidget);
   });
 }

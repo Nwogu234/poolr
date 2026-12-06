@@ -304,7 +304,7 @@ class _StartPoolScreenState extends ConsumerState<StartPoolScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     // The vendor is invited from inside the Connect pool once it
-                    // exists (CLEMENCE, 6 Dec).
+                    // exists (owner decision, 6 Dec).
                     PoolrButton(label: l10n.startConnectPool, onPressed: _startConnect),
                     const SizedBox(height: 7),
                     Text(l10n.connectFreeToJoin, textAlign: TextAlign.center, style: PoolrType.small),
