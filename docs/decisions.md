@@ -100,3 +100,9 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 - Vendor bank accounts are added through Stripe (a token from the browser), and "name matches" compares the bank account holder with the company name. This is our own check, not bank-side Confirmation of Payee (still on the to-go-over list). Any change of payout bank, including the first, starts the 3-day payout pause; Poolr always re-reads the current default bank from Stripe, so a status update on the same bank doesn't count as a change.
 - Vendors' Stripe accounts are set up so Poolr pays Stripe's fees and carries losses, and Stripe collects ID and business details on its own hosted pages.
 - A reviewer test login is kept in Supabase Vault, never shown back to the vendor, revealed only to staff with a fresh sign-in (every reveal recorded), and deleted 30 days after vetting ends.
+
+## Scheduled jobs (backend choices to check)
+
+- Payouts are built and sent once a day at 09:00 UK winter time (UTC); billing and leaver jobs run hourly.
+- A job that fails 3 times in a row emails staff, and admins get a small health list (`job_health`) for the portal.
+- To add / to go over: the daily "member standing" update listed in the plan has no rules written yet (what moves a member between Member, Trusted and Long-standing), so it isn't scheduled.

@@ -260,20 +260,25 @@ Realtime respects RLS, so subscribe with `postgres_changes` filtered by the id.
 
 ## Scheduled jobs (no app calls)
 
+pg_cron, times in UTC. Database jobs run through `private.run_job` (each run recorded; 3 failures in a row email staff). Edge-function jobs are called over pg_net with `CRON_SECRET`; the project URL and secret are read from Vault (`project_url`, `cron_secret`). Admin health panel: `job_health()` → `[{job, last_started_at, last_finished_at, ok, failures_in_a_row}]` (admins).
+
 | Job | When | Does |
 | --- | --- | --- |
-| `charge-runner` | every minute | bills due `charges`, retries failed ones (3 over 7 days), then removes + freezes |
-| `billing-cycle` | hourly | creates next-period charges for live pools, applies the price for the new pool size |
-| `leavers` | hourly | ends notice periods, applies leaver month, guarantee months, tier step-down |
-| `pool-merge` | hourly | merges pools of the same product when combined ≤ 5 and price goes down |
-| `one-off-close` | daily | closes one-off pools that did not start in time, releases pledges |
-| `payout-runner` | daily (pays on payout day / every 2 days at Outstanding) | releases held money after delivery + holds, transfers to vendors, takes reserve share |
-| `disputes-clock` | hourly | reminders, auto-escalation, overdue flags |
-| `strikes-expire` | daily | expires strikes after clean months, ends penalty windows |
-| `standing` | daily | updates member standing |
-| `fanout` (`private.fanout_outbox`) | every minute | turns queued events into inbox rows for the right people |
-| `notify-dispatch` | every minute | sends push and email for new inbox rows per preferences, and invite emails |
+| `charge-runner` | every minute | bills due `charges`, retries failed ones (3 over 7 days), then removes + freezes; sends pending refunds |
+| `notify-dispatch` | every minute | turns queued events into inbox rows (`fanout_outbox`), sends push and email per preferences, and invite emails |
 | `ai-runner` | every 2 minutes | Claude jobs (inspection drafts, dispute notes, post checks), 2 per run; a run that dies is retried after 15 minutes, 3 tries then staff |
+| `payout-runner` | daily 09:00 | builds today's payouts (payout day, every N days at Outstanding) and transfers vendor shares |
+| `housekeeping` | hourly :17 | deletes data-export files older than an hour; detaches cards at Stripe that were removed in Poolr |
+| `billing_cycle` | hourly :05 | next-period charges for live pools at the price for the pool size |
+| `leavers` | hourly :10 | ends notice periods, leaver month, guarantee months, tier step-down |
+| `pool_merge` | hourly :15 | merges pools of the same product when combined ≤ 5 and the price goes down |
+| `disputes_clock` | hourly :20 | auto-escalation and overdue flags |
+| `one_off_close` | daily 02:30 | closes one-off pools that did not start in time, releases pledges |
+| `strikes_expire` | daily 02:40 | expires strikes after clean months, ends penalty windows |
+| `inspections_publish` | daily 02:50 | publishes reports whose vendor reply window has ended |
+| `applications_expire` | daily 03:00 | closes vendor applications left unfinished |
+| `forget_searches` | daily 03:10 | removes who searched from searches older than 90 days |
+| `purge_vendor_secrets` | daily 03:20 | deletes reviewer test logins 30 days after vetting ends |
 
 ## Error codes
 
