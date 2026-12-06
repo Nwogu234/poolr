@@ -408,7 +408,7 @@ begin
 end $$;
 
 -- Invite page data for whoever holds the link. Works signed out. Shows the
--- inviter's name and the member businesses' names (open choice C1 for CLEMENCE),
+-- inviter's name and the member businesses' names (open choice C1 for the product owner),
 -- never people's names other than the inviter, ids of members, or money details.
 create or replace function public.pool_preview(p_share_slug text)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$

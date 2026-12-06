@@ -1,5 +1,5 @@
 -- Vendor payouts, reserves, bank-change pause, refund approvals, and the
--- security choices CLEMENCE made on 2026-12-06 (C1-C4).
+-- security choices the product owner made on 2026-12-06 (C1-C4).
 
 -- ---------------------------------------------------------------------------
 -- New admin settings (rules)
@@ -27,7 +27,7 @@ returns jsonb language plpgsql stable security definer set search_path = '' as $
 -- Invite page for whoever holds the link. Decision C1: signed out, members
 -- appear as initials plus a count; signed in, as business names. The
 -- inviter's business is shown as on board 1. No ids or money details.
--- CLEMENCE (2026-12-06): the inviter's first name is shown signed out too,
+-- Product owner (2026-12-06): the inviter's first name is shown signed out too,
 -- on this invite page only ("Aisha from Bright Dental Ltd has invited you").
 declare v_pool public.pools; pr public.products; v public.vendors; v_seats int; v_signed_in boolean := auth.uid() is not null;
 begin

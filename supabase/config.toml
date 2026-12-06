@@ -1,5 +1,5 @@
 # Supabase CLI config for local development and CI (`supabase start`, `supabase test db`).
-# Settings for the live project are applied there only with CLEMENCE's approval.
+# Settings for the live project are applied there only with the product owner's approval.
 project_id = "poolr"
 
 [api]

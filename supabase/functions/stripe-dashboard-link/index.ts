@@ -1,5 +1,5 @@
 // Opens the vendor's Stripe payouts page (Express dashboard), where they change
-// their bank once Stripe onboarding has started (option A, CLEMENCE 6 Dec).
+// their bank once Stripe onboarding has started (option A, the product owner 6 Dec).
 // Body: { vendor_id }. Owner only, recent sign-in, 10 an hour, audited.
 // Returns { url } (single use, short-lived; open it straight away, never store it).
 import { db } from "../_shared/db.ts";

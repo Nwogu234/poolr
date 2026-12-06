@@ -1,6 +1,6 @@
 # Decisions
 
-## Where the UI and the chat differ (UI followed; CLEMENCE can overrule)
+## Where the UI and the chat differ (UI followed; the product owner can overrule)
 
 | Topic | Chat said | UI shows (built) |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 - Risk queue must flag pools with more than one Poolr-guarantee top-up in 90 days (guarantee farming by vendor-controlled businesses joining and leaving).
 - Vetting queue shows the identity checks (director matches ID, bank name matches company) first, so applications using another company's number are declined fast.
 - Inspection draft (Claude): quote the vendor's actual replies behind `answered_at` so the inspector judges answer quality, not just speed; pass comment text as untrusted data blocks in the prompt.
-- Pool access: since #10, members whose seat left or was removed lose live pool access (member list, events, comments); leavers keep comment history up to `left_at`. Pinning (CLEMENCE 2026-12-06): vendors pin/unpin their own comments; staff pin/unpin anything, and only staff touch Poolr notices.
+- Pool access: since #10, members whose seat left or was removed lose live pool access (member list, events, comments); leavers keep comment history up to `left_at`. Pinning (product owner, 2026-12-06): vendors pin/unpin their own comments; staff pin/unpin anything, and only staff touch Poolr notices.
 
 ## Disputes (backend choices to check)
 
@@ -71,7 +71,7 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 
 ## Admin portal (backend choices to check)
 
-- Staff sign in with password and email code (CLEMENCE's choice); staff sessions end 12 hours after sign-in; money decisions need a fresh "Confirm it's you" and are capped at 20 an hour per person.
+- Staff sign in with password and email code (the product owner's choice); staff sessions end 12 hours after sign-in; money decisions need a fresh "Confirm it's you" and are capped at 20 an hour per person.
 - Every staff member is emailed (always on) when someone asks to add or raise staff, asks to change a rule, a refund or payout needs a second approver, or a staff account signs in on a new device.
 - The Risk queue's "why it's here" line is written by rules from the data (e.g. "Escalated, £120 held", "Vendor reply overdue"), not by Claude, so it is instant and never wrong about the facts. Claude's notes stay on the case, vetting and post pages.
 - High risk: escalated disputes holding £500 or more or past their decision date, payouts on hold, refunds or releases waiting for a second approver, and pools where more than one leaver started Poolr's price guarantee in 90 days.
@@ -95,7 +95,7 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 ## Vendor portal (backend choices to check)
 
 - Dashboard figures (renewals, set-ups on time, first reply) cover the last 90 days; the renewal comparison is against all of Poolr over the same 90 days.
-- Member comments reach the vendor dashboard only when the member leaves "Show my comment to the vendor" on (on by default, CLEMENCE); at most 3 from this month, with business type and town but no names. Members can switch it off any time.
+- Member comments reach the vendor dashboard only when the member leaves "Show my comment to the vendor" on (on by default, the product owner); at most 3 from this month, with business type and town but no names. Members can switch it off any time.
 - "Next grade" tip names the inspection area with the most points left to win in the latest report.
 - Vendor bank accounts are added through Stripe (a token from the browser), and "name matches" compares the bank account holder with the company name. This is our own check, not bank-side Confirmation of Payee (still on the to-go-over list). Any change of payout bank, including the first, starts the 3-day payout pause; Poolr always re-reads the current default bank from Stripe, so a status update on the same bank doesn't count as a change.
 - Vendors' Stripe accounts are set up so Poolr pays Stripe's fees and carries losses, and Stripe collects ID and business details on its own hosted pages.
@@ -112,4 +112,4 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 - Pro is a monthly Stripe subscription per person, at the price set in Stripe (the UI's £9 is an example). Pro switches on when the first payment is confirmed.
 - If a renewal payment fails, Pro stays on while Stripe retries, and the member is told; when Stripe stops retrying, Pro ends. Cancelling keeps Pro to the end of the paid month. Deleting the account stops Pro at once.
 
-- **Vendor bank check (6 Dec, CLEMENCE + Gilfoyle):** payouts to a bank need a staff-recorded Confirmation of Payee "match" for the current bank account; close match, no match and "unavailable" all block until staff sort it out (what staff do next for those is CLEMENCE's call). Applies to every vendor, including non-UK ones, until an automatic provider is added.
+- **Vendor bank check (6 Dec, the product owner + Gilfoyle):** payouts to a bank need a staff-recorded Confirmation of Payee "match" for the current bank account; close match, no match and "unavailable" all block until staff sort it out (what staff do next for those is the product owner's call). Applies to every vendor, including non-UK ones, until an automatic provider is added.
