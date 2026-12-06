@@ -64,6 +64,10 @@ const KINDS: Record<string, Copy> = {
     title: "A staff password was changed",
     body: "Their staff access is paused for 24 hours. If this wasn't expected, check it in the admin portal.",
   },
+  "vendor.vetting_request": {
+    title: "Poolr needs one more thing",
+    body: "Open your application in Poolr to see what the vetting team asked for.",
+  },
   "vendor.strike": { title: "You've received a strike", body: "Open Poolr to see why and what it means." },
   "vendor.bank_changed": {
     title: "Your bank details changed",
