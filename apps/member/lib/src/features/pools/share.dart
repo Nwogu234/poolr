@@ -84,7 +84,13 @@ class ShareButtons extends ConsumerWidget {
     required this.slug,
     required this.vendorName,
     this.labelSize = 12,
+    this.link,
+    this.emailSubject,
   });
+
+  /// Overrides the pool share link (e.g. the vendor invite link).
+  final String? link;
+  final String? emailSubject;
 
   /// The joined page (board 7) uses larger labels than the share sheet (9b).
   final double labelSize;
@@ -95,7 +101,7 @@ class ShareButtons extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final link = '${ref.watch(shareBaseUrlProvider)}$slug';
+    final link = this.link ?? '${ref.watch(shareBaseUrlProvider)}$slug';
     String text() => '${message.text} $link';
     Future<void> open(Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
     return Row(
@@ -125,7 +131,10 @@ class ShareButtons extends ConsumerWidget {
           tint: PoolrColors.amberTint,
           color: PoolrColors.amber,
           onTap: () => open(
-            Uri(scheme: 'mailto', query: _query({'subject': l10n.shareEmailSubject(vendorName), 'body': text()})),
+            Uri(
+              scheme: 'mailto',
+              query: _query({'subject': emailSubject ?? l10n.shareEmailSubject(vendorName), 'body': text()}),
+            ),
           ),
         ),
         _ShareButton(

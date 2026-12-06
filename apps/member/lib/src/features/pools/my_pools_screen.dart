@@ -48,13 +48,12 @@ class MyPoolsScreen extends ConsumerWidget {
                       child: Text(l10n.myPoolsTitle, style: PoolrType.title.copyWith(letterSpacing: 0)),
                     ),
                   ),
-                  // Start a pool (10) arrives in the next update.
                   PoolrButton(
                     label: l10n.startAPool,
                     icon: LucideIcons.plus,
                     height: 44,
                     expand: false,
-                    onPressed: () => _notYet(context),
+                    onPressed: () => context.push(Routes.start),
                   ),
                   const SizedBox(width: 8),
                   _AccountSquare(initials: initials, onPressed: () => _notYet(context)),
