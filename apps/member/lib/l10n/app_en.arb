@@ -2109,5 +2109,45 @@
         "type": "String"
       }
     }
-  }
+  },
+  "privacyTitle": "Privacy and security",
+  "privacySigningIn": "Signing in",
+  "privacyFaceId": "Open the app with Face ID",
+  "privacyFaceIdDevice": "This {device} · added {date}",
+  "@privacyFaceIdDevice": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyOn": "On",
+  "privacyOff": "Off",
+  "privacyAddPasskey": "Add a passkey on another device",
+  "privacyDevices": "Signed-in devices",
+  "privacyThisDevice": "This device",
+  "privacyLastActive": "Last active {date}",
+  "@privacyLastActive": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyWhatOthersSee": "What others see",
+  "privacyMembersWho": "Other pool members",
+  "privacyMembersSee": " see your business name and when you joined.",
+  "privacyVendorsWho": "Vendors",
+  "privacyVendorsSee": " see your business name, the pool, and what you need to get set up.",
+  "privacyNobodyWho": "Nobody",
+  "privacyNobodySee": " sees your card, your contact details, or your other pools.",
+  "privacyShowInitials": "Show initials instead of my business name in pools",
+  "privacyYourData": "Your data",
+  "privacyDownload": "Download my data",
+  "privacyDownloadSub": "Pools, payments, invoices and messages",
+  "privacyDownloadFailed": "We couldn't prepare your data. Try again.",
+  "privacyPolicy": "Privacy policy"
 }
