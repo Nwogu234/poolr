@@ -22,7 +22,7 @@ Future<void> _type(WidgetTester tester, String label, String value) async {
 
 Future<void> _confirmCode(WidgetTester tester) async {
   expect(find.text("Confirm it's you"), findsOneWidget);
-  expect(find.textContaining('sam@poolr.co.uk'), findsOneWidget);
+  expect(find.textContaining('sam@example.com'), findsOneWidget);
   await tester.enterText(find.widgetWithText(TextField, '6-digit code'), '123456');
   await tester.pump();
   await tester.tap(find.text('Confirm'));
@@ -159,7 +159,7 @@ void main() {
       expect(data.changeLog.map((e) => e.line), [
         '5 Dec · Notice to leave a pool (days) 30 → 28 · Ada, waiting for a second admin',
         '4 Dec · Payment retries 3 → 4 · Sam Okafor, waiting for a second admin',
-        '3 Dec · Give robin.vale@example.com the Finance role (name given: Robin Vale), asked by Ada · '
+        '3 Dec · Give robin.vale@example.com the Finance role (now Inspector) (name given: Robin Vale), asked by Ada · '
             'waiting for a second admin',
         '2 Dec · Needs review in a newer version of the portal · Ada, waiting for a second admin',
         r'1 Dec · Minimum per seat (US) $2 → $3, Standard fee 10% → 11% · Ada, waiting for a second admin',
@@ -442,7 +442,7 @@ void main() {
       ),
     );
     const line =
-        '3 Dec · Give robin.vale@example.com the Finance role (name given: Robin Vale), asked by Ada · '
+        '3 Dec · Give robin.vale@example.com the Finance role (now Inspector) (name given: Robin Vale), asked by Ada · '
         'waiting for a second admin';
     expect(find.text(line), findsOneWidget);
     expect(find.textContaining('verified'), findsNothing);
@@ -453,6 +453,43 @@ void main() {
       {'p_request_id': 'rcr_staff_finance', 'p_approve': true},
       {'p_request_id': 'rcr_staff_finance', 'p_approve': true},
     ]);
+  });
+
+  testWidgets('a staff role request without the account shows no Approve', (tester) async {
+    final row = Map<String, Object?>.of(samplePendingRuleChanges[2])..remove('target');
+    await _pump(
+      tester,
+      api: FakeAdminApi(
+        extra: {
+          'rule_change_requests_pending': (p) => [row],
+        },
+      ),
+    );
+    expect(find.textContaining('Give an unknown account the Finance role'), findsOneWidget);
+    expect(find.textContaining('(now'), findsNothing);
+    expect(find.text('Approve'), findsNothing);
+    expect(find.text("Can't be approved: the account it's for wasn't found. Ask for it again."), findsOneWidget);
+  });
+
+  testWidgets('a staff role request names the current role: not staff yet, or switched off', (tester) async {
+    Map<String, Object?> withTarget(String id, String email, String? role, bool active) => {
+      ...samplePendingRuleChanges[2],
+      'request_id': id,
+      'target': {'user_id': 'u_$id', 'email': email, 'current_role': role, 'currently_active': active},
+    };
+    await _pump(
+      tester,
+      api: FakeAdminApi(
+        extra: {
+          'rule_change_requests_pending': (p) => [
+            withTarget('a', 'new.person@example.com', null, false),
+            withTarget('b', 'old.hand@example.com', 'inspector', false),
+          ],
+        },
+      ),
+    );
+    expect(find.textContaining('new.person@example.com the Finance role (not staff yet)'), findsOneWidget);
+    expect(find.textContaining('old.hand@example.com the Finance role (now Inspector, switched off)'), findsOneWidget);
   });
 
   testWidgets('a pending kind this portal does not know shows no buttons', (tester) async {

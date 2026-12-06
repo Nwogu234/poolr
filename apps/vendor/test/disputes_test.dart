@@ -409,6 +409,19 @@ void main() {
       expect(opened, [Uri.parse('https://fake.local/evidence/u_bean_there_owner/invoice-nov.pdf?expires=60')]);
     });
 
+    test("evidence links open only over https on Poolr's own storage host", () {
+      const host = 'abc.supabase.co';
+      expect(
+        evidenceLinkAllowed(Uri.parse('https://abc.supabase.co/storage/v1/object/sign/evidence/a.pdf'), host),
+        isTrue,
+      );
+      expect(evidenceLinkAllowed(Uri.parse('http://abc.supabase.co/a.pdf'), host), isFalse);
+      expect(evidenceLinkAllowed(Uri.parse('https://evil.example/a.pdf'), host), isFalse);
+      expect(evidenceLinkAllowed(Uri.parse('https://abc.supabase.co.evil.example/a.pdf'), host), isFalse);
+      expect(evidenceLinkAllowed(Uri.parse('javascript:alert(1)'), host), isFalse);
+      expect(evidenceLinkAllowed(Uri.parse('https://abc.supabase.co/a.pdf'), ''), isFalse);
+    });
+
     testWidgets('golden: no disputes yet', (tester) async {
       await pumpVendorApp(
         tester,

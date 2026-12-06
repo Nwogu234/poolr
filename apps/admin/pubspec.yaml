@@ -22,6 +22,7 @@ dependencies:
     path: ../../packages/poolr_supabase
   poolr_ui:
     path: ../../packages/poolr_ui
+  supabase_flutter: ^2.18.3
 
 dev_dependencies:
   flutter_test:
