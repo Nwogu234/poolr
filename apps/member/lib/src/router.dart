@@ -2,14 +2,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'features/account/account_screen.dart';
+import 'features/account/business_team_screen.dart';
+import 'features/account/notification_settings_screen.dart';
+import 'features/account/privacy_screen.dart';
+import 'features/account/standing_screen.dart';
 import 'features/deals/deal_screen.dart';
 import 'features/deals/report_screen.dart';
 import 'features/deals/vendor_screen.dart';
+import 'features/disputes/disputes_screen.dart';
+import 'features/disputes/report_problem_screen.dart';
 import 'features/home/deals_screen.dart';
 import 'features/home/home_shell.dart';
 import 'features/inbox/inbox_screen.dart';
 import 'features/invite/invite_screen.dart';
 import 'features/invite/web_signup_screen.dart';
+import 'features/money/add_card_screen.dart';
+import 'features/money/billing_screen.dart';
+import 'features/money/payment_methods_screen.dart';
 import 'features/onboarding/business_screen.dart';
 import 'features/onboarding/choices_screen.dart';
 import 'features/onboarding/done_screen.dart';
@@ -18,10 +28,15 @@ import 'features/onboarding/email_entry_screen.dart';
 import 'features/onboarding/interests_screen.dart';
 import 'features/onboarding/welcome_screen.dart';
 import 'features/pools/comments_screen.dart';
+import 'features/pools/connect_pool_screen.dart';
 import 'features/pools/joined_screen.dart';
+import 'features/pools/leave_pool_screen.dart';
 import 'features/pools/my_pools_screen.dart';
+import 'features/pools/next_pool_screen.dart';
 import 'features/pools/pool_screen.dart';
-import 'l10n.dart';
+import 'features/pools/pro_screen.dart';
+import 'features/pools/start_pool_screen.dart';
+import 'features/resources/resources_screen.dart';
 import 'providers.dart';
 import 'routes.dart';
 
@@ -72,6 +87,29 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/deal/:id',
         builder: (_, s) => DealScreen(dealId: s.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'next',
+            builder: (_, s) => NextPoolScreen(dealId: s.pathParameters['id']!),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.account,
+        builder: (_, _) => const AccountScreen(),
+        routes: [
+          GoRoute(path: 'business', builder: (_, _) => const BusinessTeamScreen()),
+          GoRoute(path: 'privacy', builder: (_, _) => const PrivacyScreen()),
+          GoRoute(path: 'standing', builder: (_, _) => const StandingScreen()),
+          GoRoute(path: 'notifications', builder: (_, _) => const NotificationSettingsScreen()),
+          GoRoute(
+            path: 'cards',
+            builder: (_, _) => const PaymentMethodsScreen(),
+            routes: [GoRoute(path: 'add', builder: (_, _) => const AddCardScreen())],
+          ),
+          GoRoute(path: 'billing', builder: (_, _) => const BillingScreen()),
+          GoRoute(path: 'disputes', builder: (_, _) => const DisputesScreen()),
+        ],
       ),
       GoRoute(
         path: '/vendor/:id',
@@ -96,8 +134,22 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'comments',
             builder: (_, s) => CommentsScreen(poolId: s.pathParameters['id']!),
           ),
+          GoRoute(
+            path: 'leave',
+            builder: (_, s) => LeavePoolScreen(poolId: s.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: 'problem',
+            builder: (_, s) => ReportProblemScreen(poolId: s.pathParameters['id']!),
+          ),
         ],
       ),
+      GoRoute(path: Routes.start, builder: (_, _) => const StartPoolScreen()),
+      GoRoute(
+        path: '/connect/:id',
+        builder: (_, s) => ConnectPoolScreen(id: s.pathParameters['id']!),
+      ),
+      GoRoute(path: Routes.pro, builder: (_, _) => const ProScreen()),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => HomeShell(shell: shell),
         branches: [
@@ -105,12 +157,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [GoRoute(path: Routes.deals, builder: (_, _) => const DealsScreen())],
           ),
           StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.resources,
-                builder: (context, _) => UpcomingTab(title: context.l10n.tabResources),
-              ),
-            ],
+            routes: [GoRoute(path: Routes.resources, builder: (_, _) => const ResourcesScreen())],
           ),
           StatefulShellBranch(
             routes: [GoRoute(path: Routes.pools, builder: (_, _) => const MyPoolsScreen())],

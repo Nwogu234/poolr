@@ -9,6 +9,7 @@ environment:
 workspace:
   - apps/admin
   - apps/member
+  - apps/vendor
   - packages/poolr_core
   - packages/poolr_test
   - packages/poolr_ui
