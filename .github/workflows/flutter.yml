@@ -36,6 +36,9 @@ jobs:
       - name: Test poolr_ui (widget, accessibility and golden tests)
         working-directory: packages/poolr_ui
         run: flutter test
+      - name: Test poolr_supabase (error codes, fakes, config checks)
+        working-directory: packages/poolr_supabase
+        run: flutter test
       - name: Test member app (screen, flow and golden tests)
         working-directory: apps/member
         run: flutter test
