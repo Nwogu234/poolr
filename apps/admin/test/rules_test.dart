@@ -59,17 +59,17 @@ FakeHandler _reauthOnce(FakeHandler then) {
   };
 }
 
-/// A pending request by Clemence (another admin) and one by Sam.
+/// A pending request by Ada (another admin) and one by Sam.
 Object? _pendingRequests(Map<String, Object?> p) => [
   {
     'id': 'rcr_clem',
-    'requested_by': 'staff_clemence',
+    'requested_by': 'staff_ada',
     'changes': {'leave.notice_days': 28},
     'reason': 'Notice to leave a pool (days) 30 → 28',
     'status': 'pending',
     'decided_by': null,
     'created_at': '2026-12-05T09:00:00Z',
-    'requested_by_name': 'Clemence',
+    'requested_by_name': 'Ada',
   },
   {
     'id': 'rcr_sam',
@@ -108,8 +108,8 @@ void main() {
         ('US', 'EIN + state registry', false),
       ]);
       expect(data.changeLog.map((e) => e.line), [
-        '3 Dec · Payroll slots 2 → 3 · Clemence, approved by Sam',
-        '28 Nov · US sales tax turned on · Sam, approved by Clemence',
+        '3 Dec · Payroll slots 2 → 3 · Ada, approved by Sam',
+        '28 Nov · US sales tax turned on · Sam, approved by Ada',
       ]);
     });
 
@@ -128,7 +128,7 @@ void main() {
             oldValue: 1000,
             newValue: 1150,
             requestedBy: 'Sam',
-            approvedBy: 'Clemence',
+            approvedBy: 'Ada',
           ),
         ],
         pending: [RuleChangeRequestRow.fromJson((_pendingRequests(const {})! as List).first as Map<String, Object?>)],
@@ -138,8 +138,8 @@ void main() {
       expect(data.fee.first.value, '11.5%');
       expect(data.leaving.last.value, r'$150');
       expect(data.changeLog.map((e) => e.line), [
-        '5 Dec · Notice to leave a pool (days) 30 → 28 · Clemence, waiting for a second admin',
-        '1 Dec · Standard fee (US) 10% → 11.5% · Sam, approved by Clemence',
+        '5 Dec · Notice to leave a pool (days) 30 → 28 · Ada, waiting for a second admin',
+        '1 Dec · Standard fee (US) 10% → 11.5% · Sam, approved by Ada',
       ]);
       expect(data.changeLog.first.requestId, 'rcr_clem');
       expect(data.changeLog.first.mine, isFalse);
@@ -184,8 +184,8 @@ void main() {
       'Sales tax, Stripe Tax',
       'EIN + state registry',
       'Setting up',
-      '3 Dec · Payroll slots 2 → 3 · Clemence, approved by Sam',
-      '28 Nov · US sales tax turned on · Sam, approved by Clemence',
+      '3 Dec · Payroll slots 2 → 3 · Ada, approved by Sam',
+      '28 Nov · US sales tax turned on · Sam, approved by Ada',
       'Refunds and releases over this need a second admin',
     ]) {
       expect(find.text(t), findsWidgets, reason: t);
@@ -363,11 +363,11 @@ void main() {
       ),
     );
     expect(
-      find.text('5 Dec · Notice to leave a pool (days) 30 → 28 · Clemence, waiting for a second admin'),
+      find.text('5 Dec · Notice to leave a pool (days) 30 → 28 · Ada, waiting for a second admin'),
       findsOneWidget,
     );
     expect(find.text('4 Dec · Payment retries 3 → 4 · Sam Okafor, waiting for a second admin'), findsOneWidget);
-    // One Approve / Reject pair: Clemence's line only.
+    // One Approve / Reject pair: Ada's line only.
     expect(find.text('Approve'), findsOneWidget);
     expect(find.text('Reject'), findsOneWidget);
     expect(find.text('Someone else must approve this.'), findsOneWidget);

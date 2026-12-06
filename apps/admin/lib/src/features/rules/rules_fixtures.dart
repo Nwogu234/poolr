@@ -40,13 +40,13 @@ const _ruleValues = <String, num>{
 final _requests = <Map<String, Object?>>[
   {
     'id': 'rcr_payroll_slots',
-    'requested_by': 'staff_clemence',
+    'requested_by': 'staff_ada',
     'changes': <String, Object?>{},
     'reason': 'Payroll slots 2 → 3',
     'status': 'approved',
     'decided_by': 'staff_sam',
     'created_at': '2026-12-02T15:00:00Z',
-    'requested_by_name': 'Clemence', // fixture-only
+    'requested_by_name': 'Ada', // fixture-only
   },
   {
     'id': 'rcr_us_sales_tax',
@@ -54,7 +54,7 @@ final _requests = <Map<String, Object?>>[
     'changes': <String, Object?>{},
     'reason': 'US sales tax turned on',
     'status': 'approved',
-    'decided_by': 'staff_clemence',
+    'decided_by': 'staff_ada',
     'created_at': '2026-11-27T15:00:00Z',
     'requested_by_name': 'Sam', // fixture-only
   },
@@ -91,7 +91,7 @@ final rulesFixtures = <String, FakeHandler>{
       'setting': 'payroll_slots', // not a rule on this page
       'old_value': 2,
       'new_value': 3,
-      'requested_by': 'Clemence',
+      'requested_by': 'Ada',
       'approved_by': 'Sam',
       'summary': 'Payroll slots 2 → 3', // fixture-only
     },
@@ -101,7 +101,7 @@ final rulesFixtures = <String, FakeHandler>{
       'old_value': false,
       'new_value': true,
       'requested_by': 'Sam',
-      'approved_by': 'Clemence',
+      'approved_by': 'Ada',
       'summary': 'US sales tax turned on', // fixture-only
     },
   ].take((p['p_limit'] as int?) ?? 100).toList(),
