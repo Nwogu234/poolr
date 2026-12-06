@@ -1846,4 +1846,121 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vendorInviteRateLimited => 'You\'ve sent today\'s invites. Try again tomorrow.';
+
+  @override
+  String get businessTeamTitle => 'Business and team';
+
+  @override
+  String get businessTeamDetails => 'Business details';
+
+  @override
+  String get businessTeamName => 'Name';
+
+  @override
+  String get businessTeamCompanyNo => 'Company no.';
+
+  @override
+  String businessTeamCompanyNoValue(String number) {
+    return '$number · from Companies House';
+  }
+
+  @override
+  String get businessTeamAddress => 'Address';
+
+  @override
+  String get businessTeamSector => 'Sector';
+
+  @override
+  String businessTeamSectorValue(String sector, int count) {
+    return '$sector · $count staff';
+  }
+
+  @override
+  String get businessTeamCountry => 'Country';
+
+  @override
+  String businessTeamCountryValue(String country, String currency, String vat) {
+    return '$country · $currency · $vat% VAT';
+  }
+
+  @override
+  String get businessTeamShownAs => 'Shown to members as';
+
+  @override
+  String get businessTeamAutoUpdate => 'Name and address update from Companies House automatically.';
+
+  @override
+  String get businessTeamSomethingWrong => 'Something wrong?';
+
+  @override
+  String get businessTeamTeam => 'Team';
+
+  @override
+  String get businessTeamYou => 'You';
+
+  @override
+  String get businessTeamRoleOwner => 'Owner';
+
+  @override
+  String get businessTeamRoleCanJoin => 'Can join pools';
+
+  @override
+  String get businessTeamRoleInvoices => 'Invoices only';
+
+  @override
+  String get businessTeamInvite => 'Invite someone';
+
+  @override
+  String get businessTeamRolesTitle => 'What each role can do';
+
+  @override
+  String get businessTeamRoleOwnerBody => 'everything, including cards and closing the account.';
+
+  @override
+  String get businessTeamRoleCanJoinBody => 'join and start pools up to a monthly limit you set.';
+
+  @override
+  String get businessTeamRoleInvoicesBody => 'see and download invoices. Handy for your accountant.';
+
+  @override
+  String get businessTeamMonthlyLimit => 'Monthly limit for team pools';
+
+  @override
+  String get businessTeamNameLabel => 'Business name';
+
+  @override
+  String get businessTeamNameInvalid => 'Names can\'t contain web or email addresses.';
+
+  @override
+  String get businessTeamSave => 'Save';
+
+  @override
+  String get businessTeamEmail => 'Work email';
+
+  @override
+  String get businessTeamRole => 'Role';
+
+  @override
+  String get businessTeamSendInvite => 'Send invite';
+
+  @override
+  String businessTeamInviteSent(String email) {
+    return 'Invite sent to $email.';
+  }
+
+  @override
+  String get businessTeamInvited => 'Invite sent';
+
+  @override
+  String get businessTeamRemove => 'Remove from team';
+
+  @override
+  String businessTeamRemoved(String name) {
+    return '$name removed from the team.';
+  }
+
+  @override
+  String businessTeamRoleChanged(String name, String role) {
+    return '$name\'s role is now $role.';
+  }
 }

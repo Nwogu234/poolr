@@ -2859,6 +2859,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'ve sent today\'s invites. Try again tomorrow.'**
   String get vendorInviteRateLimited;
+
+  /// No description provided for @businessTeamTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Business and team'**
+  String get businessTeamTitle;
+
+  /// No description provided for @businessTeamDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Business details'**
+  String get businessTeamDetails;
+
+  /// No description provided for @businessTeamName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get businessTeamName;
+
+  /// No description provided for @businessTeamCompanyNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Company no.'**
+  String get businessTeamCompanyNo;
+
+  /// No description provided for @businessTeamCompanyNoValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} · from Companies House'**
+  String businessTeamCompanyNoValue(String number);
+
+  /// No description provided for @businessTeamAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get businessTeamAddress;
+
+  /// No description provided for @businessTeamSector.
+  ///
+  /// In en, this message translates to:
+  /// **'Sector'**
+  String get businessTeamSector;
+
+  /// No description provided for @businessTeamSectorValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{sector} · {count} staff'**
+  String businessTeamSectorValue(String sector, int count);
+
+  /// No description provided for @businessTeamCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get businessTeamCountry;
+
+  /// No description provided for @businessTeamCountryValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{country} · {currency} · {vat}% VAT'**
+  String businessTeamCountryValue(String country, String currency, String vat);
+
+  /// No description provided for @businessTeamShownAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown to members as'**
+  String get businessTeamShownAs;
+
+  /// No description provided for @businessTeamAutoUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Name and address update from Companies House automatically.'**
+  String get businessTeamAutoUpdate;
+
+  /// No description provided for @businessTeamSomethingWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Something wrong?'**
+  String get businessTeamSomethingWrong;
+
+  /// No description provided for @businessTeamTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get businessTeamTeam;
+
+  /// No description provided for @businessTeamYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get businessTeamYou;
+
+  /// No description provided for @businessTeamRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get businessTeamRoleOwner;
+
+  /// No description provided for @businessTeamRoleCanJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Can join pools'**
+  String get businessTeamRoleCanJoin;
+
+  /// No description provided for @businessTeamRoleInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices only'**
+  String get businessTeamRoleInvoices;
+
+  /// No description provided for @businessTeamInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite someone'**
+  String get businessTeamInvite;
+
+  /// No description provided for @businessTeamRolesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What each role can do'**
+  String get businessTeamRolesTitle;
+
+  /// No description provided for @businessTeamRoleOwnerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'everything, including cards and closing the account.'**
+  String get businessTeamRoleOwnerBody;
+
+  /// No description provided for @businessTeamRoleCanJoinBody.
+  ///
+  /// In en, this message translates to:
+  /// **'join and start pools up to a monthly limit you set.'**
+  String get businessTeamRoleCanJoinBody;
+
+  /// No description provided for @businessTeamRoleInvoicesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'see and download invoices. Handy for your accountant.'**
+  String get businessTeamRoleInvoicesBody;
+
+  /// No description provided for @businessTeamMonthlyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly limit for team pools'**
+  String get businessTeamMonthlyLimit;
+
+  /// No description provided for @businessTeamNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Business name'**
+  String get businessTeamNameLabel;
+
+  /// No description provided for @businessTeamNameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Names can\'t contain web or email addresses.'**
+  String get businessTeamNameInvalid;
+
+  /// No description provided for @businessTeamSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get businessTeamSave;
+
+  /// No description provided for @businessTeamEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Work email'**
+  String get businessTeamEmail;
+
+  /// No description provided for @businessTeamRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get businessTeamRole;
+
+  /// No description provided for @businessTeamSendInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Send invite'**
+  String get businessTeamSendInvite;
+
+  /// No description provided for @businessTeamInviteSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite sent to {email}.'**
+  String businessTeamInviteSent(String email);
+
+  /// No description provided for @businessTeamInvited.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite sent'**
+  String get businessTeamInvited;
+
+  /// No description provided for @businessTeamRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from team'**
+  String get businessTeamRemove;
+
+  /// No description provided for @businessTeamRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed from the team.'**
+  String businessTeamRemoved(String name);
+
+  /// No description provided for @businessTeamRoleChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s role is now {role}.'**
+  String businessTeamRoleChanged(String name, String role);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
