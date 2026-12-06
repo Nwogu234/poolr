@@ -4,20 +4,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:poolr_core/poolr_core.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../../data/admin_errors.dart';
 import '../../providers.dart';
 import '../../widgets/admin_ui.dart';
 import 'queue_data.dart';
 
-/// Which filter pill is on. null kind + !mine = All.
-typedef _Filter = ({QueueKind? kind, bool mine});
+/// Which filter pill is on.
+final _filterProvider = NotifierProvider.autoDispose<_FilterNotifier, QueueFilter>(_FilterNotifier.new);
 
-final _filterProvider = NotifierProvider.autoDispose<_FilterNotifier, _Filter>(_FilterNotifier.new);
-
-class _FilterNotifier extends Notifier<_Filter> {
+class _FilterNotifier extends Notifier<QueueFilter> {
   @override
-  _Filter build() => (kind: null, mine: false);
+  QueueFilter build() => QueueFilter.all;
 
-  void set(_Filter f) => state = f;
+  void set(QueueFilter f) => state = f;
 }
 
 /// A1. Risk queue: everything waiting for staff, riskiest first.
@@ -26,30 +25,54 @@ class QueueScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final q = ref.watch(queueProvider);
+    final filter = ref.watch(_filterProvider);
+    final async = ref.watch(queueProvider(filter));
+    final q = async.value;
+    if (q == null) {
+      return AdminPage(
+        children: [
+          const AdminPageHeader(
+            kicker: 'Risk queue',
+            title: 'Risk queue',
+            subtitle: "Sorted by risk to members' money first, then by deadline. Claude sorts and summarises. A person decides.",
+          ),
+          const SizedBox(height: 20),
+          if (async.hasError)
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                Text(adminErrorMessage(async.error!), style: AdminText.k),
+                AdminLink('Try again', onPressed: () => ref.invalidate(queueProvider(filter))),
+              ],
+            )
+          else
+            Text('Loading the queue…', style: AdminText.k),
+        ],
+      );
+    }
     final money = ref.watch(moneyFormatProvider);
     final country = ref.watch(countryFilterProvider);
-    final filter = ref.watch(_filterProvider);
+    final now = ref.watch(clockProvider)();
     final setFilter = ref.read(_filterProvider.notifier).set;
-
-    final rows = q.items.where((i) {
-      if (country != null && i.country != country.code) return false;
-      if (filter.mine) return i.assignedToMe;
-      return filter.kind == null || i.kind == filter.kind;
-    }).toList();
+    final rows = q.items;
+    String pill(String name, QueueFilter f) => q.counts[f] == null ? name : '$name ${q.counts[f]}';
 
     return AdminPage(
       children: [
         AdminPageHeader(
           kicker: 'Risk queue',
-          title: '${q.waiting} things waiting',
+          title: '${q.waiting ?? rows.length} things waiting',
           subtitle: "Sorted by risk to members' money first, then by deadline. Claude sorts and summarises. A person decides.",
         ),
         const SizedBox(height: 20),
         AutoGrid(
           children: [
             FigureCard(label: 'Overdue', value: '${q.overdue}', color: PoolrColors.red),
-            FigureCard(label: 'Payments on hold', value: money.format(Money(q.heldMinor, q.currency))),
+            FigureCard(
+              label: 'Payments on hold',
+              value: money.format(Money(q.paymentsOnHoldMinor, country?.currency ?? 'GBP')),
+            ),
             FigureCard(label: 'Open disputes', value: '${q.openDisputes}'),
             FigureCard(label: 'Inspections due this month', value: '${q.inspectionsDueThisMonth}'),
           ],
@@ -63,26 +86,14 @@ class QueueScreen extends ConsumerWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  FilterPill(
-                    label: 'All ${q.waiting}',
-                    selected: filter.kind == null && !filter.mine,
-                    onTap: () => setFilter((kind: null, mine: false)),
-                  ),
-                  for (final (k, name) in [
-                    (QueueKind.dispute, 'Disputes'),
-                    (QueueKind.vetting, 'Vetting'),
-                    (QueueKind.inspection, 'Inspections'),
+                  for (final (f, name) in [
+                    (QueueFilter.all, 'All'),
+                    (QueueFilter.disputes, 'Disputes'),
+                    (QueueFilter.vetting, 'Vetting'),
+                    (QueueFilter.inspections, 'Inspections'),
+                    (QueueFilter.mine, 'Assigned to me'),
                   ])
-                    FilterPill(
-                      label: '$name ${q.counts[k] ?? 0}',
-                      selected: filter.kind == k,
-                      onTap: () => setFilter((kind: k, mine: false)),
-                    ),
-                  FilterPill(
-                    label: 'Assigned to me ${q.assignedToMe}',
-                    selected: filter.mine,
-                    onTap: () => setFilter((kind: null, mine: true)),
-                  ),
+                    FilterPill(label: pill(name, f), selected: filter == f, onTap: () => setFilter(f)),
                 ],
               ),
               const SizedBox(height: 12),
@@ -97,8 +108,10 @@ class QueueScreen extends ConsumerWidget {
                       Text(i.country),
                       Text(i.why),
                       Text(
-                        i.due,
-                        style: i.overdue ? const TextStyle(color: PoolrColors.red, fontWeight: FontWeight.w700) : null,
+                        i.dueLabel(now),
+                        style: i.overdueAt(now)
+                            ? const TextStyle(color: PoolrColors.red, fontWeight: FontWeight.w700)
+                            : null,
                       ),
                       AdminLink('Open', semanticLabel: 'Open ${i.title}', onPressed: () => context.go(i.kind.route)),
                     ],
