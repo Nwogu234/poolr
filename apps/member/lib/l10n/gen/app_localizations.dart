@@ -2859,6 +2859,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'ve sent today\'s invites. Try again tomorrow.'**
   String get vendorInviteRateLimited;
+
+  /// No description provided for @nextPoolOnList.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on the list. We\'ll tell you if a seat frees up.'**
+  String get nextPoolOnList;
+
+  /// No description provided for @nextPoolListFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t add you to the list. Please try again.'**
+  String get nextPoolListFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

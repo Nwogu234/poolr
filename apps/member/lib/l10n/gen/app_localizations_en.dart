@@ -1846,4 +1846,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vendorInviteRateLimited => 'You\'ve sent today\'s invites. Try again tomorrow.';
+
+  @override
+  String get nextPoolOnList => 'You\'re on the list. We\'ll tell you if a seat frees up.';
+
+  @override
+  String get nextPoolListFailed => 'We couldn\'t add you to the list. Please try again.';
 }
