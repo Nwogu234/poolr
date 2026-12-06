@@ -2,6 +2,7 @@ import 'package:poolr_supabase/poolr_supabase.dart';
 
 import '../features/dashboard/dashboard_fixtures.dart';
 import '../features/deal/deal_fixtures.dart';
+import '../features/disputes/disputes_fixtures.dart';
 import '../features/inspections/inspection_fixtures.dart';
 import '../features/payouts/payouts_fixtures.dart';
 import '../features/pools/pools_fixtures.dart';
@@ -29,6 +30,7 @@ const sampleUser = PoolrSession(userId: 'u_tom_payflow', email: 'tom@payflow.co.
   // Pools answers confirm_setup for its own seats and Payouts' too.
   registerPoolsFixtures(api);
   registerInspectionFixtures(api);
+  registerDisputesFixtures(api);
   registerSettingsFixtures(api);
   return (api: api, auth: FakeAuthRepository(signedIn: signedIn ? sampleUser : null));
 }
