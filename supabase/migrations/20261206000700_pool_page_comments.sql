@@ -51,6 +51,18 @@ alter table public.pool_comment_likes enable row level security;
 -- Read through pool_comments(); the tables themselves are closed to apps.
 -- (No grants to anon or authenticated.)
 
+-- Live pool access is for open seats only (pledged, active, notice). Seats that
+-- left or were removed lose the member list, events and comments; leavers keep
+-- read-only comment history up to the day they left (see pool_comments).
+create or replace function private.can_see_pool(p_pool uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select private.is_staff()
+      or exists (select 1 from public.pool_seats s join public.business_members m on m.business_id = s.business_id
+                 where s.pool_id = p_pool and m.user_id = auth.uid() and s.status in ('pledged', 'active', 'notice'))
+      or exists (select 1 from public.pools p join public.products pr on pr.id = p.product_id
+                 where p.id = p_pool and private.is_vendor_member(pr.vendor_id));
+$$;
+
 -- Can this user post in this pool, and as whom?
 create or replace function private.pool_poster(p_pool uuid, out business_id uuid, out is_vendor boolean, out is_staff boolean)
 language plpgsql stable security definer set search_path = '' as $$
@@ -166,13 +178,13 @@ end $$;
 
 create or replace function public.pin_comment(p_comment_id uuid, p_pinned boolean)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_pool uuid; v record;
 begin
   perform private.uid();
-  select pool_id into v_pool from public.pool_comments where id = p_comment_id;
-  select * into v from private.pool_poster(v_pool);
-  if v_pool is null or not (v.is_vendor or v.is_staff) then perform private.err('NOT_ALLOWED'); end if;
+  -- Staff only: pinning is how Poolr keeps its safety notice on top.
+  if not private.is_staff('admin') then perform private.err('NOT_ALLOWED'); end if;
   update public.pool_comments set pinned = p_pinned where id = p_comment_id;
+  if not found then perform private.err('NOT_FOUND'); end if;
+  perform private.audit('pool.comment_pin', 'pool_comment', p_comment_id::text);
   return jsonb_build_object('ok', true);
 end $$;
 
@@ -180,10 +192,15 @@ end $$;
 -- and standing only.
 create or replace function public.pool_comments(p_pool_id uuid, p_before timestamptz default null, p_limit int default 50)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
-declare v_vendor uuid;
+declare v_vendor uuid; v_until timestamptz;
 begin
   perform private.uid();
-  if not private.can_see_pool(p_pool_id) then perform private.err('NOT_FOUND'); end if;
+  if not private.can_see_pool(p_pool_id) then
+    -- A business that left keeps read-only history up to when it left; removed seats get nothing.
+    select max(s.left_at) into v_until from public.pool_seats s join public.business_members m on m.business_id = s.business_id
+     where s.pool_id = p_pool_id and m.user_id = auth.uid() and s.status = 'left';
+    if v_until is null then perform private.err('NOT_FOUND'); end if;
+  end if;
   select pr.vendor_id into v_vendor from public.pools p join public.products pr on pr.id = p.product_id where p.id = p_pool_id;
   return jsonb_build_object(
     -- Typical (median) hours for this vendor to answer a question, last 90 days.
@@ -205,6 +222,7 @@ begin
         left join public.businesses b on b.id = c.business_id
         left join public.vendors v on v.id = v_vendor
        where c.pool_id = p_pool_id and (p_before is null or c.created_at < p_before)
+         and (v_until is null or c.created_at <= v_until)
        order by c.created_at desc limit least(greatest(coalesce(p_limit, 50), 1), 100)) x), '[]'::jsonb));
 end $$;
 

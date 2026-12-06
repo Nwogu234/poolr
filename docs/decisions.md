@@ -33,3 +33,5 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 
 - Risk queue must flag pools with more than one Poolr-guarantee top-up in 90 days (guarantee farming by vendor-controlled businesses joining and leaving).
 - Vetting queue shows the identity checks (director matches ID, bank name matches company) first, so applications using another company's number are declined fast.
+- Inspection draft (Claude): quote the vendor's actual replies behind `answered_at` so the inspector judges answer quality, not just speed; pass comment text as untrusted data blocks in the prompt.
+- Pool access: since #10, members whose seat left or was removed lose live pool access (member list, events, comments); leavers keep comment history up to `left_at`. Pinning is staff-only (canvas 9f doesn't say who pins).

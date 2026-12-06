@@ -1,7 +1,7 @@
 -- Pool page: comments, invite by email, payment history, My Pools summary, invoice email.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(35);
 
 -- Fixture: an approved vendor with a live monthly deal (starts at 3: £24, 4: £22.50, 5: £20).
 insert into auth.users (id, email)
@@ -127,6 +127,30 @@ select throws_ok($$ select public.set_invoice_email('00000000-0000-0000-0000-000
 select pg_temp.as_user(1);
 select is(public.set_invoice_email('00000000-0000-0000-0000-000000000201', 'AP@bright.example') ->> 'ok', 'true',
   'the owner sets the invoice email');
+reset role;
+
+-- Pinning and former members -------------------------------------------------
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'admin@test.local');
+insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000000a1', 'admin', 'Admin');
+set local role authenticated;
+select pg_temp.as_vendor();
+select throws_ok($$ select public.pin_comment((select q from t), true) $$, 'P0001', 'NOT_ALLOWED', 'vendors cannot change pinning');
+select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a1', 'role', 'authenticated')::text, true);
+select lives_ok($$ select public.post_poolr_notice((select pool_id from t), 'Never share card or bank details here.') $$,
+  'staff post a Poolr notice');
+reset role;
+select is((select pinned from public.pool_comments where as_poolr), true, 'the Poolr notice is pinned');
+update public.pool_seats set status = 'removed', left_at = now() where business_id = '00000000-0000-0000-0000-000000000202';
+update public.pool_seats set status = 'left', left_at = now() - interval '1 hour' where business_id = '00000000-0000-0000-0000-000000000203';
+set local role authenticated;
+select pg_temp.as_user(2);
+select throws_ok($$ select public.pool_comments((select pool_id from t)) $$, 'P0001', 'NOT_FOUND',
+  'a removed member loses the comments');
+select throws_ok($$ select public.pool_members((select pool_id from t)) $$, 'P0001', 'NOT_FOUND',
+  'and the member list');
+select pg_temp.as_user(3);
+select is(jsonb_array_length(public.pool_comments((select pool_id from t)) -> 'comments'), 1,
+  'a leaver keeps read-only history up to when they left');
 reset role;
 
 select * from finish();
