@@ -66,5 +66,5 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 
 ## Emails (backend choices to check)
 
-- Business names can't contain a web or email address (mail apps turn them into links). A Connect pool's vendor name may be a bare domain such as "monday.com", since many software vendors are named that way; emails show it as "monday[.]com" so it is never a live link.
+- Business names and Connect vendor names can't contain links, "www." or email addresses. A bare domain is allowed, since real names contain them ("Monday.com Ltd"); emails show it as "monday[.]com" so it is never a live link.
 - An address gets at most 3 pool invite emails a week, plus one vendor invite per 30 days; every invite email has "Don't email me again".
