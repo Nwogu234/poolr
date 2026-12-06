@@ -102,9 +102,9 @@ class DisputesRepository {
       details: _title(j),
       vendorReplyDue: _date(j['vendor_reply_due']),
       heldMinor: held,
-      // The most that can be refunded (what the member paid on the held
-      // charges); without it, the vendor's share on hold, which is never more.
-      refundMinor: _int(j['refundable_minor']) ?? held,
+      // What the member asked back (`refund_asked_minor`, only for
+      // refund_this_month, capped by the server). Null: no amount is shown.
+      refundMinor: _int(j['refund_asked_minor']),
       wantedFix: _fix(j['wanted_fix']),
       // Null when no charge is held (removal requests): the vendor's currency.
       currency: _currency(j['currency']) ?? currency,
