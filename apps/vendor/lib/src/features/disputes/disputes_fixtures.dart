@@ -30,7 +30,8 @@ void registerDisputesFixtures(FakePoolrApi api) {
         'title': '"Charged for 6 payslips, our plan covers 5"',
         'wanted_fix': 'refund_this_month',
         'currency': 'GBP',
-        'refundable_minor': 400,
+        'refundable_minor': 3800,
+        'refund_asked_minor': 400,
       },
       _closed(
         '4d2e9a10-0000-4000-8000-0000000d5610',

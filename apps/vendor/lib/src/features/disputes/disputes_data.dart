@@ -84,7 +84,8 @@ class VendorDispute {
   final int? heldMinor;
 
   /// Refund offered by "Refund … and close it" (£4): the most that can be
-  /// refunded (`refundable_minor`). Null when unknown.
+  /// refunded: what the member asked back (`refund_asked_minor`). Null when
+  /// they asked for another fix: no amount is shown.
   final int? refundMinor;
 
   /// The case's currency (`currency`), else the vendor's.
