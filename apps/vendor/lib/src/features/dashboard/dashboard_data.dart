@@ -163,8 +163,10 @@ final dashboardDataProvider = Provider<DashboardData>(
       ),
     ],
     payouts: [
-      UpcomingPayout(scheduledFor: DateTime(2026, 12, 9), amountMinor: 102600, currency: 'GBP'),
-      UpcomingPayout(scheduledFor: DateTime(2026, 12, 16), amountMinor: 68400, currency: 'GBP'),
+      // The boards print "Tue 9 / Tue 16 December", which are Tuesdays in 2025 (payout day is Tuesday).
+      // Kept as drawn, like the Payouts page; live data supplies real dates.
+      UpcomingPayout(scheduledFor: DateTime(2025, 12, 9), amountMinor: 102600, currency: 'GBP'),
+      UpcomingPayout(scheduledFor: DateTime(2025, 12, 16), amountMinor: 68400, currency: 'GBP'),
     ],
     quotes: const [
       MemberQuote(

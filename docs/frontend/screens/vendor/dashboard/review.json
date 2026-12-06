@@ -2,11 +2,25 @@
   "board": "VHome",
   "title": "V2. Dashboard",
   "items": [
-    {"text": "The payout dates say 'Wed 9 December' and 'Wed 16 December' instead of 'Tue'. In 2026 the 9th and 16th of December fall on a Wednesday, so the board's 'Tue' was wrong. The app works out the weekday from the date.",
-     "image": "build.png", "rect": [1022, 476, 140, 70]},
-    {"text": "The letters come out a little wider than on the board, so in the blue tips box the word 'Good' moves down to the second line.",
-     "image": "build.png", "rect": [846, 164, 536, 42]},
-    {"text": "The dark menu on the left belongs to the shared frame, not to this page: its items sit a little further apart, and the 'Payflow Ltd · United Kingdom · GBP' line at the bottom wraps onto two lines.",
-     "image": "build.png", "rect": [14, 88, 216, 1072]}
+    {
+      "text": "The letters come out a little wider than on the board, so in the blue tips box the word 'Good' moves down to the second line.",
+      "image": "build.png",
+      "rect": [
+        846,
+        164,
+        536,
+        42
+      ]
+    },
+    {
+      "text": "The dark menu on the left belongs to the shared frame, not to this page: its items sit a little further apart, and the 'Payflow Ltd \u00b7 United Kingdom \u00b7 GBP' line at the bottom wraps onto two lines.",
+      "image": "build.png",
+      "rect": [
+        14,
+        88,
+        216,
+        1072
+      ]
+    }
   ]
 }

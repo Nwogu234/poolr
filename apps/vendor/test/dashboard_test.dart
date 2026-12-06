@@ -17,9 +17,9 @@ void main() {
       expect(find.text(t), findsOneWidget);
     }
     expect(find.text('£1,026.00'), findsOneWidget);
-    // The board says Tue; 9 and 16 December 2026 are Wednesdays.
-    expect(find.text('Wed 9 December'), findsOneWidget);
-    expect(find.text('Wed 16 December'), findsOneWidget);
+    // As drawn on the board.
+    expect(find.text('Tue 9 December'), findsOneWidget);
+    expect(find.text('Tue 16 December'), findsOneWidget);
     expect(find.text('"Took two days to hear back at month end."'), findsOneWidget);
   });
 
