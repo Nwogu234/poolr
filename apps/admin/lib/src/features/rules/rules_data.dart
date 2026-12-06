@@ -330,6 +330,7 @@ class RuleChangeEntry {
     this.requestId,
     this.mine = false,
     this.kind = RuleChangeKind.rules,
+    this.noTarget = false,
   });
 
   /// "3 Dec".
@@ -352,11 +353,15 @@ class RuleChangeEntry {
   /// decided here.
   final RuleChangeKind kind;
 
+  /// A staff role request whose account the server didn't name: never
+  /// approved here, since nobody can see who would get the role.
+  final bool noTarget;
+
   bool get pending => approvedBy == null;
 
   /// Approve / Reject are offered: another admin's request of a kind this
   /// portal knows. The server checks again.
-  bool get decidable => pending && requestId != null && !mine && kind != RuleChangeKind.unknown;
+  bool get decidable => pending && requestId != null && !mine && kind != RuleChangeKind.unknown && !noTarget;
 
   String get line => switch (kind) {
     RuleChangeKind.staffRole when pending => '$date · $what, asked by $by · waiting for a second admin',
@@ -514,6 +519,13 @@ String _roleLabel(String? role) => switch (role) {
   final r => '${r[0].toUpperCase()}${r.substring(1).replaceAll('_', ' ')}',
 };
 
+/// " (now Inspector)", " (now Inspector, switched off)" or " (not staff yet)".
+String _currentRoleNote(PendingRuleChange p) {
+  final now = p.targetCurrentRole;
+  if (now == null || now.isEmpty) return ' (not staff yet)';
+  return ' (now ${_roleLabel(now)}${p.targetCurrentlyActive == false ? ', switched off' : ''})';
+}
+
 bool _sameCountry(String? rowCode, AdminCountry country) =>
     rowCode != null && displayCountryCode(rowCode) == displayCountryCode(country.code);
 
@@ -569,6 +581,7 @@ RulesData buildRulesData({
     // account's email from the server is the identity.
     RuleChangeKind.staffRole =>
       'Give ${p.targetEmail ?? 'an unknown account'} the ${_roleLabel(p.role)} role'
+          '${p.targetEmail == null ? '' : _currentRoleNote(p)}'
           '${p.requestedDisplayName == null || p.requestedDisplayName!.isEmpty ? '' : ' (name given: ${p.requestedDisplayName})'}',
     RuleChangeKind.unknown => 'Needs review in a newer version of the portal',
   };
@@ -582,6 +595,7 @@ RulesData buildRulesData({
         requestId: p.requestId,
         mine: p.isMine,
         kind: p.kind,
+        noTarget: p.kind == RuleChangeKind.staffRole && (p.targetEmail == null || p.targetEmail!.isEmpty),
       ),
     for (final l in [...log]..sort((a, b) => b.at.compareTo(a.at)))
       RuleChangeEntry(

@@ -81,6 +81,15 @@ final vettingFixtures = <String, FakeHandler>{
     'holder_name': 'Clearcall Ltd',
     'payouts_paused_until': null,
   },
+  'bank_checks_needed': (p) => [
+    {
+      'vendor_id': vettingSampleVendorId,
+      'business_name': 'Clearcall Ltd',
+      'open_check_id': null,
+      'reveal_count': 0,
+      'revealed_by': null,
+    },
+  ],
   // Invented sample numbers.
   'reveal_vendor_bank_for_check': (p) => {
     'check_id': 'sample-bank-check-1',

@@ -68,21 +68,8 @@ class SupabaseAdminApi implements AdminApi {
     ],
     'businesses': ['id', 'name', 'country_code'],
     'dispute_events': ['id', 'dispute_id', 'actor_role', 'body', 'evidence', 'created_at'],
-    'approval_requests': [
-      'id',
-      'kind',
-      'target_id',
-      'vendor_id',
-      'amount_minor',
-      'currency',
-      'reason',
-      'requested_by',
-      'status',
-      'created_at',
-    ],
     'rules': ['key', 'country_code', 'value', 'description'],
     'countries': ['code', 'name', 'currency', 'tax_label', 'vat_rate_bps', 'business_check', 'status'],
-    'rule_change_requests': ['id', 'kind', 'requested_by', 'changes', 'reason', 'status', 'decided_by', 'created_at'],
   };
 
   @override

@@ -578,7 +578,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Account number: 12345678'), findsNothing);
-      expect(api.calls.where((c) => c.$1 == 'vendor_bank_check_status'), hasLength(2));
+      // On open, after showing the details, and after saving.
+      expect(api.calls.where((c) => c.$1 == 'vendor_bank_check_status'), hasLength(3));
     });
 
     testWidgets('match: payouts allowed, name returned not sent', (tester) async {
@@ -679,6 +680,68 @@ void main() {
       expect(find.textContaining('12345678'), findsNothing);
       expect(find.text('Show bank details to check'), findsOneWidget);
       expect(api.calls.where((c) => c.$1 == 'reveal_vendor_bank_for_check'), hasLength(1));
+    });
+
+    Map<String, FakeHandler> openCheck(int views) => {
+      'bank_checks_needed': (_) => [
+        {
+          'vendor_id': vettingSampleVendorId,
+          'open_check_id': 'open-check-7',
+          'reveal_count': views,
+          'revealed_by': 'Alex Example',
+        },
+      ],
+    };
+
+    testWidgets('no views yet: no count and no save-without-details link', (tester) async {
+      await pump(tester, FakeAdminApi(), staff: finance);
+      expect(find.textContaining('Details viewed'), findsNothing);
+      expect(find.text('Already checked in the bank app? Save the result'), findsNothing);
+    });
+
+    testWidgets('shows how many times the details were viewed', (tester) async {
+      await pump(tester, FakeAdminApi(extra: openCheck(2)), staff: finance);
+      expect(find.text('Details viewed 2 of 3 times, last by Alex Example.'), findsOneWidget);
+      expect(find.text('Show bank details to check'), findsOneWidget);
+    });
+
+    testWidgets('saves to the open check without showing the details again', (tester) async {
+      final api = FakeAdminApi(extra: openCheck(1));
+      await pump(tester, api, staff: finance);
+      await tester.tap(find.text('Already checked in the bank app? Save the result'));
+      await tester.pumpAndSettle();
+      expect(find.text('Note what the bank said about the name when you added the payee.'), findsOneWidget);
+      expect(find.textContaining('Account number'), findsNothing);
+      await tester.tap(find.text('Match'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save result'));
+      await tester.pumpAndSettle();
+      expect(api.calls.where((c) => c.$1 == 'reveal_vendor_bank_for_check'), isEmpty);
+      expect(api.calls.singleWhere((c) => c.$1 == 'record_vendor_bank_check').$2['p_check_id'], 'open-check-7');
+      expect(find.text('Saved: Match. Payouts are allowed.'), findsOneWidget);
+    });
+
+    testWidgets('after 3 views: no reveal, but the result can still be saved', (tester) async {
+      await pump(tester, FakeAdminApi(extra: openCheck(3)), staff: finance);
+      expect(find.text('Show bank details to check'), findsNothing);
+      expect(
+        find.text(
+          'These bank details have been shown the most times allowed (3). '
+          'Save the result if you checked them, or ask the vendor to enter them again.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Already checked in the bank app? Save the result'), findsOneWidget);
+    });
+
+    testWidgets('a failing open-check read leaves the card working', (tester) async {
+      await pump(
+        tester,
+        FakeAdminApi(extra: {'bank_checks_needed': (_) => throw const AdminApiException('NOT_ALLOWED')}),
+        staff: finance,
+      );
+      expect(find.text('Not checked yet'), findsOneWidget);
+      expect(find.text('Show bank details to check'), findsOneWidget);
     });
   });
 }
