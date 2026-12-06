@@ -7,6 +7,9 @@ import 'package:poolr_member/src/providers.dart';
 import '../helpers.dart';
 
 class _Sheet implements ProPaymentSheet {
+  @override
+  bool get available => true;
+
   const _Sheet({this.error});
 
   final Object? error;

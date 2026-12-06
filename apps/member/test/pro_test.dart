@@ -50,7 +50,10 @@ class _FakePro implements ProRepository {
 }
 
 class _FakeSheet implements ProPaymentSheet {
-  _FakeSheet({this.error});
+  _FakeSheet({this.error, this.available = true});
+
+  @override
+  final bool available;
 
   final Object? error;
   final paid = <ProCheckout>[];
@@ -98,6 +101,22 @@ void main() {
     expect(find.text("You're on Pro."), findsOneWidget);
     expect(find.byType(ProScreen), findsNothing);
     expect(app.router.state.uri.path, '/pools');
+  });
+
+  testWidgets('with no real payment sheet (web release) Start Pro never calls pro-checkout', (tester) async {
+    final pro = _FakePro();
+    final sheet = _FakeSheet(available: false);
+    await open(tester, pro, sheet);
+    await tapStart(tester);
+    await tester.pumpAndSettle();
+    expect(pro.checkouts, 0);
+    expect(sheet.paid, isEmpty);
+    expect(find.text("Couldn't start Pro. Try again."), findsOneWidget);
+  });
+
+  test('the placeholder sheet is unavailable in release builds', () {
+    expect(const PlaceholderProPaymentSheet(release: true).available, isFalse);
+    expect(const PlaceholderProPaymentSheet(release: false).available, isTrue);
   });
 
   testWidgets('closing the Stripe sheet shows nothing and stays on Pro', (tester) async {

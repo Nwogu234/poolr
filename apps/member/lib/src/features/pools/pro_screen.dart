@@ -38,6 +38,10 @@ class _ProScreenState extends ConsumerState<ProScreen> {
     final repo = ref.read(proRepositoryProvider);
     final sheet = ref.read(proPaymentSheetProvider);
     final poll = ref.read(proPollProvider);
+    if (!sheet.available) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.proStartFailed)));
+      return;
+    }
     setState(() => _busy = true);
     try {
       final checkout = await withReauth(context, ref, repo.checkout);
