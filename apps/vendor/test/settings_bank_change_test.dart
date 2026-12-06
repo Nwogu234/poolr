@@ -112,11 +112,10 @@ void main() {
       await expectScreen(tester, 'settings_wire_bank_change_link');
     });
 
-    testWidgets('shows for finance', (tester) async {
+    testWidgets('is hidden for finance', (tester) async {
       await _pump(tester, setUp: _as('finance'));
-      expect(find.text('Change bank account'), findsOneWidget);
-      await _openStep1(tester);
-      expect(find.byType(BankChangeStripeDialog), findsOneWidget);
+      expect(find.text('See payouts'), findsOneWidget);
+      expect(find.text('Change bank account'), findsNothing);
     });
 
     testWidgets('is hidden for support', (tester) async {
@@ -213,7 +212,7 @@ void main() {
       }
     });
 
-    testWidgets('NOT_ALLOWED says only the owner or finance can change it', (tester) async {
+    testWidgets('NOT_ALLOWED says only the owner can change it', (tester) async {
       await _pump(
         tester,
         setUp: (api, _) => api.onInvoke(
@@ -224,10 +223,31 @@ void main() {
       await _openStep1(tester);
       await tester.tap(find.text('Open my Stripe payouts page'));
       await tester.pumpAndSettle();
-      expect(find.text('Only the owner or finance can change the bank account.'), findsOneWidget);
+      expect(find.text('Only the owner can change the bank account.'), findsOneWidget);
       expect(find.textContaining('raw server text'), findsNothing);
       expect(_opened, isEmpty);
     });
+
+    for (final (code, message) in [
+      ('NO_STRIPE_ACCOUNT', 'Finish your Stripe ID check first.'),
+      ('RATE_LIMITED', 'Too many tries for now. Please wait a little and try again.'),
+    ]) {
+      testWidgets('$code on opening Stripe says so plainly', (tester) async {
+        await _pump(
+          tester,
+          setUp: (api, _) => api.onInvoke(
+            'stripe-dashboard-link',
+            (_) => throw PoolrRpcException(code, hint: 'raw server text', status: 409),
+          ),
+        );
+        await _openStep1(tester);
+        await tester.tap(find.text('Open my Stripe payouts page'));
+        await tester.pumpAndSettle();
+        expect(find.text(message), findsOneWidget);
+        expect(find.textContaining('raw server text'), findsNothing);
+        expect(_opened, isEmpty);
+      });
+    }
 
     testWidgets('any other failure says try again, never the server text', (tester) async {
       await _pump(
@@ -423,7 +443,7 @@ void main() {
       ),
       ('INVALID_INPUT', "That isn't the account Stripe pays. Check the number on your Stripe payouts page."),
       ('RATE_LIMITED', "You've changed your bank details too many times today. Try again tomorrow."),
-      ('NOT_ALLOWED', 'Only the owner or finance can change the bank account.'),
+      ('NOT_ALLOWED', 'Only the owner can change the bank account.'),
       ('WRONG_STATE', "We couldn't confirm the bank account. Please try again."),
       ('UNKNOWN', "We couldn't confirm the bank account. Please try again."),
     ]) {

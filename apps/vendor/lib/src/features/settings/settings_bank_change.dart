@@ -10,6 +10,7 @@ import '../../common/reauth.dart';
 import '../../data/backend.dart';
 import '../payouts/bank_check.dart';
 import '../payouts/payouts_data.dart';
+import '../verify/bank_tokenizer.dart' show supabaseConfiguredProvider;
 import '../verify/verify_repository.dart';
 import 'settings_data.dart';
 import 'settings_repository.dart';
@@ -24,13 +25,15 @@ bool stripeDashboardUrlAllowed(Uri uri) {
 
 /// Opens the vendor's Stripe payouts page in a new tab. Overridden in tests.
 final stripeDashboardOpenerProvider = Provider<Future<void> Function(Uri)>((ref) {
+  // Sample data never opens a real address.
+  final real = ref.watch(supabaseConfiguredProvider);
   return (uri) async {
-    if (!stripeDashboardUrlAllowed(uri)) return;
+    if (!real || !stripeDashboardUrlAllowed(uri)) return;
     await launchUrl(uri, mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
   };
 });
 
-/// "Change bank account" on Settings (owner and finance): first the step
+/// "Change bank account" on Settings (owner only): first the step
 /// that sends them to their Stripe payouts page, then, once they say they
 /// have changed it there, the step that confirms the new account number.
 Future<void> showBankChangeDialog(BuildContext context) async {
@@ -90,7 +93,12 @@ class _BankChangeStripeDialogState extends ConsumerState<BankChangeStripeDialog>
         }
       }
     } on PoolrRpcException catch (e) {
-      error = e.code == 'NOT_ALLOWED' ? 'Only the owner or finance can change the bank account.' : _otherError;
+      error = switch (e.code) {
+        'NOT_ALLOWED' => 'Only the owner can change the bank account.',
+        'NO_STRIPE_ACCOUNT' => 'Finish your Stripe ID check first.',
+        'RATE_LIMITED' => 'Too many tries for now. Please wait a little and try again.',
+        _ => _otherError,
+      };
     } on Exception {
       error = _otherError;
     }
@@ -185,7 +193,7 @@ class _BankChangeConfirmDialogState extends ConsumerState<BankChangeConfirmDialo
       "Stripe doesn't have your new bank account yet. Change it on your Stripe payouts page first, then come back.",
     'INVALID_INPUT' => "That isn't the account Stripe pays. Check the number on your Stripe payouts page.",
     'RATE_LIMITED' => "You've changed your bank details too many times today. Try again tomorrow.",
-    'NOT_ALLOWED' => 'Only the owner or finance can change the bank account.',
+    'NOT_ALLOWED' => 'Only the owner can change the bank account.',
     _ => _otherError,
   };
 
