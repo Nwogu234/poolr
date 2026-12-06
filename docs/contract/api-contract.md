@@ -168,7 +168,7 @@ Defaults: push on for everything; email on except pool chatter (category pools).
 
 | Edge function | Body | Returns |
 | --- | --- | --- |
-| `vendor-bank-account` | `{vendor_id, bank_token}` (a Stripe.js `bank_account` token made in the browser; raw bank fields never reach Poolr) | `{bank_name, last4, name_matches, payouts_paused_until}`; owner only; needs a recent sign-in (`REAUTH_REQUIRED`); 3 changes a day; `name_matches` compares the account holder with the company name (Ltd/Limited ignored). Any bank change pauses payouts for 3 days (C3) and tells the owner, finance and Poolr |
+| `vendor-bank-account` | `{vendor_id, bank_token?, account_number}`. Before Stripe onboarding (first `stripe-connect-onboarding` link): send `bank_token` (Stripe.js `bank_account` token) plus `account_number` (8 digits, required for GB). After onboarding has started, Stripe holds the bank (Express): the vendor changes it on their Stripe payouts page, then sends `account_number` only to confirm it for the bank check | `{bank_name, last4, name_matches, payouts_paused_until, bank_check}`; owner only; needs a recent sign-in (`REAUTH_REQUIRED`); 3 changes a day. Errors: `BANK_IN_STRIPE` (409: a token sent after onboarding started; show "Change your bank in Stripe"), `NO_BANK_YET` (409), `INVALID_INPUT` (number doesn't match the account Stripe pays). The number is kept (Vault only) only when a Stripe token made from it has the same fingerprint. Any bank change pauses payouts for 3 days (C3), clears the bank check and tells the owner, finance and Poolr |
 | `stripe-connect-onboarding` | `{vendor_id}` | `{url, expires_at}`: Stripe-hosted onboarding (ID + selfie, business checks), owner only, recent sign-in; Stripe returns to `{APP_URL}/vendor/payouts/onboarding?done=1` (or `?retry=1` if the link expired: call again) |
 | `company-lookup` | `{country_code, company_number}` | see member edge functions |
 
@@ -196,6 +196,18 @@ All take `p_vendor_id` and answer `NOT_ALLOWED` unless the caller is on that ven
 Inspections: the vendor's team can read their own `inspections` rows from `sent_to_vendor` on (RLS). `metrics` holds the evidence numbers: `{setups, setups_on_time, setups_not_done, members_at_start, members_kept, renewal_pct, disputes, disputes_upheld, disputes_resolved_by_vendor, feedback_ratings, feedback_avg, questions_and_cases, median_first_reply_hours, unanswered_questions}`; `area_scores` is `{area: points}` against the weights in `inspection_report().areas`.
 
 Staff, for vetting requests (admin portal): `request_vetting_info(p_vendor_id, p_kind, p_title, p_body?)` → `{request_id}` (the vendor is notified); `resolve_vetting_request(p_request_id)` → `{ok}`.
+
+### Bank check (Confirmation of Payee)
+No money reaches a vendor's bank until a finance or admin staff member has recorded a **match** for the vendor's current bank account. Staff run the check by adding the sort code, account number and Companies House name as a payee in Poolr's own banking app (no money sent). Every bank change clears the check. Payouts are manual on Stripe; our transfer only fills the vendor's Stripe balance.
+
+| RPC | Who | Args | Returns |
+| --- | --- | --- | --- |
+| `vendor_bank_check_status` | vendor owner, finance; staff | `p_vendor_id` | `{status: no_bank\|needed\|match\|close_match\|no_match\|unavailable, checked_at, number_on_file, bank_name, last4, holder_name, payouts_paused_until}`. Vendor wording: needed = "Waiting for Poolr's bank check", match = "Bank confirmed", close_match/no_match = "The bank name didn't match: please check your details", unavailable = "Your bank can't run the check: Poolr will contact you" |
+| `bank_checks_needed` | finance, admin | none | `[{vendor_id, business_name, company_number, vendor_status, bank_changed_at, check{...as above}}]` |
+| `reveal_vendor_bank_for_check` | finance, admin; not the vendor's team | `p_vendor_id` | `{check_id, sort_code, account_number, payee_name, company_number, bank_name, last4}`; recent sign-in; 10 an hour per staff member; at most 3 views per bank account (`RATE_LIMITED`); audited; the vendor owner is told. Show the number once, never store it in the browser |
+| `record_vendor_bank_check` | finance, admin; not the vendor's team | `p_check_id, p_result (match\|close_match\|no_match\|unavailable), p_name_returned?, p_note?` | `{ok, result, payouts_allowed}`; money action (recent sign-in, rate limit); `BANK_CHANGED` if the vendor changed bank since the reveal; deletes the stored number; every admin and the vendor's owner and finance are told |
+
+Notices: `vendor.bank_check_viewed` (owner), `vendor.bank_check_done` (owner, finance), `staff.bank_check_recorded` (admins), `payout.sent` (transfer to the Poolr balance), `payout.paid` (money reached the bank), `payout.bank_failed`, `staff.bank_payout_failed`.
 
 ## Admin portal
 
