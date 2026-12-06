@@ -11,6 +11,7 @@ export 'src/components/inputs.dart';
 export 'src/components/lists.dart';
 export 'src/components/navigation.dart';
 export 'src/components/pool_progress.dart';
+export 'src/components/steps.dart';
 export 'src/theme.dart';
 export 'src/tokens/colors.dart';
 export 'src/tokens/spacing.dart';

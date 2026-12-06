@@ -114,6 +114,7 @@ class PoolrIconButton extends StatelessWidget {
     required this.onPressed,
     this.size = PoolrSpace.tap,
     this.tinted = false,
+    this.muted = false,
     this.badge = false,
   });
 
@@ -126,6 +127,9 @@ class PoolrIconButton extends StatelessWidget {
 
   /// Light-blue fill with a blue icon (mic buttons) instead of white with a border.
   final bool tinted;
+
+  /// Mist fill and no border (back button on onboarding and web sign-up).
+  final bool muted;
 
   /// Shows the unread dot (Inbox bell).
   final bool badge;
@@ -141,10 +145,10 @@ class PoolrIconButton extends StatelessWidget {
         child: SizedBox.square(
           dimension: size,
           child: Material(
-            color: tinted ? PoolrColors.lightBlue : PoolrColors.white,
+            color: tinted ? PoolrColors.lightBlue : (muted ? PoolrColors.mist : PoolrColors.white),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(size >= 44 ? PoolrRadius.md : PoolrRadius.sm),
-              side: tinted ? BorderSide.none : const BorderSide(color: PoolrColors.field),
+              side: tinted || muted ? BorderSide.none : const BorderSide(color: PoolrColors.field),
             ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(

@@ -21,9 +21,12 @@ extension StampGradeLabel on StampGrade {
 
 /// Grade pill with the shield icon, as on deal cards and the Stamp of Trust box.
 class GradeBadge extends StatelessWidget {
-  const GradeBadge(this.grade, {super.key, this.large = false});
+  const GradeBadge(this.grade, {super.key, this.large = false, this.compact = false});
 
   final StampGrade grade;
+
+  /// Text only, tighter padding (onboarding matches, board O7).
+  final bool compact;
 
   /// 13px text (deal page) instead of 12px (deal cards).
   final bool large;
@@ -42,7 +45,9 @@ class GradeBadge extends StatelessWidget {
       label: vetted ? 'Vetted by Poolr' : 'Poolr grade: ${grade.label}',
       excludeSemantics: true,
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: large ? 10 : 9, vertical: vetted ? 4 : 5),
+        padding: compact
+            ? const EdgeInsets.symmetric(horizontal: 8, vertical: 2)
+            : EdgeInsets.symmetric(horizontal: large ? 10 : 9, vertical: vetted ? 4 : 5),
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(PoolrRadius.pill),
@@ -51,8 +56,10 @@ class GradeBadge extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(vetted ? LucideIcons.shield : LucideIcons.shieldCheck, size: 13, color: fg),
-            const SizedBox(width: 5),
+            if (!compact) ...[
+              Icon(vetted ? LucideIcons.shield : LucideIcons.shieldCheck, size: 13, color: fg),
+              const SizedBox(width: 5),
+            ],
             Text(
               grade.label,
               style: PoolrType.strong.copyWith(fontSize: large ? 13 : 12, color: fg),
