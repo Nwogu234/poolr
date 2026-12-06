@@ -193,6 +193,7 @@ void main() {
       expect(d.heldMinor, 3800);
       expect(d.refundMinor, 400);
       expect(d.currency, 'GBP');
+      expect(d.wantedFix, DisputeFix.refundThisMonth);
       expect(d.canRespond, isTrue);
       expect([for (final e in d.events) e.actorRole], ['member', 'system', 'vendor']);
       expect([for (final e in d.events) e.actorName], ['Bean There Ltd', 'Poolr', 'Payflow Ltd']);
@@ -213,6 +214,78 @@ void main() {
       );
     });
 
+    test('repository reads title, wanted_fix, currency and refundable_minor', () {
+      VendorDispute map(Map<String, Object?> j) =>
+          DisputesRepository.disputeFromJson(openCase(j), events: const [], currency: 'GBP');
+
+      final d = map({
+        'title': 'Wrong VAT rate',
+        'wanted_fix': 'leave_free',
+        'currency': 'EUR',
+        'refundable_minor': 4560,
+      });
+      expect(d.details, 'Wrong VAT rate');
+      expect(d.wantedFix, DisputeFix.leaveFree);
+      expect(d.currency, 'EUR');
+      // What the member paid, not the vendor's share on hold.
+      expect(d.refundMinor, 4560);
+      expect(d.heldMinor, 3800);
+
+      expect(map({'wanted_fix': 'give_what_promised'}).wantedFix, DisputeFix.giveWhatPromised);
+      expect(map({'wanted_fix': 'refund_this_month'}).wantedFix, DisputeFix.refundThisMonth);
+
+      // Null, blank or unknown values fall back.
+      final empty = map({'title': '  ', 'wanted_fix': 'something_new', 'currency': null, 'refundable_minor': null});
+      expect(empty.details, 'Charged wrongly');
+      expect(empty.wantedFix, isNull);
+      expect(empty.currency, 'GBP');
+      expect(empty.refundMinor, 3800);
+      expect(map({'currency': ''}).currency, 'GBP');
+      expect(map({'refundable_minor': 0}).refundMinor, 0);
+    });
+
+    test('closed cases use the title, else the category', () {
+      ClosedDispute closed(Map<String, Object?> j) =>
+          DisputesRepository.closedFromJson(openCase({'status': 'decided', ...j}));
+      expect(closed({'title': 'Login issue'}).title, 'Login issue');
+      expect(closed({'title': null, 'category': 'poor_support'}).title, 'Poor support');
+      expect(closed({'title': null, 'kind': 'vendor_removal'}).title, 'Removal request');
+    });
+
+    testWidgets('a case in euros shows and sends the refundable amount in euros', (tester) async {
+      final app = await pumpVendorApp(
+        tester,
+        location: Routes.disputes,
+        setUp: (api, _) => api.onRpc(
+          'vendor_disputes',
+          (_) => [
+            openCase({
+              'title': 'Charged twice',
+              'wanted_fix': 'refund_this_month',
+              'currency': 'EUR',
+              'refundable_minor': 4550,
+            }),
+          ],
+        ),
+      );
+      expect(find.text('Charged twice'), findsOneWidget);
+      expect(find.text('Refund €45.50 and close it'), findsOneWidget);
+      expect(find.text('Refund £4 and close it'), findsNothing);
+
+      await fillBoardResponse(tester, option: 'Refund €45.50 and close it');
+      app.api.calls.clear();
+      await tester.tap(find.text('Send response'));
+      await tester.pumpAndSettle();
+      expect(rpcCalls(app, 'respond_dispute'), [
+        {
+          'p_dispute_id': sampleDisputeId,
+          'p_action': 'refund_and_close',
+          'p_body': 'Sorry, our billing counted a leaver twice. Refunded, and fixed for everyone.',
+          'p_refund_minor': 4550,
+        },
+      ]);
+    });
+
     test('repository handles missing amounts, titles and outcomes', () {
       final d = DisputesRepository.disputeFromJson(
         openCase({'held_minor': null, 'vendor_reply_due': null, 'kind': 'vendor_removal', 'status': 'escalated'}),
@@ -226,6 +299,8 @@ void main() {
 
       expect(DisputesRepository.disputeFromJson(openCase({}), events: const []).details, 'Charged wrongly');
       expect(DisputesRepository.disputeFromJson(openCase({}), events: const []).refundMinor, 3800);
+      expect(DisputesRepository.disputeFromJson(openCase({}), events: const []).wantedFix, isNull);
+      expect(DisputesRepository.disputeFromJson(openCase({}), events: const [], currency: 'EUR').currency, 'EUR');
 
       ClosedDispute closed(Map<String, Object?> j) =>
           DisputesRepository.closedFromJson(openCase({'created_at': '2026-09-02T10:00:00Z', ...j}));

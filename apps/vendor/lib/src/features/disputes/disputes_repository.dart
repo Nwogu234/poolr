@@ -61,6 +61,9 @@ class DisputesRepository {
   Future<List<Map<String, Object?>>> loadEvents(String disputeId) =>
       _api.select('dispute_events', columns: eventColumns, eq: {'dispute_id': disputeId}, orderBy: 'id');
 
+  /// What "Explain and offer something else" offers (`p_offer_fix`).
+  static const offerFix = 'give_what_promised';
+
   /// `respond_dispute`. Returns the new status.
   Future<String?> respond({
     required String disputeId,
@@ -75,10 +78,9 @@ class DisputesRepository {
         'p_action': action.wire,
         'p_body': body,
         if (action == DisputeAction.refundAndClose && refundMinor != null) 'p_refund_minor': refundMinor,
-        // TODO(contract): "Explain and offer something else" has no choice
-        // of fix on the board, but `offer` needs `p_offer_fix`; we offer to
-        // give what was promised.
-        if (action == DisputeAction.offer) 'p_offer_fix': 'give_what_promised',
+        // "Explain and offer something else" has no choice of fix on the
+        // board; `offer` needs `p_offer_fix`, so it offers what was promised.
+        if (action == DisputeAction.offer) 'p_offer_fix': offerFix,
       },
     );
     return result['status'] as String?;
@@ -100,12 +102,12 @@ class DisputesRepository {
       details: _title(j),
       vendorReplyDue: _date(j['vendor_reply_due']),
       heldMinor: held,
-      // TODO(contract): `vendor_disputes` has no amount the member asks
-      // for; `refund_asked_minor` is a proposed field. Until then the
-      // refund is the payment on hold.
-      refundMinor: _int(j['refund_asked_minor']) ?? held,
-      // TODO(contract): `vendor_disputes` has no `currency`; the vendor's is used.
-      currency: (j['currency'] as String?) ?? currency,
+      // The most that can be refunded (what the member paid on the held
+      // charges); without it, the vendor's share on hold, which is never more.
+      refundMinor: _int(j['refundable_minor']) ?? held,
+      wantedFix: _fix(j['wanted_fix']),
+      // Null when no charge is held (removal requests): the vendor's currency.
+      currency: _currency(j['currency']) ?? currency,
       events: events,
       status: _str(j['status']),
       kind: (j['kind'] as String?) ?? 'member_problem',
@@ -155,9 +157,7 @@ class DisputesRepository {
     );
   }
 
-  /// TODO(contract): `vendor_disputes` has no short title for a case
-  /// ("Wrong VAT rate"); `title` is a proposed field. Until then the
-  /// category names the case.
+  /// The case's `title`; without one, the category names the case.
   static String _title(Map<String, Object?> j) {
     if (j['title'] case final String t when t.trim().isNotEmpty) return t;
     if (j['kind'] == 'vendor_removal') return 'Removal request';
@@ -170,6 +170,8 @@ class DisputesRepository {
     };
   }
 
+  static DisputeFix? _fix(Object? v) => DisputeFix.values.where((f) => f.wire == v).firstOrNull;
+  static String? _currency(Object? v) => v is String && v.trim().isNotEmpty ? v : null;
   static String _str(Object? v) => v is String ? v : '';
   static int? _int(Object? v) => v is num ? v.round() : null;
   static DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v)?.toLocal() : null;
