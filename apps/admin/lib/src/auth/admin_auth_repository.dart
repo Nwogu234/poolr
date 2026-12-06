@@ -29,7 +29,7 @@ abstract interface class AdminAuthRepository {
 
 /// Local stand-in until the shared Supabase client lands: any password of
 /// 8+ characters and any 6-digit code work; sam@poolr.co.uk is an
-/// Inspector, clemence@poolr.co.uk an Admin, anyone else is not staff.
+/// Inspector, ada@example.com an Admin, anyone else is not staff.
 class FakeAdminAuthRepository implements AdminAuthRepository {
   FakeAdminAuthRepository({StaffSession? signedIn, DateTime Function()? clock})
     : _session = signedIn,
@@ -37,7 +37,7 @@ class FakeAdminAuthRepository implements AdminAuthRepository {
 
   static const staff = {
     'sam@poolr.co.uk': ('staff_sam', 'Sam Okafor', StaffRole.inspector),
-    'clemence@poolr.co.uk': ('staff_clemence', 'Clemence Nwogu', StaffRole.admin),
+    'ada@example.com': ('staff_ada', 'Ada Admin', StaffRole.admin),
   };
 
   final DateTime Function() _clock;
