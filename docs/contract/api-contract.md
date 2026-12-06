@@ -134,6 +134,7 @@ Defaults: push on for everything; email on except pool chatter (category pools).
 
 | `pro-checkout` | `{}` | `{client_secret}` for the Pro subscription |
 | `pro-cancel` | `{}` | `{current_period_end}` |
+| `company-lookup` | `{country_code: 'GB', company_number}` | `{supported, found, company_number, active, name, status, type, incorporated_on, town, postcode, sic_codes}` (UK, Companies House; other countries `{supported: false}`); 20 an hour; use it to fill business and vendor sign-up (name, town) |
 | `start-pool-search` | `{query}` | `{vendors_on_poolr[], suggestion: 'connect_pool'\|null}` (Claude-assisted) |
 | `invoice-pdf` | `{charge_id}` | `{signed_url}` |
 
@@ -184,6 +185,7 @@ All admin RPCs check `staff.role`. Every call is audited.
 | `save_inspection` | staff | `p_inspection_id`, `p_area_scores` ({area: score}), `p_summary`, `p_strengths text[]`, `p_improvements text[]`, `p_report_md?` | `{score, grade}` |
 | `sign_off_inspection` | staff | `p_inspection_id`, `p_opened_evidence`, `p_both_sides_shown`, `p_no_link` (the three checks) | `{status: 'sent_to_vendor', vendor_reply_due}` (10 working days) |
 | `publish_inspection` | staff | `p_inspection_id` | `{status: 'published'}` after the vendor replied or the window ended (a job publishes unreplied ones); sets grade, score and fee band; Inadequate pauses live products |
+| `vetting_company_check` | staff | `p_vendor_id` | `{checked, found, active, name_matches, registered_name, status, incorporated_on, officers: [{name, role}]}` for the A2 checklist (call `company-lookup` first if `checked` is false) |
 | `resource_review_queue` | staff | `p_status?` (pending), `p_limit?` | posts with `ai_check {notes, suggestion}` and author name |
 | `review_resource_post` | staff | `p_post_id`, `p_action` (publish/question/reject), `p_note` (needed for question/reject) | `{status}`; the post's `ai_check` holds Claude's `{notes, suggestion}` |
 | `connect_demand` | staff | `p_country_code?` | `[{vendor_name, vendor_key, pools, businesses, invite_asks, website}]` (recruiting signal) |
