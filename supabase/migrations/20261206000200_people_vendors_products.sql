@@ -90,6 +90,7 @@ create table public.businesses (
   sector text,
   size_band text,
   postcode text,
+  town text check (char_length(town) <= 80),   -- Companies House locality, shown on invite pages
   logo_path text,
   verified_at timestamptz,
   created_by uuid not null references auth.users (id),
@@ -412,7 +413,7 @@ end $$;
 
 create or replace function public.create_business(
   p_name text, p_country_code char(2), p_company_number text default null,
-  p_sector text default null, p_size_band text default null, p_postcode text default null)
+  p_sector text default null, p_size_band text default null, p_postcode text default null, p_town text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_uid uuid := private.uid(); v_id uuid;
 begin
@@ -423,8 +424,8 @@ begin
   if (select count(*) from public.business_members where user_id = v_uid and role = 'owner') >= 5 then
     perform private.err('RATE_LIMITED', 'You already own the most businesses allowed.');
   end if;
-  insert into public.businesses (name, country_code, company_number, sector, size_band, postcode, created_by)
-  values (btrim(p_name), p_country_code, nullif(btrim(p_company_number), ''), p_sector, p_size_band, p_postcode, v_uid)
+  insert into public.businesses (name, country_code, company_number, sector, size_band, postcode, town, created_by)
+  values (btrim(p_name), p_country_code, nullif(btrim(p_company_number), ''), p_sector, p_size_band, p_postcode, p_town, v_uid)
   returning id into v_id;
   insert into public.business_members (business_id, user_id, role) values (v_id, v_uid, 'owner');
   perform private.audit('business.create', 'business', v_id::text);
@@ -433,7 +434,8 @@ end $$;
 
 create or replace function public.update_business(
   p_business_id uuid, p_name text default null, p_company_number text default null,
-  p_sector text default null, p_size_band text default null, p_postcode text default null, p_logo_path text default null)
+  p_sector text default null, p_size_band text default null, p_postcode text default null, p_logo_path text default null,
+  p_town text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v public.businesses;
 begin
@@ -450,7 +452,7 @@ begin
     name = coalesce(nullif(btrim(p_name), ''), name),
     company_number = coalesce(p_company_number, company_number),
     sector = coalesce(p_sector, sector), size_band = coalesce(p_size_band, size_band),
-    postcode = coalesce(p_postcode, postcode), logo_path = coalesce(p_logo_path, logo_path)
+    postcode = coalesce(p_postcode, postcode), logo_path = coalesce(p_logo_path, logo_path), town = coalesce(p_town, town)
   where id = p_business_id returning * into v;
   return jsonb_build_object('business', to_jsonb(v));
 end $$;
@@ -848,8 +850,8 @@ declare f text;
 begin
   foreach f in array array[
     'complete_profile(text,text,text)',
-    'create_business(text,char,text,text,text,text)',
-    'update_business(uuid,text,text,text,text,text,text)',
+    'create_business(text,char,text,text,text,text,text)',
+    'update_business(uuid,text,text,text,text,text,text,text)',
     'set_interests(uuid[])',
     'invite_teammate(uuid,text,public.member_role,bigint)',
     'accept_invite(uuid)',

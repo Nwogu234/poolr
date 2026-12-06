@@ -19,7 +19,7 @@ What the apps call and what comes back. Backend owns this file; changes go throu
 | RPC | Params | Returns |
 | --- | --- | --- |
 | `complete_profile` | `p_full_name`, `p_job_title?`, `p_phone?` | `{profile}` |
-| `create_business` | `p_name`, `p_country_code`, `p_company_number?`, `p_sector?`, `p_size_band?`, `p_postcode?` | `{business_id}` (caller becomes owner) |
+| `create_business` | `p_name`, `p_country_code`, `p_company_number?`, `p_sector?`, `p_size_band?`, `p_postcode?`, `p_town?` | `{business_id}` (caller becomes owner) |
 | `update_business` | `p_business_id`, fields as above | `{business}` |
 | `set_interests` | `p_category_ids uuid[]` | `{count}` |
 | `invite_teammate` | `p_business_id`, `p_email`, `p_role` (can_join/invoices_only), `p_monthly_limit_minor?` | `{invite_id}`; email sent |
@@ -119,7 +119,7 @@ Kickstart: when the seat that reaches `start_at` joins, `join_pool` marks the po
 | Edge function | Body | Returns |
 | --- | --- | --- |
 | `stripe-connect-onboarding` | `{vendor_id}` | `{url}` (Stripe-hosted onboarding, ID + selfie before first payout) |
-| `companies-house-lookup` | `{company_number}` | `{name, status, incorporated_on, address}` |
+| `companies-house-lookup` | `{query}` (name or number; signed in, no business needed) | `{results: [{name, company_number, status, locality, postcode, incorporated_on}]}` |
 
 Vendor reads: `vendor_dashboard_v` (sales this month, active seats, renewals, payouts due, open disputes, grade, score, strikes, reserve balance), `vendor_sales_v`, `payouts`, `vetting_status_v`, own `products`, `pools`, `pool_comments`, `disputes`, `inspections`.
 
