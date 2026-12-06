@@ -222,10 +222,11 @@ abstract final class SampleData {
     shareSlug: 'payflow-bright-dental',
     deal: payflowDeal,
     poolNumber: 1,
-    inviterName: 'Aisha Okafor',
+    inviterInitials: 'BD',
     inviterBusiness: 'Bright Dental Ltd',
     inviterTown: 'Leeds',
-    members: [PoolMember(businessName: 'Bright Dental Ltd', joinedAt: DateTime(2026, 12, 3), startedPool: true)],
+    memberCount: 1,
+    memberInitials: const ['BD'],
   );
 
   /// Payflow's Q3 2026 report (board 5).
