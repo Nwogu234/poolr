@@ -26,9 +26,9 @@ class SignUpBankScreen extends ConsumerStatefulWidget {
 class _SignUpBankScreenState extends ConsumerState<SignUpBankScreen> {
   // SECURITY: bank details stay in these controllers only. They are never
   // stored, logged, put in a provider or sent anywhere by our app. At wiring
-  // time these three fields become a Stripe-hosted bank account component
-  // (with Stripe's Confirmation of Payee); the values go to Stripe directly
-  // and never reach our database.
+  // time they are turned into a Stripe.js bank token in the browser (the
+  // backend contract may add the account number for Poolr's own
+  // Confirmation of Payee check during vetting).
   final _name = TextEditingController();
   final _sortCode = TextEditingController();
   final _account = TextEditingController();
@@ -174,46 +174,12 @@ class _SignUpBankScreenState extends ConsumerState<SignUpBankScreen> {
               );
             },
           ),
-          if (_valid) ...[
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(color: PoolrColors.greenTint, borderRadius: BorderRadius.circular(12)),
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    const WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: Padding(
-                        padding: EdgeInsets.only(right: 4),
-                        child: Icon(LucideIcons.check, size: 14, color: PoolrColors.green),
-                      ),
-                    ),
-                    TextSpan(
-                      text:
-                          'Your bank confirms this account belongs to ${business.legalName}, '
-                          'the same name as Companies House.',
-                    ),
-                  ],
-                ),
-                // Slightly tighter so it stays on one line, as on the board.
-                style: PoolrType.strong.copyWith(fontSize: 14, color: PoolrColors.green, letterSpacing: -0.25),
-              ),
-            ),
-          ],
+          // The board's instant green "Your bank confirms this account..." box
+          // is gone: Poolr checks the account (Confirmation of Payee) during
+          // vetting, so nothing is confirmed while the vendor types.
           const SizedBox(height: 8),
-          Text.rich(
-            TextSpan(
-              children: [
-                const TextSpan(text: "We check with the account holder's bank in seconds (Confirmation of Payee). Or "),
-                // No screen is designed for logging in to the bank yet: a link with no destination.
-                TextSpan(
-                  text: 'log in to your bank instead',
-                  style: PoolrType.strong.copyWith(fontSize: 13, color: PoolrColors.blue),
-                ),
-                const TextSpan(text: '.'),
-              ],
-            ),
+          Text(
+            'We confirm this account with your bank (Confirmation of Payee) before your first payout.',
             style: PoolrType.caption.copyWith(height: 1.5),
           ),
           const SizedBox(height: 14),
