@@ -29,7 +29,7 @@ insert into public.payment_methods (id, business_id, brand, last4, exp_month, ex
 -- join as user i for business i with card i
 create function pg_temp.as_user(i int) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'),
-    'email', 'u' || i || '@test.local', 'role', 'authenticated', 'aal', 'aal2',
+    'email', 'u' || i || '@test.local', 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)),
     'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 create function pg_temp.join(i int) returns jsonb language sql as $$
@@ -52,10 +52,10 @@ create temp table t (i uuid, q text);
 insert into t values (null, to_char(now(), 'YYYY') || '-Q' || to_char(now(), 'Q'));
 grant select, update on t to authenticated, anon;
 create function pg_temp.as_vendor() returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000900', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000900', 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 create function pg_temp.as_staff() returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a1', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a1', 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 create function pg_temp.draft(d int, r int, di int, f int, re int, l int) returns jsonb language sql as $$
   select jsonb_build_object('area_scores', jsonb_build_object('delivery', d, 'renewals', r, 'disputes', di, 'feedback', f,

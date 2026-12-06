@@ -1,7 +1,7 @@
--- Admin portal: two-factor staff, risk queue, demand, rules with second approval, staff roles, audit log.
+-- Admin portal: risk queue, demand, rules with second approval, staff roles, audit log.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(26);
+select plan(28);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'ada@test.local'), ('00000000-0000-0000-0000-0000000000a2', 'bo@test.local'),
@@ -27,8 +27,9 @@ grant select, insert on ids to authenticated;
 grant execute on all functions in schema pg_temp to authenticated;
 
 set local role authenticated;
-select pg_temp.as_('00000000-0000-0000-0000-0000000000a1', 'aal1');
-select throws_ok($$ select public.risk_queue() $$, 'P0001', 'NOT_ALLOWED', 'staff signed in with a password only get nothing (two factors needed)');
+select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a3', 'role', 'authenticated',
+  'amr', json_build_array(json_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint - 13 * 3600)))::text, true);
+select throws_ok($$ select public.risk_queue() $$, 'P0001', 'NOT_ALLOWED', 'a staff sign-in older than 12 hours stops working');
 select pg_temp.as_('00000000-0000-0000-0000-000000000101');
 select throws_ok($$ select public.risk_queue() $$, 'P0001', 'NOT_ALLOWED', 'members cannot open the risk queue');
 select public.record_search('Rota  Software', 0, null, 'GB');
@@ -64,11 +65,13 @@ select is(public.rule_change_log() -> 0 ->> 'approved_by', 'Bo', 'the change log
 -- Staff roles: raising someone to finance or admin waits for a second admin,
 -- and the newly raised person can't approve anything for 24 hours.
 select pg_temp.as_('00000000-0000-0000-0000-0000000000a1');
+select is(public.set_staff('00000000-0000-0000-0000-000000000101', 'inspector', true) ->> 'status', 'pending',
+  'one admin alone cannot add staff, even an inspector');
 select is(public.set_staff('00000000-0000-0000-0000-0000000000a3', 'finance', true) ->> 'status', 'pending',
   'one admin alone cannot make a finance approver');
 reset role;
 select is((select role::text from public.staff where user_id = '00000000-0000-0000-0000-0000000000a3'), 'inspector', 'the role is unchanged until approved');
-insert into ids select 'staffreq', id from public.rule_change_requests where kind = 'staff_role';
+insert into ids select 'staffreq', id from public.rule_change_requests where kind = 'staff_role' and changes ->> 'role' = 'finance';
 set local role authenticated;
 select throws_ok($$ select public.decide_rule_change((select v from ids where k = 'staffreq'), true) $$, 'P0001', 'NOT_ALLOWED',
   'the admin who asked cannot approve the role');
@@ -78,12 +81,15 @@ insert into ids select 'req2', (public.request_rule_change('[{"key": "fee.standa
 select pg_temp.as_('00000000-0000-0000-0000-0000000000a3');
 select throws_ok($$ select public.decide_rule_change((select v from ids where k = 'req2'), true) $$, 'P0001', 'NOT_ALLOWED',
   'someone newly raised cannot approve for 24 hours');
+reset role;
+select ok((select count(*) from private.outbox where kind = 'staff.rule_change_requested') >= 3, 'every staff and rule request alerts the staff');
+set local role authenticated;
 select pg_temp.as_('00000000-0000-0000-0000-0000000000a2');
 select is(public.set_staff('00000000-0000-0000-0000-0000000000a1', 'admin', false) ->> 'status', 'applied', 'switching off an admin applies at once');
 select throws_ok($$ select public.set_staff('00000000-0000-0000-0000-0000000000a2', 'admin', false) $$, 'P0001', 'WRONG_STATE',
   'Poolr always keeps one active admin');
 select pg_temp.as_('00000000-0000-0000-0000-0000000000a2', 'aal2');
-select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a2', 'role', 'authenticated', 'aal', 'aal2',
+select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a2', 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)),
   'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint - 3600)))::text, true);
 select throws_ok($$ select public.set_staff('00000000-0000-0000-0000-0000000000a3', 'inspector', true) $$, 'P0001', 'REAUTH_REQUIRED',
   'staff changes need a fresh sign-in');

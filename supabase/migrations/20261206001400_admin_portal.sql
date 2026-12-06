@@ -1,26 +1,37 @@
--- Admin portal reads and actions: staff need two-factor sign-in, Risk queue
+-- Admin portal reads and actions: Risk queue
 -- (A1), Vendors and categories (A5), Resources stats (A6), Rules and
 -- countries with second-admin approval and change log (A7), staff roles and
 -- the audit log. Every admin read takes a country (null = All).
 
 insert into public.rules (key, value, description) values
   ('risk.high_hold_minor', '50000', 'Money held at or above this makes a dispute High risk (minor units)'),
-  ('search.daily_per_person', '200', 'Searches recorded per person per day (demand signal)')
+  ('search.daily_per_person', '200', 'Searches recorded per person per day (demand signal)'),
+  ('staff.session_hours', '12', 'Staff must sign in again after this many hours'),
+  ('staff.money_actions_per_hour', '20', 'Refund and payout decisions one staff member can make per hour')
 on conflict on constraint rules_unique do nothing;
 
--- ---------------------------------------------------------------------------
--- Staff must be signed in with two factors (Supabase MFA: aal2). Without it
--- every staff check fails, so a stolen password alone opens nothing.
--- ---------------------------------------------------------------------------
+-- Staff sessions end after staff.session_hours from the last sign-in (the
+-- JWT's amr time, which token refreshes keep), so a stolen session stops
+-- working the same day.
 create or replace function private.is_staff(min_role public.staff_role default 'inspector') returns boolean
 language sql stable security definer set search_path = '' as $$
-  select coalesce(auth.jwt() ->> 'aal', '') = 'aal2'
-     and exists (
+  select exists (
     select 1 from public.staff s
     where s.user_id = auth.uid() and s.active
       and (min_role = 'inspector' or s.role = min_role or s.role = 'admin')
-  );
+  ) and coalesce((select max((e ->> 'timestamp')::bigint) from jsonb_array_elements(coalesce(auth.jwt() -> 'amr', '[]'::jsonb)) e), 0)
+        > extract(epoch from now()) - 3600 * coalesce(private.rule_int('staff.session_hours'), 12);
 $$;
+
+-- Money decisions: a fresh "Confirm it's you" and at most 20 an hour per person.
+create or replace function private.staff_money_action() returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.require_recent_auth();
+  if not private.rate_limit('staff_money:' || auth.uid()::text, private.rule_int('staff.money_actions_per_hour')::int, interval '1 hour') then
+    perform private.err('RATE_LIMITED');
+  end if;
+end $$;
 
 -- Two-person rules can't be dodged by making a new admin: granting or raising
 -- admin/finance waits for a different admin, and anyone newly raised waits
@@ -284,6 +295,7 @@ begin
   if r.status <> 'pending' then perform private.err('WRONG_STATE'); end if;
   if r.requested_by = auth.uid() then perform private.err('NOT_ALLOWED', 'A second admin must approve.'); end if;
   perform private.require_seasoned_approver();
+  perform private.require_recent_auth();
   if p_approve and r.kind = 'staff_role' then
     if (r.changes ->> 'user_id')::uuid = auth.uid() then perform private.err('NOT_ALLOWED', 'You can''t approve your own role.'); end if;
     insert into public.staff (user_id, role, display_name, active, role_changed_at)
@@ -337,9 +349,8 @@ begin
   perform private.require_recent_auth();
   if not exists (select 1 from auth.users where id = p_user_id) then perform private.err('NOT_FOUND'); end if;
   select * into c from public.staff where user_id = p_user_id;
-  -- Granting or raising admin/finance (or switching such a person back on) needs a second admin.
-  if v_active and private.staff_rank(p_role) >= 2
-     and (c.user_id is null or not c.active or private.staff_rank(p_role) > private.staff_rank(c.role)) then
+  -- Adding anyone as staff, switching someone back on, or raising a role needs a second admin.
+  if v_active and (c.user_id is null or not c.active or private.staff_rank(p_role) > private.staff_rank(c.role)) then
     if p_user_id = auth.uid() then perform private.err('NOT_ALLOWED', 'You can''t raise your own role.'); end if;
     insert into public.rule_change_requests (requested_by, kind, changes, reason)
     values (auth.uid(), 'staff_role', jsonb_build_object('user_id', p_user_id, 'role', p_role,
@@ -349,7 +360,7 @@ begin
     insert into private.outbox (kind, payload) values ('staff.rule_change_requested', jsonb_build_object('request_id', v_id));
     return jsonb_build_object('ok', true, 'status', 'pending', 'request_id', v_id);
   end if;
-  -- Lowering, switching off, inspector roles and names apply at once.
+  -- Lowering a role, switching someone off and renaming apply at once.
   insert into public.staff (user_id, role, display_name, active, role_changed_at)
   values (p_user_id, p_role, coalesce(nullif(btrim(p_display_name), ''), 'Poolr staff'), v_active, now())
   on conflict (user_id) do update set role = excluded.role, active = excluded.active,
@@ -376,6 +387,57 @@ begin
      order by a.at desc limit least(greatest(coalesce(p_limit, 100), 1), 500)) x), '[]');
 end $$;
 
+-- Deciding a refund also needs staff who have been in their role 24 hours.
+create or replace function public.decide_dispute(p_dispute_id uuid, p_outcome public.dispute_outcome, p_fix public.dispute_fix,
+  p_refund_minor bigint, p_give_strike boolean, p_note text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare d public.disputes; v_note text; v_refunded bigint := 0; v_strikes int;
+begin
+  perform private.uid();
+  if not private.is_staff() then perform private.err('NOT_ALLOWED'); end if;
+  if coalesce(p_refund_minor, 0) > 0 then                   -- new staff can't originate money
+    perform private.require_seasoned_approver();
+    perform private.staff_money_action();
+  end if;
+  select * into d from public.disputes where id = p_dispute_id for update;
+  if d.id is null then perform private.err('NOT_FOUND'); end if;
+  if private.is_vendor_member(d.vendor_id) or private.is_business_member(d.business_id) then
+    perform private.err('NOT_ALLOWED', 'You are involved in this case.');
+  end if;
+  if d.status <> 'escalated' then perform private.err('WRONG_STATE'); end if;
+  v_note := private.check_dispute_text(p_note, 2000);
+  if p_outcome = 'not_upheld' and (coalesce(p_refund_minor, 0) > 0 or p_give_strike or p_fix is not null) then
+    perform private.err('INVALID_INPUT', 'Not upheld means no refund, fix or strike.');
+  end if;
+  if coalesce(p_refund_minor, 0) < 0 or coalesce(p_refund_minor, 0) > private.dispute_refundable(d.id) then
+    perform private.err('INVALID_INPUT', 'The refund can''t be more than the money on hold.');
+  end if;
+  if d.kind = 'vendor_removal' and (coalesce(p_refund_minor, 0) > 0 or p_give_strike) then
+    perform private.err('INVALID_INPUT', 'A removal request has no refund or strike.');
+  end if;
+
+  if d.kind = 'member_problem' and p_outcome <> 'not_upheld' then
+    v_refunded := private.dispute_refund(d.id, coalesce(p_refund_minor, 0), left('Poolr decision: ' || v_note, 300));
+    if p_fix = 'leave_free' then perform private.leave_for_cause(d.seat_id); end if;
+  elsif d.kind = 'vendor_removal' and p_outcome = 'upheld' then
+    -- With cause: the member is treated as a leaver, then marked removed.
+    perform private.seat_leaves(d.seat_id, false);
+    update public.pool_seats set status = 'removed' where id = d.seat_id;
+  end if;
+  update public.disputes set status = 'decided', outcome = p_outcome, decided_fix = p_fix, refund_minor = v_refunded,
+         strike_given = coalesce(p_give_strike, false) and p_outcome <> 'not_upheld', decision_note = v_note,
+         decided_by = auth.uid(), decided_at = now()
+   where id = d.id;
+  if coalesce(p_give_strike, false) and p_outcome <> 'not_upheld' then v_strikes := private.give_strike(d.id); end if;
+  perform private.release_dispute_holds(d.id);
+  perform private.dispute_event(d.id, 'staff', v_note);
+  perform private.notify('dispute.decided', d.business_id, jsonb_build_object('dispute_id', d.id, 'outcome', p_outcome));
+  perform private.notify('dispute.decided', null, jsonb_build_object('dispute_id', d.id, 'outcome', p_outcome), null, d.vendor_id);
+  perform private.audit('dispute.decide', 'dispute', d.id::text,
+    jsonb_build_object('outcome', p_outcome, 'refund_minor', v_refunded, 'strike', v_strikes));
+  return jsonb_build_object('status', 'decided', 'outcome', p_outcome, 'refund_minor', v_refunded, 'strikes', v_strikes);
+end $$;
+
 -- Second approvals (C4) also need a seasoned approver.
 create or replace function public.decide_approval(p_request_id uuid, p_approve boolean)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -387,6 +449,7 @@ begin
   if not found or r.status <> 'pending' then perform private.err('WRONG_STATE'); end if;
   if r.requested_by = auth.uid() then perform private.err('SECOND_ADMIN_REQUIRED', 'Someone else must approve this.'); end if;
   perform private.require_seasoned_approver();
+  perform private.staff_money_action();
   if r.vendor_id is not null and private.is_vendor_member(r.vendor_id) then perform private.err('NOT_ALLOWED'); end if;
   update public.approval_requests set status = case when p_approve then 'approved' else 'rejected' end,
          decided_by = auth.uid(), decided_at = now() where id = r.id;
@@ -406,6 +469,77 @@ begin
   perform private.audit('approval.decide', r.kind, r.target_id::text, jsonb_build_object('approve', p_approve, 'amount_minor', r.amount_minor));
   return jsonb_build_object('status', case when p_approve then 'approved' else 'rejected' end);
 end $$;
+
+
+-- Releasing a payout is a money decision too.
+create or replace function public.release_payout(p_payout_id uuid, p_reason text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_vendor uuid;
+begin
+  perform private.uid();
+  select vendor_id into v_vendor from public.payouts where id = p_payout_id;
+  if not private.is_staff('finance') or private.is_vendor_member(v_vendor) then perform private.err('NOT_ALLOWED'); end if;
+  perform private.staff_money_action();
+  if exists (select 1 from public.payout_items i join public.charges c on c.id = i.charge_id where i.payout_id = p_payout_id and c.held) then
+    perform private.err('WRONG_STATE', 'A charge in this payout is held by an open problem report.');
+  end if;
+  -- Over the threshold, releasing needs a second staff approval (C4).
+  if (select p.amount_minor > private.rule_int('refund.second_approval_minor', v.country_code)
+        from public.payouts p join public.vendors v on v.id = p.vendor_id where p.id = p_payout_id) then
+    insert into public.approval_requests (kind, target_id, vendor_id, amount_minor, currency, reason, requested_by)
+    select 'payout_release', p.id, p.vendor_id, p.amount_minor, p.currency, p_reason, auth.uid()
+      from public.payouts p where p.id = p_payout_id and p.held and p.status = 'scheduled';
+    if not found then perform private.err('WRONG_STATE'); end if;
+    perform private.audit('payout.release_requested', 'payout', p_payout_id::text, jsonb_build_object('reason', p_reason));
+    return jsonb_build_object('status', 'scheduled', 'held', true, 'approval_needed', true);
+  end if;
+  update public.payouts set held = false, hold_reason = null where id = p_payout_id and status = 'scheduled' and held;
+  if not found then perform private.err('WRONG_STATE'); end if;
+  perform private.audit('payout.release', 'payout', p_payout_id::text, jsonb_build_object('reason', p_reason));
+  return jsonb_build_object('status', 'scheduled', 'held', false, 'approval_needed', false);
+end $$;
+
+-- Tell every staff member (email always on) about staff and rule requests,
+-- second approvals and staff new-device sign-ins, so a taken-over account
+-- shows up in other people's inboxes.
+create or replace function private.alert_staff() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_table_name = 'approval_requests' then
+    insert into private.outbox (kind, payload)
+    values ('staff.approval_requested', jsonb_build_object('request_id', new.id, 'kind', new.kind, 'amount_minor', new.amount_minor,
+            'currency', new.currency, 'requested_by', (select display_name from public.staff where user_id = new.requested_by)));
+  elsif new.kind = 'security.new_device_sign_in' and new.user_id is not null
+        and exists (select 1 from public.staff where user_id = new.user_id and active) then
+    insert into private.outbox (kind, payload)
+    values ('staff.new_device_sign_in', jsonb_build_object('staff', (select display_name from public.staff where user_id = new.user_id)));
+  end if;
+  return null;
+end $$;
+create trigger approval_requests_alert after insert on public.approval_requests
+  for each row execute function private.alert_staff();
+create trigger outbox_staff_device_alert after insert on private.outbox
+  for each row when (new.kind = 'security.new_device_sign_in') execute function private.alert_staff();
+
+-- Staff alerts are always emailed, like money and security messages.
+create or replace function private.claim_deliveries(p_limit int default 100)
+returns table (notification_id uuid, user_id uuid, email text, kind text, category text, payload jsonb,
+               want_push boolean, want_email boolean, tokens text[])
+language sql security definer set search_path = '' as $$
+  with d as (
+    select n.id from public.notifications n
+     where (n.push_sent_at is null or n.email_sent_at is null) and n.created_at > now() - interval '2 days'
+     order by n.created_at limit greatest(least(p_limit, 500), 1) for update skip locked),
+  u as (
+    update public.notifications n set push_sent_at = coalesce(n.push_sent_at, now()), email_sent_at = coalesce(n.email_sent_at, now())
+      from d where n.id = d.id returning n.*)
+  select u.id, u.user_id, au.email::text, u.kind, u.category, u.payload,
+         u.category in ('money', 'account', 'staff') or coalesce(p.push, true),
+         u.category in ('money', 'account', 'staff') or coalesce(p.email, u.category <> 'pools'),
+         (select coalesce(array_agg(t.token), '{}') from private.push_tokens t where t.user_id = u.user_id)
+    from u join auth.users au on au.id = u.user_id
+    left join public.notification_prefs p on p.user_id = u.user_id and p.kind = u.kind;
+$$;
 
 -- Searches keep who searched for 90 days only (scheduled daily).
 create or replace function private.forget_search_users() returns int

@@ -71,9 +71,10 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 
 ## Admin portal (backend choices to check)
 
-- Staff need two-factor sign-in for every staff action (Supabase MFA). Passkeys can be added in Supabase Auth when it is set up.
+- Staff sign in with password and email code (CLEMENCE's choice); staff sessions end 12 hours after sign-in; money decisions need a fresh "Confirm it's you" and are capped at 20 an hour per person.
+- Every staff member is emailed (always on) when someone asks to add or raise staff, asks to change a rule, a refund or payout needs a second approver, or a staff account signs in on a new device.
 - The Risk queue's "why it's here" line is written by rules from the data (e.g. "Escalated, £120 held", "Vendor reply overdue"), not by Claude, so it is instant and never wrong about the facts. Claude's notes stay on the case, vetting and post pages.
 - High risk: escalated disputes holding £500 or more or past their decision date, payouts on hold, refunds or releases waiting for a second approver, and pools where more than one leaver started Poolr's price guarantee in 90 days.
 - Searches are counted as demand (top searches with no results per country); the app reports each search.
-- Making someone admin or finance waits for a different admin's approval, and anyone newly raised waits 24 hours before approving refunds, payouts or rule changes. Poolr's first admins are set up directly at launch. Staff and rule changes need a sign-in within the last few minutes.
+- Adding anyone as staff, switching someone back on, or raising a role waits for a different admin's approval, and anyone newly raised waits 24 hours before approving refunds, payouts or rule changes. Poolr's first admins are set up directly at launch. Staff and rule changes need a sign-in within the last few minutes.
 - Searches forget who searched after 90 days.

@@ -201,7 +201,7 @@ All admin RPCs check `staff.role`. Every call is audited.
 | `notify-dispatch` | cron (CRON_SECRET) | fans out the outbox, then sends push (FCM) and email (Resend) for new inbox rows per preferences, and pool/vendor invite emails with unsubscribe. Secrets: `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL`, `FCM_SERVICE_ACCOUNT` (JSON; push is skipped until set). App routes it links to: `/inbox`, `/p/{share_slug}`, `/vendors`, `/unsubscribe?t={token}` (calls `unsubscribe_vendor_invites`) |
 | `unsubscribe` | `?t={token}`; POST = one-click unsubscribe (List-Unsubscribe-Post), GET redirects to the app's `/unsubscribe?t=` confirm page | 204 either way |
 
-Staff sign in with two factors: every staff check needs an `aal2` session (Supabase MFA), so the admin portal must complete MFA before calling anything.
+Staff sign in with password and email code. A staff session works for 12 hours from sign-in (`staff.session_hours`), then they sign in again. Money decisions (`decide_dispute` with a refund, `decide_approval`, `release_payout`) and `decide_rule_change`, `request_rule_change`, `set_staff` need a fresh "Confirm it's you" (`REAUTH_REQUIRED` otherwise) and are capped at 20 money decisions an hour. Staff newly added or raised can't approve or refund for 24 hours.
 
 | Admin read | Role | Params | Returns |
 | --- | --- | --- | --- |
