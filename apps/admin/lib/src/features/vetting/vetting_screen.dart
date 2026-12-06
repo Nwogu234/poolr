@@ -394,6 +394,11 @@ class _BankCheckCardState extends ConsumerState<_BankCheckCard> {
   BankCheckStatus? _status;
   bool _statusFailed = false;
   RevealedBank? _details;
+  OpenBankCheck? _open;
+
+  /// Saving a result for the open check without showing the details again
+  /// (the staff member already ran the check in the bank's app).
+  bool _savingWithoutDetails = false;
   BankCheckResult? _result;
   BankCheckRecorded? _saved;
   String? _savedName;
@@ -421,9 +426,11 @@ class _BankCheckCardState extends ConsumerState<_BankCheckCard> {
   Future<void> _loadStatus() async {
     try {
       final s = await _repo.bankCheckStatus(widget.vendorId);
+      final open = s.hasBank && s.status != 'match' ? await _repo.openBankCheck(widget.vendorId) : null;
       if (!mounted) return;
       setState(() {
         _status = s;
+        _open = open;
         _statusFailed = false;
       });
     } on AdminApiException {
@@ -433,6 +440,7 @@ class _BankCheckCardState extends ConsumerState<_BankCheckCard> {
 
   void _clearDetails() {
     _details = null;
+    _savingWithoutDetails = false;
     _result = null;
     _nameReturned.clear();
     _note.clear();
@@ -446,7 +454,12 @@ class _BankCheckCardState extends ConsumerState<_BankCheckCard> {
     });
     try {
       final d = await withReauth(context, ref, () => _repo.revealBankForCheck(widget.vendorId));
-      if (mounted) setState(() => _details = d);
+      if (!mounted) return;
+      setState(() {
+        _details = d;
+        _savingWithoutDetails = false;
+      });
+      await _loadStatus();
     } on AdminApiException catch (e) {
       if (mounted) {
         setState(
@@ -463,9 +476,9 @@ class _BankCheckCardState extends ConsumerState<_BankCheckCard> {
   }
 
   Future<void> _save() async {
-    final details = _details;
+    final checkId = _details?.checkId ?? (_savingWithoutDetails ? _open?.checkId : null);
     final result = _result;
-    if (details == null || result == null) return;
+    if (checkId == null || result == null) return;
     final name = result == BankCheckResult.closeMatch ? _nameReturned.text.trim() : '';
     final note = _note.text.trim();
     if (name.length > 140 || note.length > 1000) {
@@ -481,7 +494,7 @@ class _BankCheckCardState extends ConsumerState<_BankCheckCard> {
         context,
         ref,
         () => _repo.recordBankCheck(
-          details.checkId,
+          checkId,
           result: result,
           nameReturned: name.isEmpty ? null : name,
           note: note.isEmpty ? null : note,
@@ -517,6 +530,8 @@ class _BankCheckCardState extends ConsumerState<_BankCheckCard> {
     final status = _status;
     final details = _details;
     final saved = _saved;
+    final open = _open;
+    final showForm = details != null || (_savingWithoutDetails && open != null);
     final body = AdminText.body;
     return AdminCard(
       title: 'Bank name check',
@@ -538,6 +553,12 @@ class _BankCheckCardState extends ConsumerState<_BankCheckCard> {
                 ].join(', '),
                 style: AdminText.k,
               ),
+            if (open != null && open.revealCount > 0 && saved == null)
+              Text(
+                'Details viewed ${open.revealCount} of $bankCheckMaxViews times'
+                '${open.revealedBy == null ? '' : ', last by ${open.revealedBy}'}.',
+                style: AdminText.k,
+              ),
           ],
           if (saved != null) ...[
             const SizedBox(height: 8),
@@ -547,25 +568,49 @@ class _BankCheckCardState extends ConsumerState<_BankCheckCard> {
               style: body,
             ),
           ],
-          if (details == null && status != null && status.hasBank && status.status != 'match') ...[
+          if (!showForm && status != null && status.hasBank && status.status != 'match') ...[
             const SizedBox(height: 8),
-            if (status.canReveal)
+            if (status.canReveal && (open == null || open.revealCount < bankCheckMaxViews))
               AdminLink('Show bank details to check', onPressed: _busy ? null : _reveal)
+            else if (open != null && open.revealCount >= bankCheckMaxViews)
+              Text(
+                'These bank details have been shown the most times allowed ($bankCheckMaxViews). '
+                'Save the result if you checked them, or ask the vendor to enter them again.',
+                style: body,
+              )
             else
               Text('Ask the vendor to enter their bank details again.', style: body),
+            if (open != null && open.revealCount > 0) ...[
+              const SizedBox(height: 4),
+              AdminLink(
+                'Already checked in the bank app? Save the result',
+                onPressed: _busy
+                    ? null
+                    : () => setState(() {
+                        _savingWithoutDetails = true;
+                        _message = null;
+                        _saved = null;
+                      }),
+              ),
+            ],
           ],
-          if (details != null) ...[
-            const SizedBox(height: 12),
-            Text('Sort code: ${details.sortCodeShown}', style: body),
-            Text('Account number: ${details.accountNumber}', style: body),
-            Text('Payee name: ${details.payeeName}', style: body),
-            if (details.companyNumber != null) Text('Company number: ${details.companyNumber}', style: body),
-            const SizedBox(height: 8),
-            Text(
-              "Add this as a payee in Poolr's banking app using exactly this payee name. It is the company's "
-              'registered name. Then note what the bank says about the name.',
-              style: AdminText.k,
-            ),
+          if (showForm) ...[
+            if (details != null) ...[
+              const SizedBox(height: 12),
+              Text('Sort code: ${details.sortCodeShown}', style: body),
+              Text('Account number: ${details.accountNumber}', style: body),
+              Text('Payee name: ${details.payeeName}', style: body),
+              if (details.companyNumber != null) Text('Company number: ${details.companyNumber}', style: body),
+              const SizedBox(height: 8),
+              Text(
+                "Add this as a payee in Poolr's banking app using exactly this payee name. It is the company's "
+                'registered name. Then note what the bank says about the name.',
+                style: AdminText.k,
+              ),
+            ] else ...[
+              const SizedBox(height: 12),
+              Text('Note what the bank said about the name when you added the payee.', style: AdminText.k),
+            ],
             const SizedBox(height: 12),
             for (final r in BankCheckResult.values) ...[
               if (r != BankCheckResult.values.first) const SizedBox(height: 8),
