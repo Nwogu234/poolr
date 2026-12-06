@@ -4,26 +4,79 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../../data/admin_api.dart';
+import '../../data/admin_errors.dart';
 import '../../routes.dart';
 import '../../widgets/admin_ui.dart';
 import 'inspection_data.dart';
 
 /// A3. Inspection sign-off: check Claude's draft scores and report, then
 /// sign off and send it to the vendor.
-class InspectionScreen extends ConsumerStatefulWidget {
+class InspectionScreen extends ConsumerWidget {
   const InspectionScreen({super.key});
 
   @override
-  ConsumerState<InspectionScreen> createState() => _InspectionScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final id = GoRouterState.of(context).uri.queryParameters['id'];
+    final draft = ref.watch(inspectionProvider(id));
+    return switch (draft) {
+      AsyncData(value: final d?) => _InspectionForm(key: ValueKey(d.id), draft: d, inspectionId: id),
+      AsyncData() => const AdminPage(
+        children: [
+          AdminPageHeader(
+            kicker: 'Inspections',
+            title: "Check and sign off Claude's draft",
+            subtitle: 'No inspections are waiting for sign-off.',
+          ),
+        ],
+      ),
+      AsyncError() => AdminPage(children: [_LoadError(onRetry: () => ref.invalidate(inspectionProvider(id)))]),
+      _ => AdminPage(
+        children: [Semantics(liveRegion: true, child: Text('Loading the inspection…', style: AdminText.k))],
+      ),
+    };
+  }
 }
 
-class _InspectionScreenState extends ConsumerState<InspectionScreen> {
-  late final InspectionDraft _draft = ref.read(inspectionProvider);
+/// "Couldn't load the inspection. Try again".
+class _LoadError extends StatelessWidget {
+  const _LoadError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Text("Couldn't load the inspection. ", style: AdminText.body),
+        AdminLink('Try again', onPressed: onRetry),
+      ],
+    );
+  }
+}
+
+class _InspectionForm extends ConsumerStatefulWidget {
+  const _InspectionForm({super.key, required this.draft, required this.inspectionId});
+
+  final InspectionDraft draft;
+
+  /// The id the page was opened with (null = next waiting), to refresh it.
+  final String? inspectionId;
+
+  @override
+  ConsumerState<_InspectionForm> createState() => _InspectionFormState();
+}
+
+class _InspectionFormState extends ConsumerState<_InspectionForm> {
+  InspectionDraft get _draft => widget.draft;
   late final List<TextEditingController> _scores = [
     for (final a in _draft.areas) TextEditingController(text: '${a.inspector}'),
   ];
-  late final List<bool> _checks = [for (final c in _draft.checks) c.$2];
+
+  /// Always start unticked: the inspector confirms each one every time.
+  final List<bool> _checks = [for (final _ in inspectionChecks) false];
   bool _showTickError = false;
+  bool _sending = false;
 
   @override
   void dispose() {
@@ -58,16 +111,37 @@ class _InspectionScreenState extends ConsumerState<InspectionScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _signOff() {
+  Future<void> _signOff() async {
+    if (_sending) return;
     if (_checks.contains(false)) {
       setState(() => _showTickError = true);
       return;
     }
-    _snack(
-      'Signed off and sent to ${_draft.vendorName}. '
-      'They have until ${_draft.replyWindowEnds} to reply.',
-    );
-    context.go(Routes.queue);
+    final d = _draft;
+    final repo = ref.read(inspectionRepositoryProvider);
+    final scores = {for (var i = 0; i < d.areas.length; i++) d.areas[i].key: _scoreAt(i)};
+    final changed = [for (var i = 0; i < d.areas.length; i++) _scoreAt(i) != d.areas[i].inspector].contains(true);
+    setState(() => _sending = true);
+    try {
+      if (changed) await repo.save(d, scores);
+      final result = await repo.signOff(
+        d.id,
+        openedEvidence: _checks[0],
+        bothSidesShown: _checks[1],
+        noLink: _checks[2],
+      );
+      if (!mounted) return;
+      _snack(
+        'Signed off and sent to ${d.vendorName}. '
+        'They have until ${shortDate(result.vendorReplyDue)} to reply.',
+      );
+      ref.invalidate(inspectionProvider(widget.inspectionId));
+      context.go(Routes.queue);
+    } on AdminApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _sending = false);
+      _snack(adminErrorMessage(e));
+    }
   }
 
   @override
@@ -131,9 +205,9 @@ class _InspectionScreenState extends ConsumerState<InspectionScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (var i = 0; i < d.checks.length; i++)
+                  for (var i = 0; i < inspectionChecks.length; i++)
                     _CheckRow(
-                      label: d.checks[i].$1,
+                      label: inspectionChecks[i],
                       checked: _checks[i],
                       onChanged: (v) => setState(() {
                         _checks[i] = v;
@@ -153,7 +227,12 @@ class _InspectionScreenState extends ConsumerState<InspectionScreen> {
                     ),
                   ],
                   const SizedBox(height: 8),
-                  Text('Reply window ends ${d.replyWindowEnds}. Publishes after that.', style: AdminText.k),
+                  Text(
+                    d.replyDue == null
+                        ? 'Reply window: 10 working days. Publishes after that.'
+                        : 'Reply window ends ${shortDate(d.replyDue!)}. Publishes after that.',
+                    style: AdminText.k,
+                  ),
                 ],
               ),
             ),

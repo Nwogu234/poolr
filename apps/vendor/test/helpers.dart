@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:poolr_supabase/poolr_supabase.dart';
 import 'package:poolr_test/poolr_test.dart';
 import 'package:poolr_vendor/src/app.dart';
+import 'package:poolr_vendor/src/data/backend.dart';
+import 'package:poolr_vendor/src/data/sample_backend.dart';
 import 'package:poolr_vendor/src/providers.dart';
 import 'package:poolr_vendor/src/router.dart';
 
@@ -19,10 +22,12 @@ const desktop = Size(1440, 1180);
 const phone = Size(390, 844);
 
 class VendorTestApp {
-  VendorTestApp(this.tester, this.container);
+  VendorTestApp(this.tester, this.container, this.api, this.auth);
 
   final WidgetTester tester;
   final ProviderContainer container;
+  final FakePoolrApi api;
+  final FakeAuthRepository auth;
 
   GoRouter get router => container.read(routerProvider);
 
@@ -33,24 +38,38 @@ class VendorTestApp {
 }
 
 /// Pumps the vendor portal at [location] on a [size] screen with the board
-/// clock and sample data.
+/// clock and the sample backend, signed in as Payflow's owner unless
+/// [signedIn] is false. [setUp] can change the fake backend first.
 Future<VendorTestApp> pumpVendorApp(
   WidgetTester tester, {
   String location = '/dashboard',
   Size size = desktop,
   List<Override> overrides = const [],
+  bool signedIn = true,
+  void Function(FakePoolrApi api, FakeAuthRepository auth)? setUp,
 }) async {
+  final backend = sampleBackend(signedIn: signedIn);
+  setUp?.call(backend.api, backend.auth);
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
-  final container = ProviderContainer(overrides: [clockProvider.overrideWithValue(() => boardTime), ...overrides]);
+  final container = ProviderContainer(
+    // No automatic retries: a failing fake should fail at once.
+    retry: (_, _) => null,
+    overrides: [
+      clockProvider.overrideWithValue(() => boardTime),
+      poolrApiProvider.overrideWithValue(backend.api),
+      authRepositoryProvider.overrideWithValue(backend.auth),
+      ...overrides,
+    ],
+  );
   addTearDown(container.dispose);
 
   await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const PoolrVendorApp()));
   await tester.pumpAndSettle();
-  final app = VendorTestApp(tester, container);
-  if (location != '/dashboard') await app.go(location);
+  final app = VendorTestApp(tester, container, backend.api, backend.auth);
+  if (location != app.router.state.uri.toString()) await app.go(location);
   return app;
 }
 

@@ -1,6 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
+import 'auth/admin_auth_repository.dart';
+import 'auth/no_access_screen.dart';
+import 'auth/sign_in_screen.dart';
+import 'auth/staff_session.dart';
 import 'features/disputes/dispute_screen.dart';
 import 'features/inspections/inspection_screen.dart';
 import 'features/queue/queue_screen.dart';
@@ -8,16 +13,48 @@ import 'features/resources/resources_screen.dart';
 import 'features/rules/rules_screen.dart';
 import 'features/vendors/vendors_screen.dart';
 import 'features/vetting/vetting_screen.dart';
+import 'providers.dart';
 import 'routes.dart';
 import 'shell/admin_shell.dart';
 
-/// Every admin page sits inside the same side navigation. Signing in and
-/// the staff check come with the Supabase wiring; the router guard will be
-/// UX only, because row level security is the real gate.
+/// Pages only some roles may open. The server checks every call again: this
+/// guard is UX only, row level security and the RPCs' role checks are the
+/// real gate.
+bool roleMayOpen(StaffRole role, String path) => switch (path) {
+  Routes.rules => role == StaffRole.admin,
+  _ => true,
+};
+
+/// Every admin page sits inside the same side navigation, behind sign-in.
 final routerProvider = Provider<GoRouter>((ref) {
+  final auth = ref.watch(adminAuthRepositoryProvider);
+  final clock = ref.watch(clockProvider);
+  final refresh = ValueNotifier<int>(0);
+  final sub = auth.watch().listen((_) => refresh.value++);
+  ref.onDispose(() {
+    sub.cancel();
+    refresh.dispose();
+  });
+
   return GoRouter(
     initialLocation: Routes.queue,
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final path = state.uri.path;
+      final s = auth.current;
+      if (s == null || s.expiredAt(clock())) {
+        if (s != null) auth.signOut();
+        return path == Routes.signIn ? null : Routes.signIn;
+      }
+      final role = s.role;
+      if (role == null) return path == Routes.noAccess ? null : Routes.noAccess;
+      if (path == Routes.signIn || path == Routes.noAccess) return Routes.queue;
+      if (!roleMayOpen(role, path)) return Routes.queue;
+      return null;
+    },
     routes: [
+      GoRoute(path: Routes.signIn, builder: (_, _) => const SignInScreen()),
+      GoRoute(path: Routes.noAccess, builder: (_, _) => const NoAccessScreen()),
       ShellRoute(
         builder: (context, state, child) => AdminShell(location: state.uri.path, child: child),
         routes: [

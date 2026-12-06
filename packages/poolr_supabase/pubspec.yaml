@@ -1,0 +1,21 @@
+name: poolr_supabase
+description: Shared Supabase layer for the Poolr apps and portals - client set-up, email-code sign-in, and typed RPC and edge-function calls that turn backend errors into contract error codes.
+publish_to: none
+version: 0.1.0
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ^11.2.0
+  poolr_core:
+    path: ../poolr_core
+  supabase_flutter: ^2.18.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

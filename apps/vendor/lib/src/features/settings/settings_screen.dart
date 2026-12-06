@@ -4,9 +4,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../../common/confirm_code_dialog.dart';
 import '../../common/portal_widgets.dart';
+import '../../data/backend.dart';
 import '../../routes.dart';
-import 'confirm_code_dialog.dart';
 import 'settings_data.dart';
 import 'settings_flags.dart';
 
@@ -19,7 +20,19 @@ class SettingsScreen extends ConsumerWidget {
     final s = ref.watch(vendorSettingsProvider);
     return PortalPage(
       children: [
-        PortalHeading(kicker: 'Settings', title: s.businessName),
+        PortalHeading(
+          kicker: 'Settings',
+          title: s.businessName,
+          action: IntrinsicWidth(
+            child: PoolrButton(
+              label: 'Sign out',
+              variant: PoolrButtonVariant.secondary,
+              expand: false,
+              height: 44,
+              onPressed: () => ref.read(authRepositoryProvider).signOut(),
+            ),
+          ),
+        ),
         const SizedBox(height: 20),
         _CardGrid(
           items: [
