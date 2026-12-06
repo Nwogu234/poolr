@@ -27,9 +27,10 @@ void registerDisputesFixtures(FakePoolrApi api) {
         'decide_by': null,
         'outcome': null,
         'held_minor': 3800,
-        // Proposed fields, see TODO(contract) in disputes_repository.dart.
         'title': '"Charged for 6 payslips, our plan covers 5"',
-        'refund_asked_minor': 400,
+        'wanted_fix': 'refund_this_month',
+        'currency': 'GBP',
+        'refundable_minor': 400,
       },
       _closed(
         '4d2e9a10-0000-4000-8000-0000000d5610',
@@ -106,4 +107,7 @@ Map<String, Object?> _closed(String id, int caseNumber, String category, String 
   'outcome': null,
   'held_minor': 0,
   'title': title,
+  'wanted_fix': 'give_what_promised',
+  'currency': 'GBP',
+  'refundable_minor': 0,
 };

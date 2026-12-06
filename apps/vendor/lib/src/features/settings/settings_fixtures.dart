@@ -81,7 +81,7 @@ void registerSettingsFixtures(FakePoolrApi api) {
   api
     ..onRpc('vendor_settings', (_) => sampleVendorSettingsJson())
     ..table('notification_prefs', [
-      {'user_id': sampleUser.userId, 'kind': 'payout.sent', 'push': false, 'email': false},
+      {'user_id': sampleUser.userId, 'kind': 'payout.paid', 'push': false, 'email': false},
     ])
     ..onRpc('set_notification_pref', (_) => {'ok': true});
   var confirmed = false;
