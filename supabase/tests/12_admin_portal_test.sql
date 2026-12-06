@@ -9,6 +9,7 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000900', 'vendor@test.local');
 insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000000a1', 'admin', 'Ada'),
   ('00000000-0000-0000-0000-0000000000a2', 'admin', 'Bo'), ('00000000-0000-0000-0000-0000000000a3', 'inspector', 'Cy');
+insert into private.staff_signins (user_id, password_at) select user_id, now() - interval '1 minute' from public.staff on conflict (user_id) do nothing;  -- password step done (migration 0017)
 insert into public.categories (id, slug, name) values ('00000000-0000-0000-0000-00000000ca00', 'crm', 'CRM');
 insert into public.vendors (id, business_name, country_code, company_number, status, created_by, category_id)
   values ('00000000-0000-0000-0000-00000000a000', 'Brightly Ltd', 'GB', '11111111', 'vetting', '00000000-0000-0000-0000-000000000900',
@@ -20,7 +21,7 @@ insert into public.resource_posts (kind, title, body, author_id, status, country
 
 create function pg_temp.as_(p_id text, p_aal text default 'aal2') returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p_id, 'role', 'authenticated', 'aal', p_aal,
-    'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+    'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 create temp table ids (k text primary key, v uuid);
 grant select, insert on ids to authenticated;
@@ -88,9 +89,11 @@ select pg_temp.as_('00000000-0000-0000-0000-0000000000a2');
 select is(public.set_staff('00000000-0000-0000-0000-0000000000a1', 'admin', false) ->> 'status', 'applied', 'switching off an admin applies at once');
 select throws_ok($$ select public.set_staff('00000000-0000-0000-0000-0000000000a2', 'admin', false) $$, 'P0001', 'WRONG_STATE',
   'Poolr always keeps one active admin');
-select pg_temp.as_('00000000-0000-0000-0000-0000000000a2', 'aal2');
+reset role;
+update private.staff_signins set password_at = now() - interval '61 minutes', code_at = now() - interval '60 minutes' where user_id = '00000000-0000-0000-0000-0000000000a2';
+set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000a2', 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)),
-  'amr', json_build_array(json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint - 3600)))::text, true);
+  'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint - 3600)))::text, true);
 select throws_ok($$ select public.set_staff('00000000-0000-0000-0000-0000000000a3', 'inspector', true) $$, 'P0001', 'REAUTH_REQUIRED',
   'staff changes need a fresh sign-in');
 select pg_temp.as_('00000000-0000-0000-0000-0000000000a3');

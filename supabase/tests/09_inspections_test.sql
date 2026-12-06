@@ -47,6 +47,7 @@ update public.profiles set full_name = 'Aisha Okafor' where id = '00000000-0000-
 reset role;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'sam@test.local');
 insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000000a1', 'inspector', 'Sam');
+insert into private.staff_signins (user_id, password_at) select user_id, now() - interval '1 minute' from public.staff on conflict (user_id) do nothing;  -- password step done (migration 0017)
 update public.pool_seats set received_at = now();
 create temp table t (i uuid, q text);
 insert into t values (null, to_char(now(), 'YYYY') || '-Q' || to_char(now(), 'Q'));

@@ -132,6 +132,7 @@ reset role;
 -- Pinning and former members -------------------------------------------------
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'admin@test.local');
 insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000000a1', 'admin', 'Admin');
+insert into private.staff_signins (user_id, password_at) select user_id, now() - interval '1 minute' from public.staff on conflict (user_id) do nothing;  -- password step done (migration 0017)
 insert into public.pool_comments (pool_id, author_id, business_id, body)
   select pool_id, '00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-000000000201', 'member note' from t;
 update t set q = (select id from public.pool_comments where body = 'member note');

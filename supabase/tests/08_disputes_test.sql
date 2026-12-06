@@ -47,6 +47,7 @@ update public.profiles set full_name = 'Aisha Okafor' where id = '00000000-0000-
 reset role;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'admin@test.local');
 insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000000a1', 'inspector', 'Sam');
+insert into private.staff_signins (user_id, password_at) select user_id, now() - interval '1 minute' from public.staff on conflict (user_id) do nothing;  -- password step done (migration 0017)
 insert into private.vendor_payment_accounts (vendor_id, stripe_account_id) values ('00000000-0000-0000-0000-00000000a000', 'acct_1');
 update public.vendor_terms set payouts_enabled = true, first_delivery_at = now() - interval '200 days';
 update public.charges set status = 'succeeded', paid_at = now() - interval '10 days';
@@ -167,6 +168,7 @@ select is((select status::text from public.pool_seats where id = (select seat2 f
 reset role;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a2', 'finance@test.local');
 insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000000a2', 'finance', 'Fin');
+insert into private.staff_signins (user_id, password_at) select user_id, now() - interval '1 minute' from public.staff on conflict (user_id) do nothing;  -- password step done (migration 0017)
 update public.rules set value = '300' where key = 'refund.second_approval_minor' and country_code is null;
 create temp table before as select
   (select status::text from public.charges where business_id = '00000000-0000-0000-0000-000000000203' order by created_at limit 1) as charge_status,

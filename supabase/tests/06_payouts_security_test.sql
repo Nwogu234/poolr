@@ -89,6 +89,7 @@ select is((select sum(amount_minor)::bigint from public.ledger_entries where acc
 -- C4 -------------------------------------------------------------------------
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000009a1', 'fin1@test.local'), ('00000000-0000-0000-0000-0000000009a2', 'fin2@test.local');
 insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000009a1', 'finance', 'F1'), ('00000000-0000-0000-0000-0000000009a2', 'admin', 'F2');
+insert into private.staff_signins (user_id, password_at) select user_id, now() - interval '1 minute' from public.staff on conflict (user_id) do nothing;  -- password step done (migration 0017)
 insert into public.refunds (charge_id, business_id, amount_minor, source, reason, requested_by)
   select id, business_id, 60000, 'vendor_payout', 'test', '00000000-0000-0000-0000-0000000009a1' from public.charges
    where business_id = '00000000-0000-0000-0000-000000000201';

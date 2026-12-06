@@ -84,3 +84,4 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 - Company lookups use Companies House (UK) and are reused for 24 hours. Members see the public company details; only staff see the directors (for "director matches ID").
 - "Company name matches" ignores case, punctuation and endings like Ltd/Limited.
 - The V0 bank check (account name matches the company, Confirmation of Payee) needs a CoP provider; Stripe's onboarding collects and verifies the bank account but doesn't return a name match. To add / to go over: pick a CoP provider (or rely on Stripe's checks for launch).
+- Staff sign-in is checked on the server, not just in the portal screen: the email code must follow the password within 15 minutes, and either step alone opens nothing. Poolr's first admins need a password set at launch.

@@ -6,6 +6,7 @@ select plan(4);
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'ada@test.local'),
   ('00000000-0000-0000-0000-000000000900', 'vendor@test.local');
 insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000000a1', 'inspector', 'Ada');
+insert into private.staff_signins (user_id, password_at) select user_id, now() - interval '1 minute' from public.staff on conflict (user_id) do nothing;  -- password step done (migration 0017)
 insert into public.vendors (id, business_name, country_code, company_number, status, created_by)
   values ('00000000-0000-0000-0000-00000000a000', 'Brightly Ltd', 'GB', '11111111', 'vetting', '00000000-0000-0000-0000-000000000900');
 create function pg_temp.as_(p_id text) returns void language sql as $$

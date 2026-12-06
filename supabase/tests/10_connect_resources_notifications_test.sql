@@ -10,6 +10,7 @@ insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000900
   ('00000000-0000-0000-0000-0000000000a1', 'admin@test.local');
 update public.profiles set is_pro = true, full_name = 'Aisha Okafor' where id = '00000000-0000-0000-0000-000000000101';
 insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000000a1', 'admin', 'Ada');
+insert into private.staff_signins (user_id, password_at) select user_id, now() - interval '1 minute' from public.staff on conflict (user_id) do nothing;  -- password step done (migration 0017)
 insert into public.vendors (id, business_name, country_code, company_number, status, created_by, approved_at)
   values ('00000000-0000-0000-0000-00000000a000', 'Brightly Ltd', 'GB', '11111111', 'approved', '00000000-0000-0000-0000-000000000900', now()),
          ('00000000-0000-0000-0000-00000000a001', 'Acme Tools Ltd', 'GB', '22222222', 'vetting', '00000000-0000-0000-0000-000000000900', null);

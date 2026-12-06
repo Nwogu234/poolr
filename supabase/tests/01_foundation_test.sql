@@ -12,6 +12,7 @@ select ok(not has_table_privilege('authenticated', 'public.rules', 'update'), 'a
 -- A signed-in non-staff user sees no staff rows and no rule change requests.
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'a@test.local');
 insert into public.staff (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000000a1', 'admin', 'Admin');
+insert into private.staff_signins (user_id, password_at) select user_id, to_timestamp(4102444800) - interval '1 minute' from public.staff on conflict (user_id) do nothing;  -- password step done (migration 0017)
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated","amr":[{"method":"otp","timestamp":4102444800}]}';
 select is((select count(*) from public.staff), 0::bigint, 'non-staff cannot list staff');
