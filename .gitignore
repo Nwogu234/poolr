@@ -1,0 +1,23 @@
+# Secrets
+.env
+.env.*
+!.env.example
+supabase/.env
+supabase/functions/.env
+# Supabase local
+supabase/.branches
+supabase/.temp
+# Flutter / Dart
+**/.dart_tool/
+**/build/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/ios/Pods/
+**/android/.gradle/
+# Node / Deno
+node_modules/
+.deno/
+# OS
+.DS_Store
+# Local test database
+.pgdata/

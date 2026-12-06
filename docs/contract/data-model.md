@@ -1,0 +1,115 @@
+# Data model
+
+Backend owns this file. Field names here are the contract: the apps can rely on them. A change goes through a PR that both UI and Backend review.
+
+Conventions: `id uuid` primary keys, `created_at`/`updated_at timestamptz`, money as `*_minor bigint` + `currency char(3)`, rates as `*_bps int` (1000 = 10%). "Read by" says who can `select` the row under RLS. Nobody but RPCs writes.
+
+Legend for "Read by": **self** = the signed-in user, **biz** = members of that business, **pool** = businesses with a seat in that pool, **vendor** = that vendor's team, **staff** = Poolr staff, **public** = anyone signed in.
+
+## People and businesses
+
+| Table | Key fields | Read by |
+| --- | --- | --- |
+| `profiles` | `id` (= auth user), `full_name`, `avatar_path`, `job_title`, `phone`, `standing` (member/trusted/long_standing), `is_pro`, `frozen`, `banned` | self; first name + avatar visible to pool/vendor via `pool_members_v` |
+| `businesses` | `id`, `name`, `country_code`, `company_number`, `sector`, `size_band`, `postcode`, `logo_path`, `verified_at` | biz, staff |
+| `business_members` | `business_id`, `user_id`, `role` (owner/can_join/invoices_only), `monthly_limit_minor`, `invited_email`, `accepted_at` | biz |
+| `member_interests` | `user_id`, `category_id` | self |
+| `categories` | `id`, `slug`, `name`, `icon` | public |
+| `category_slots` | `category_id`, `country_code`, `max_vendors`, `waitlist_open` | staff |
+
+## Vendors
+
+| Table | Key fields | Read by |
+| --- | --- | --- |
+| `vendors` | `id`, `business_name`, `trading_name`, `country_code`, `company_number`, `website`, `logo_path`, `about`, `status` (applying/vetting/approved/declined/suspended/left), `vetting_stage`, `grade` (vetted/outstanding/good/requires_improvement/inadequate), `score`, `fee_bps`, `strike_count`, `penalty_until`, `reserve_bps`, `first_delivery_at`, `payouts_enabled` | public sees approved vendors via `vendors_public_v`; vendor + staff see all |
+| `vendor_members` | `vendor_id`, `user_id`, `role` (owner/support/finance), `accepted_at` | vendor |
+| `vetting_applications` | `vendor_id`, `stage`, `answers jsonb`, `documents` (storage paths), `ai_precheck jsonb`, `staff_notes`, `decided_by`, `decided_at` | vendor (no `staff_notes`/`ai_precheck` via `vetting_status_v`), staff |
+| `private.vendor_payment_accounts` | `vendor_id`, `stripe_account_id`, `bank_name_match`, `identity_verified_at` | edge functions only |
+
+## Products and deals
+
+| Table | Key fields | Read by |
+| --- | --- | --- |
+| `products` | `id`, `vendor_id`, `category_id`, `name`, `summary`, `description`, `kind` (software/local_service), `deal_type` (monthly/one_off/lifetime), `term` (rolling/fixed), `term_months`, `start_at` (2-5, default 3), `normal_price_minor`, `currency`, `includes jsonb`, `lifetime_terms jsonb`, `service_radius_km`, `notice_days`, `ends_after_months`, `price_after_minor`, `status` (draft/in_review/live/paused/retired), `review_note` | public sees `live` via `deals_v`; vendor + staff see all |
+| `product_tiers` | `product_id`, `seats` (2-5), `price_minor` (all-in, per seat per period) | as products |
+| `product_regions` | `product_id`, `country_code` (empty = global) | as products |
+
+`deals_v` (what the Deals tab shows): product + vendor name, logo, grade + lowest tier price, normal price, `best_saving_pct`, number of forming pools, `seats_to_next_tier` for the best forming pool.
+
+## Pools
+
+| Table | Key fields | Read by |
+| --- | --- | --- |
+| `pools` | `id`, `product_id`, `number` (Pool #n per product), `status` (forming/live/ended/closed/merged), `share_slug`, `started_at`, `ends_at`, `current_price_minor`, `protected_price_minor`, `protected_until`, `merged_into`, `created_by` | public for forming pools of live products (to join); pool, vendor, staff for the rest |
+| `pool_seats` | `id`, `pool_id`, `business_id`, `joined_by`, `status` (pledged/active/notice/left/removed/cancelled), `payment_method_id`, `pledged_at`, `activated_at`, `notice_at`, `leaves_at`, `left_at`, `setup_confirmed_at`, `committed_until` | biz for own seats; pool sees other seats via `pool_members_v` (business name, first name, joined date, status only) |
+| `seat_waitlist` | `product_id`, `business_id`, `is_pro`, `created_at` | biz |
+| `pool_comments` | `id`, `pool_id`, `parent_id`, `author_id`, `business_id`, `as_vendor`, `body`, `is_question`, `answered_at`, `pinned`, `deleted_at` | pool, vendor, staff |
+| `pool_comment_likes` | `comment_id`, `user_id` | pool |
+
+Views: `my_pools_v` (My Pools tab: pool, product, status, my seat, price now, next bill date, members count, seats to next tier), `pool_members_v`, `pool_payments_v` (my business's charges in this pool: date, amount, status, invoice number; no card data).
+
+## Connect pools (vendor not on Poolr)
+
+| Table | Key fields | Read by |
+| --- | --- | --- |
+| `connect_pools` | `id`, `vendor_name`, `vendor_website`, `product_name`, `created_by`, `share_slug`, `status` (open/closed/vendor_joined) | public (signed in) |
+| `connect_pool_members` | `connect_pool_id`, `business_id`, `user_id` | connect pool members |
+| `connect_pool_comments` | as pool comments | connect pool members |
+| `vendor_invites` | `connect_pool_id`, `email`, `invited_by`, `sent_at` | staff (demand signal) |
+
+## Money
+
+| Table | Key fields | Read by |
+| --- | --- | --- |
+| `payment_methods` | `id`, `business_id`, `brand`, `last4`, `exp_month`, `exp_year`, `is_default` (Stripe id kept in `private.payment_method_refs`) | biz |
+| `charges` | `id`, `seat_id`, `business_id`, `pool_id`, `kind` (pool_period/one_off/leaver_month), `period_start`, `period_end`, `amount_minor`, `vendor_minor`, `fee_minor`, `tax_minor`, `currency`, `status`, `attempts`, `next_attempt_at`, `release_at`, `held` (frozen by a dispute), `invoice_number` | biz (no `fee_minor`, `vendor_minor` via `pool_payments_v`); vendor sees own sales via `vendor_sales_v`; staff |
+| `refunds` | `charge_id`, `amount_minor`, `source` (vendor_payout/vendor_reserve/poolr_reserve/poolr_fee), `reason` | biz, staff |
+| `payouts` | `id`, `vendor_id`, `amount_minor`, `currency`, `period_from`, `period_to`, `status`, `scheduled_for`, `paid_at` | vendor, staff |
+| `ledger_entries` | `account` (vendor_reserve/poolr_reserve/guarantee), `vendor_id`, `pool_id`, `amount_minor`, `currency`, `reason`, `ref` | vendor (own reserve), staff |
+| `pro_subscriptions` | `user_id`, `status`, `current_period_end` | self |
+
+## Trust
+
+| Table | Key fields | Read by |
+| --- | --- | --- |
+| `disputes` | `id`, `seat_id`, `pool_id`, `vendor_id`, `opened_by`, `category`, `details`, `wanted_fix`, `evidence` (storage paths), `status`, `vendor_reply_due`, `escalate_at`, `decide_by`, `outcome`, `decided_fix`, `refund_minor`, `strike_given`, `decided_by`, `decided_at`, `kind` (member_problem/vendor_removal) | opener's biz, vendor, staff |
+| `dispute_events` | `dispute_id`, `actor_role` (member/vendor/staff/system/ai), `body`, `created_at` | as disputes, except `ai` events: staff only |
+| `strikes` | `vendor_id`, `dispute_id`, `given_at`, `expires_at`, `active` | vendor, staff |
+| `inspections` | `id`, `vendor_id`, `quarter`, `status` (drafting/in_review/sent_to_vendor/published), `area_scores jsonb` ({area: {ai, inspector}}), `score`, `grade`, `report_md`, `vendor_reply`, `vendor_reply_due`, `signed_off_by`, `published_at` | vendor (from sent_to_vendor), public sees published via `inspections_public_v`, staff |
+| `member_feedback` | `seat_id`, `vendor_id`, `ratings jsonb`, `comment`, `created_at` | author only; staff; vendors never see individual rows |
+
+## Community
+
+| Table | Key fields | Read by |
+| --- | --- | --- |
+| `resource_posts` | `id`, `kind` (freebie/new_vendor/guide/member_guide/event/sponsored), `title`, `body`, `link`, `image_path`, `author_id`, `vendor_id`, `country_code`, `event_at`, `status`, `ai_check jsonb` | public sees published; author sees own; staff |
+| `event_rsvps` | `post_id`, `user_id` | self |
+| `search_events` | `user_id`, `query`, `category_id`, `results`, `created_at` | staff (demand) |
+
+## Notifications
+
+| Table | Key fields | Read by |
+| --- | --- | --- |
+| `notifications` | `id`, `user_id`, `kind`, `title`, `body`, `link`, `read_at`, `created_at` | self |
+| `push_tokens` | `user_id`, `token`, `platform` | self |
+| `notification_prefs` | `user_id`, `kind`, `push`, `email` | self |
+
+## Platform
+
+| Table | Key fields | Read by |
+| --- | --- | --- |
+| `countries` | `code`, `name`, `currency`, `tax_label`, `vat_rate_bps`, `business_check`, `status` | public |
+| `rules` | `key`, `country_code`, `value`, `description` | public (numbers shown in the apps, e.g. notice days) |
+| `rule_change_requests` | `requested_by`, `changes`, `reason`, `status`, `decided_by` | staff (admin) |
+| `staff` | `user_id`, `role` (inspector/admin/finance), `display_name`, `active` | staff |
+| `private.audit_log` | `actor`, `action`, `entity`, `entity_id`, `detail` | admin via `audit_log_v` |
+
+## Storage buckets
+
+| Bucket | Path pattern | Access |
+| --- | --- | --- |
+| `avatars` | `{user_id}/…` | public read, owner write |
+| `logos` | `business/{id}/…`, `vendor/{id}/…` | public read, team write |
+| `vetting` | `{vendor_id}/…` | vendor team + staff |
+| `evidence` | `dispute/{dispute_id}/…` | dispute parties + staff |
+| `resources` | `{post_id}/…` | public read, author write |
