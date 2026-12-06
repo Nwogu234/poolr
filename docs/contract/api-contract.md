@@ -10,6 +10,7 @@ What the apps call and what comes back. Backend owns this file; changes go throu
 - **Money:** `*_minor` integers + `currency`. Format in the app.
 - **Times:** ISO 8601 UTC. Show in the device time zone.
 - **Ids:** uuid strings.
+- **Select named columns.** Some tables use column grants (e.g. `vendors` hides `created_by`), so `select('*')` fails there. Always list the columns you need.
 
 ## Member app
 
@@ -18,7 +19,7 @@ What the apps call and what comes back. Backend owns this file; changes go throu
 | RPC | Params | Returns |
 | --- | --- | --- |
 | `complete_profile` | `p_full_name`, `p_job_title?`, `p_phone?` | `{profile}` |
-| `create_business` | `p_name`, `p_country_code`, `p_company_number?`, `p_sector?`, `p_size_band?`, `p_postcode?` | `{business_id}` (caller becomes owner) |
+| `create_business` | `p_name`, `p_country_code`, `p_company_number?`, `p_sector?`, `p_size_band?`, `p_postcode?`, `p_town?` | `{business_id}` (caller becomes owner) |
 | `update_business` | `p_business_id`, fields as above | `{business}` |
 | `set_interests` | `p_category_ids uuid[]` | `{count}` |
 | `invite_teammate` | `p_business_id`, `p_email`, `p_role` (can_join/invoices_only), `p_monthly_limit_minor?` | `{invite_id}`; email sent |
@@ -34,9 +35,11 @@ What the apps call and what comes back. Backend owns this file; changes go throu
 | `log_search` | `p_query`, `p_category_id?`, `p_results int` | `{ok}` |
 | `join_pool` | `p_product_id`, `p_business_id`, `p_payment_method_id`, `p_pool_id?` (join a specific pool, e.g. from an invite), `p_accept_terms bool` | `{seat_id, pool_id, pool_number, status: 'pledged'\|'active', seats_now, start_at, seats_to_start, price_now_minor, kicked_off bool}` |
 | `join_by_link` | `p_share_slug`, `p_business_id`, `p_payment_method_id`, `p_accept_terms` | same as `join_pool` |
-| `pool_preview` | `p_share_slug` | `{product, vendor, pool_number, seats_now, start_at, tiers[], price_now_minor, terms}` (works signed out for invite pages) |
+| `pool_preview` | `p_share_slug` | `{pool_id, pool_number, status, seats_now, start_at, max_seats, price_now_minor, product{id, name, summary, deal_type, term, term_months, normal_price_minor, currency, includes, lifetime_terms, notice_days, ends_after_months, price_after_minor}, tiers[{seats, price_minor}], inviter{full_name, business_name, town}, members[{business_name, joined_at}], vendor{id, name, logo_path, about, grade, score}}` (works signed out) |
+| `my_pools` | `p_business_id` | `[{seat_id, seat_status, pool_id, pool_number, pool_status, share_slug, product_id, product_name, deal_type, vendor_name, vendor_logo_path, grade, seats_now, start_at, price_now_minor, next_tier{seats, price_minor}, normal_price_minor, currency, next_bill_at, leaves_at, committed_until}]` |
+| `pool_members` | `p_pool_id` | `[{seat_id, business_name, business_logo_path, first_name, standing, status, joined_at, is_mine}]` |
 | `cancel_pledge` | `p_seat_id` | `{ok}` (only while pledged) |
-| `leave_quote` | `p_seat_id` | `{type: 'replacement'\|'notice'\|'committed', notice_days, leaves_at, last_month_minor, extra_minor, committed_until?, explanation}` (read-only, shown before the button) |
+| `leave_quote` | `p_seat_id` | `{type: 'notice'\|'replacement_likely'\|'committed', notice_days, leaves_at, last_month_minor, extra_minor, currency, committed_until?, replacement_waiting?, explanation}` (read-only, shown before the button) |
 | `give_notice` | `p_seat_id`, `p_reason?` | `{seat_id, status: 'notice', leaves_at, charged_minor}` |
 | `withdraw_notice` | `p_seat_id` | `{seat_id, status: 'active'}` (refunds the extra if not yet used) |
 | `join_waitlist` | `p_product_id`, `p_business_id` | `{position}` |
@@ -118,7 +121,7 @@ Kickstart: when the seat that reaches `start_at` joins, `join_pool` marks the po
 | Edge function | Body | Returns |
 | --- | --- | --- |
 | `stripe-connect-onboarding` | `{vendor_id}` | `{url}` (Stripe-hosted onboarding, ID + selfie before first payout) |
-| `companies-house-lookup` | `{company_number}` | `{name, status, incorporated_on, address}` |
+| `companies-house-lookup` | `{query}` (name or number; signed in, no business needed) | `{results: [{name, company_number, status, locality, postcode, incorporated_on}]}` |
 
 Vendor reads: `vendor_dashboard_v` (sales this month, active seats, renewals, payouts due, open disputes, grade, score, strikes, reserve balance), `vendor_sales_v`, `payouts`, `vetting_status_v`, own `products`, `pools`, `pool_comments`, `disputes`, `inspections`.
 
@@ -157,7 +160,7 @@ Admin reads: `admin_overview_v`, `risk_queue_v`, `demand_v` (searches, waitlists
 
 | Channel | Source | Who |
 | --- | --- | --- |
-| `pool:{pool_id}` | `pools`, `pool_seats`, `pool_comments` changes for that pool | pool members, vendor |
+| `pool:{pool_id}` | `pool_events` inserts (kind, seats_now) and `pool_comments` for that pool; re-fetch on event | pool members, vendor |
 | `connect:{id}` | `connect_pool_comments` | connect pool members |
 | `inbox:{user_id}` | `notifications` inserts | self |
 | `dispute:{id}` | `dispute_events` | dispute parties, staff |

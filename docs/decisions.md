@@ -19,6 +19,8 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 - Money rows first, Stripe second: runners are idempotent and retryable; webhooks confirm.
 - Tests run on plain Postgres 16 with a Supabase shim (no Docker in CI/agents).
 - Internal data in schema `private`, not exposed by the Data API.
+- Prices: in GB the all-in price includes VAT; in the US it excludes sales tax, which Stripe Tax adds at checkout (US norm). Poolr fee is worked out on the price before tax.
+- Vendor commercial terms (fee, strikes, reserve) sit in `vendor_terms`, apart from the public vendor profile, so RLS can hide them without views.
 
 ## Open questions (spec 7.5)
 
@@ -26,3 +28,8 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 - Confirmation of Payee / bank-name check provider.
 - Pro price (UI example £9/month).
 - Keys needed before go-live: Stripe, Resend, Anthropic, Firebase, Companies House, Apple/Google sign-in.
+
+## Backlog from security review
+
+- Risk queue must flag pools with more than one Poolr-guarantee top-up in 90 days (guarantee farming by vendor-controlled businesses joining and leaving).
+- Vetting queue shows the identity checks (director matches ID, bank name matches company) first, so applications using another company's number are declined fast.

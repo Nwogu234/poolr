@@ -12,7 +12,8 @@ Legend for "Read by": **self** = the signed-in user, **biz** = members of that b
 | --- | --- | --- |
 | `profiles` | `id` (= auth user), `full_name`, `avatar_path`, `job_title`, `phone`, `standing` (member/trusted/long_standing), `is_pro`, `frozen`, `banned` | self; first name + avatar visible to pool/vendor via `pool_members_v` |
 | `businesses` | `id`, `name`, `country_code`, `company_number`, `sector`, `size_band`, `postcode`, `logo_path`, `verified_at` | biz, staff |
-| `business_members` | `business_id`, `user_id`, `role` (owner/can_join/invoices_only), `monthly_limit_minor`, `invited_email`, `accepted_at` | biz |
+| `business_members` | `business_id`, `user_id`, `role` (owner/can_join/invoices_only), `monthly_limit_minor` | biz |
+| `team_invites` | `id`, `business_id` or `vendor_id`, `email`, `member_role` / `vendor_role`, `monthly_limit_minor`, `expires_at`, `accepted_at` | the invited email, the team owner, staff |
 | `member_interests` | `user_id`, `category_id` | self |
 | `categories` | `id`, `slug`, `name`, `icon` | public |
 | `category_slots` | `category_id`, `country_code`, `max_vendors`, `waitlist_open` | staff |
@@ -21,20 +22,22 @@ Legend for "Read by": **self** = the signed-in user, **biz** = members of that b
 
 | Table | Key fields | Read by |
 | --- | --- | --- |
-| `vendors` | `id`, `business_name`, `trading_name`, `country_code`, `company_number`, `website`, `logo_path`, `about`, `status` (applying/vetting/approved/declined/suspended/left), `vetting_stage`, `grade` (vetted/outstanding/good/requires_improvement/inadequate), `score`, `fee_bps`, `strike_count`, `penalty_until`, `reserve_bps`, `first_delivery_at`, `payouts_enabled` | public sees approved vendors via `vendors_public_v`; vendor + staff see all |
+| `vendors` | `id`, `business_name`, `trading_name`, `country_code`, `company_number`, `website`, `logo_path`, `about`, `category_id`, `status` (applying/vetting/approved/declined/suspended/left), `grade` (vetted/outstanding/good/requires_improvement/inadequate), `score`, `approved_at` | anyone (incl. signed out) sees approved vendors; vendor team + staff see their own in any status |
+| `vendor_terms` | `vendor_id`, `fee_bps`, `reserve_bps`, `strike_count`, `penalty_until`, `first_delivery_at`, `payouts_enabled` | vendor team, staff |
 | `vendor_members` | `vendor_id`, `user_id`, `role` (owner/support/finance), `accepted_at` | vendor |
-| `vetting_applications` | `vendor_id`, `stage`, `answers jsonb`, `documents` (storage paths), `ai_precheck jsonb`, `staff_notes`, `decided_by`, `decided_at` | vendor (no `staff_notes`/`ai_precheck` via `vetting_status_v`), staff |
+| `vetting_applications` | `vendor_id`, `stage`, `answers jsonb`, `documents` (storage paths), `submitted_at`, `decided_at`, `decision_note` | vendor team, staff |
+| `private.vetting_reviews` | `vendor_id`, `ai_precheck`, `staff_notes`, `decided_by` | staff via admin RPCs only |
 | `private.vendor_payment_accounts` | `vendor_id`, `stripe_account_id`, `bank_name_match`, `identity_verified_at` | edge functions only |
 
 ## Products and deals
 
 | Table | Key fields | Read by |
 | --- | --- | --- |
-| `products` | `id`, `vendor_id`, `category_id`, `name`, `summary`, `description`, `kind` (software/local_service), `deal_type` (monthly/one_off/lifetime), `term` (rolling/fixed), `term_months`, `start_at` (2-5, default 3), `normal_price_minor`, `currency`, `includes jsonb`, `lifetime_terms jsonb`, `service_radius_km`, `notice_days`, `ends_after_months`, `price_after_minor`, `status` (draft/in_review/live/paused/retired), `review_note` | public sees `live` via `deals_v`; vendor + staff see all |
+| `products` | `id`, `vendor_id`, `category_id`, `name`, `summary`, `description`, `kind` (software/local_service), `deal_type` (monthly/one_off/lifetime), `term` (rolling/fixed), `term_months`, `start_at` (2-5, default 3), `normal_price_minor`, `currency`, `includes jsonb`, `lifetime_terms jsonb`, `service_radius_km`, `notice_days`, `ends_after_months`, `price_after_minor`, `status` (draft/in_review/live/paused/retired), `review_note` | anyone sees `live` deals of approved vendors; vendor team + staff see all |
 | `product_tiers` | `product_id`, `seats` (2-5), `price_minor` (all-in, per seat per period) | as products |
 | `product_regions` | `product_id`, `country_code` (empty = global) | as products |
 
-`deals_v` (what the Deals tab shows): product + vendor name, logo, grade + lowest tier price, normal price, `best_saving_pct`, number of forming pools, `seats_to_next_tier` for the best forming pool.
+`deals_v` (Deals tab, onboarding O7; readable signed out): `product_id`, `name`, `summary`, `category_id`, `kind`, `deal_type`, `term`, `term_months`, `start_at`, `normal_price_minor`, `currency`, `vendor_id`, `vendor_name`, `vendor_logo_path`, `grade`, `score`, `best_price_minor`, `best_saving_pct`, `forming_pool_id`, `seats_now`, `seats_to_start`, `forming_pools`.
 
 ## Pools
 
@@ -46,7 +49,7 @@ Legend for "Read by": **self** = the signed-in user, **biz** = members of that b
 | `pool_comments` | `id`, `pool_id`, `parent_id`, `author_id`, `business_id`, `as_vendor`, `body`, `is_question`, `answered_at`, `pinned`, `deleted_at` | pool, vendor, staff |
 | `pool_comment_likes` | `comment_id`, `user_id` | pool |
 
-Views: `my_pools_v` (My Pools tab: pool, product, status, my seat, price now, next bill date, members count, seats to next tier), `pool_members_v`, `pool_payments_v` (my business's charges in this pool: date, amount, status, invoice number; no card data).
+Cross-business reads are RPCs, not views: `my_pools(p_business_id)`, `pool_members(p_pool_id)` (business name, logo, first name, standing, status, joined date, `is_mine`). Members read their own `charges` directly (column grant hides `fee_minor` and `vendor_minor`). Realtime: subscribe to `pool_events` for a pool (kind + seats_now only) and re-fetch.
 
 ## Connect pools (vendor not on Poolr)
 
@@ -63,9 +66,9 @@ Views: `my_pools_v` (My Pools tab: pool, product, status, my seat, price now, ne
 | --- | --- | --- |
 | `payment_methods` | `id`, `business_id`, `brand`, `last4`, `exp_month`, `exp_year`, `is_default` (Stripe id kept in `private.payment_method_refs`) | biz |
 | `charges` | `id`, `seat_id`, `business_id`, `pool_id`, `kind` (pool_period/one_off/leaver_month), `period_start`, `period_end`, `amount_minor`, `vendor_minor`, `fee_minor`, `tax_minor`, `currency`, `status`, `attempts`, `next_attempt_at`, `release_at`, `held` (frozen by a dispute), `invoice_number` | biz (no `fee_minor`, `vendor_minor` via `pool_payments_v`); vendor sees own sales via `vendor_sales_v`; staff |
-| `refunds` | `charge_id`, `amount_minor`, `source` (vendor_payout/vendor_reserve/poolr_reserve/poolr_fee), `reason` | biz, staff |
+| `refunds` | `charge_id`, `business_id`, `amount_minor`, `source` (poolr/vendor_payout/vendor_reserve/poolr_reserve), `reason`, `status` | biz owner/invoices, finance |
 | `payouts` | `id`, `vendor_id`, `amount_minor`, `currency`, `period_from`, `period_to`, `status`, `scheduled_for`, `paid_at` | vendor, staff |
-| `ledger_entries` | `account` (vendor_reserve/poolr_reserve/guarantee), `vendor_id`, `pool_id`, `amount_minor`, `currency`, `reason`, `ref` | vendor (own reserve), staff |
+| `ledger_entries` | `account` (leaver_fund/guarantee/vendor_reserve/poolr_reserve), `vendor_id`, `pool_id`, `amount_minor` (+in/-out), `currency`, `reason`, `charge_id` | vendor (own reserve), finance |
 | `pro_subscriptions` | `user_id`, `status`, `current_period_end` | self |
 
 ## Trust
