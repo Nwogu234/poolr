@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:poolr_supabase/poolr_supabase.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 import 'package:poolr_vendor/src/data/sample_backend.dart';
 import 'package:poolr_vendor/src/features/deal/deal_fixtures.dart';
@@ -7,7 +8,26 @@ import 'package:poolr_vendor/src/features/deal/deal_repository.dart';
 import 'package:poolr_vendor/src/features/deal/deal_screen.dart';
 import 'package:poolr_vendor/src/routes.dart';
 
-import 'helpers.dart';
+import 'helpers.dart' hide pumpVendorApp;
+import 'helpers.dart' as h show pumpVendorApp;
+
+/// The portal with the Deals board's own sample deal (the shared sample
+/// backend answers vendor_pools and vendor_dashboard with the Pools and
+/// Dashboard boards' data).
+Future<VendorTestApp> pumpVendorApp(
+  WidgetTester tester, {
+  String location = '/dashboard',
+  Size size = desktop,
+  void Function(FakePoolrApi api, FakeAuthRepository auth)? setUp,
+}) => h.pumpVendorApp(
+  tester,
+  location: location,
+  size: size,
+  setUp: (api, auth) {
+    registerDealFixtures(api);
+    setUp?.call(api, auth);
+  },
+);
 
 void main() {
   testWidgets('shows the Payflow deal as on the board', (tester) async {
@@ -105,6 +125,7 @@ void main() {
   group('wired to the backend', () {
     test('maps vendor_pools, vendor_dashboard and the products row into the deal', () async {
       final api = sampleBackend().api;
+      registerDealFixtures(api);
       final record = (await DealRepository(api).load(sampleVendorId))!;
       final deal = record.deal;
       expect(record.productId, sampleDealProductId);
@@ -170,6 +191,7 @@ void main() {
 
     test('a vendor with no product has no deal', () async {
       final api = sampleBackend().api;
+      registerDealFixtures(api);
       api.onRpc('vendor_pools', (_) => {'products': <Object>[], 'pools': <Object>[]});
       expect(await DealRepository(api).load(sampleVendorId), isNull);
     });
