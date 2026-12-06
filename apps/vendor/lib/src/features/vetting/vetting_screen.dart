@@ -1,11 +1,17 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:poolr_supabase/poolr_supabase.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
 import '../../common/async_page.dart';
 import '../../common/portal_widgets.dart';
+import '../../data/backend.dart';
 import '../../shell/portal_shell.dart';
+import '../payouts/bank_check.dart';
+import 'test_login_dialog.dart';
+import 'test_login_repository.dart';
 import 'vetting_data.dart';
 
 /// Amber box border on board V1 (no poolr_ui token).
@@ -21,30 +27,63 @@ class VettingScreen extends ConsumerStatefulWidget {
 }
 
 class _VettingScreenState extends ConsumerState<VettingScreen> {
-  // "Add test login", "Upload document" and "Edit application" have no
-  // designed screen yet, so a tap is only recorded here until those flows
-  // exist.
-  // TODO(contract): "Add test login" has no RPC yet (agreed design:
-  // private.vendor_secrets + Vault, write-only for the vendor; not built).
-  // TODO(contract): "Upload document" has no RPC either (no storage path or
-  // call for vetting documents in the contract).
-  bool _addLoginRequested = false;
+  // "Upload document" and "Edit application" have no designed screen yet,
+  // so a tap is only recorded here until those flows exist.
+  // TODO(contract): "Upload document" has no RPC (no storage path or call
+  // for vetting documents in the contract).
   bool _uploadRequested = false;
   bool _editRequested = false;
 
-  void _onRequestAction(VettingRequest request) => setState(() {
-    if (request.kind == 'test_login') {
-      _addLoginRequested = true;
-    } else {
-      _uploadRequested = true;
+  /// A refused "Remove" of the test login, in plain words.
+  String? _testLoginError;
+
+  bool get _isOwner => ref.read(currentVendorProvider)?.role == 'owner';
+
+  Future<void> _onRequestAction(VettingRequest request) async {
+    if (request.kind != 'test_login') {
+      setState(() => _uploadRequested = true);
+      return;
     }
-  });
+    if (!_isOwner) return;
+    final saved = await showTestLoginDialog(context);
+    if (saved != true || !mounted) return;
+    setState(() => _testLoginError = null);
+    // Saving closes Poolr's request too.
+    ref
+      ..invalidate(testLoginStatusProvider)
+      ..invalidate(vettingApplicationProvider);
+  }
+
+  Future<void> _removeTestLogin() async {
+    final vendorId = ref.read(currentVendorProvider)?.vendorId;
+    if (vendorId == null || !_isOwner) return;
+    setState(() => _testLoginError = null);
+    try {
+      await ref.read(testLoginRepositoryProvider).delete(vendorId);
+      ref.invalidate(testLoginStatusProvider);
+    } on PoolrRpcException catch (e) {
+      if (!mounted) return;
+      final hint = e.hint;
+      setState(
+        () => _testLoginError = hint != null && hint.trim().isNotEmpty
+            ? hint
+            : e.code == 'NOT_ALLOWED'
+            ? 'Only the owner can remove the test login.'
+            : "We couldn't remove the test login. Please try again.",
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final isOwner = ref.watch(currentVendorProvider.select((v) => v?.role == 'owner'));
+    final testLogin = ref.watch(testLoginStatusProvider).value;
     return AsyncPage(
       value: ref.watch(vettingApplicationProvider),
-      onRetry: () => ref.invalidate(vettingApplicationProvider),
+      onRetry: () => ref
+        ..invalidate(vettingApplicationProvider)
+        ..invalidate(bankCheckProvider)
+        ..invalidate(testLoginStatusProvider),
       data: (app) => PortalPage(
         children: [
           _Heading(name: app.tradingName),
@@ -52,8 +91,18 @@ class _VettingScreenState extends ConsumerState<VettingScreen> {
           _StagesCard(stages: app.stages),
           const SizedBox(height: 16),
           _TwoCards(
-            left: _RequestCard(app: app, onAction: _onRequestAction),
-            right: _AnswersCard(app: app, onEdit: () => setState(() => _editRequested = true)),
+            left: _RequestCard(app: app, canAddTestLogin: isOwner, onAction: _onRequestAction),
+            right: _AnswersCard(
+              app: app,
+              testLoginSaved: testLogin == null || !testLogin.saved
+                  ? null
+                  : testLogin.savedAt == null
+                  ? 'Saved'
+                  : 'Saved on ${DateFormat('d MMMM').format(testLogin.savedAt!)}',
+              onRemoveTestLogin: isOwner ? _removeTestLogin : null,
+              testLoginError: _testLoginError,
+              onEdit: () => setState(() => _editRequested = true),
+            ),
           ),
         ],
       ),
@@ -64,7 +113,6 @@ class _VettingScreenState extends ConsumerState<VettingScreen> {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(FlagProperty('addLoginRequested', value: _addLoginRequested, ifTrue: 'add login requested'))
       ..add(FlagProperty('uploadRequested', value: _uploadRequested, ifTrue: 'upload requested'))
       ..add(FlagProperty('editRequested', value: _editRequested, ifTrue: 'edit requested'));
   }
@@ -218,9 +266,12 @@ String _count(int n) =>
     n >= 1 && n <= 9 ? const ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n - 1] : '$n';
 
 class _RequestCard extends StatelessWidget {
-  const _RequestCard({required this.app, required this.onAction});
+  const _RequestCard({required this.app, required this.canAddTestLogin, required this.onAction});
 
   final VettingApplication app;
+
+  /// Only the owner can add the test login.
+  final bool canAddTestLogin;
   final ValueChanged<VettingRequest> onAction;
 
   @override
@@ -252,7 +303,7 @@ class _RequestCard extends StatelessWidget {
             ),
             for (final r in requests) ...[
               const SizedBox(height: 12),
-              _RequestBox(request: r, onAction: () => onAction(r)),
+              _RequestBox(request: r, onAction: r.kind == 'test_login' && !canAddTestLogin ? null : () => onAction(r)),
             ],
           ],
           const SizedBox(height: 22),
@@ -289,7 +340,10 @@ class _RequestBox extends StatelessWidget {
   const _RequestBox({required this.request, required this.onAction});
 
   final VettingRequest request;
-  final VoidCallback onAction;
+
+  /// Null when the signed-in person can't act on it (only the owner adds
+  /// the test login): a plain sentence shows instead of the button.
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -314,7 +368,16 @@ class _RequestBox extends StatelessWidget {
             const SizedBox(height: 4),
             Text(body, style: PoolrType.bodySm.copyWith(color: PoolrColors.amberInk, height: 1.5)),
           ],
-          if (action != null) ...[const SizedBox(height: 12), _SmallButton(label: action, onPressed: onAction)],
+          if (action != null && onAction != null) ...[
+            const SizedBox(height: 12),
+            _SmallButton(label: action, onPressed: onAction!),
+          ] else if (action != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Only the owner can add the test login.',
+              style: PoolrType.bodySm.copyWith(color: PoolrColors.amberInk, fontWeight: FontWeight.w700, height: 1.5),
+            ),
+          ],
         ],
       ),
     );
@@ -368,10 +431,24 @@ class _SmallButton extends StatelessWidget {
 }
 
 class _AnswersCard extends StatelessWidget {
-  const _AnswersCard({required this.app, required this.onEdit});
+  const _AnswersCard({
+    required this.app,
+    required this.onEdit,
+    this.testLoginSaved,
+    this.onRemoveTestLogin,
+    this.testLoginError,
+  });
 
   final VettingApplication app;
   final VoidCallback onEdit;
+
+  /// "Saved on 5 December" when a reviewer test login is saved; null when
+  /// none is. The login itself is never shown back.
+  final String? testLoginSaved;
+
+  /// "Remove" (owner only); null hides the link.
+  final VoidCallback? onRemoveTestLogin;
+  final String? testLoginError;
 
   @override
   Widget build(BuildContext context) {
@@ -393,10 +470,49 @@ class _AnswersCard extends StatelessWidget {
                 children: [
                   Expanded(child: Text(a.label, style: row)),
                   const SizedBox(width: 12),
-                  Text(a.value, style: row.copyWith(fontWeight: FontWeight.w700)),
+                  // Long bank check wording wraps at the right. (No
+                  // LayoutBuilder: the cards sit in an IntrinsicHeight.)
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 210),
+                    child: Text(a.value, style: row.copyWith(fontWeight: FontWeight.w700)),
+                  ),
                 ],
               ),
             ),
+          if (testLoginSaved case final saved?)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: PoolrColors.divider)),
+              ),
+              child: Row(
+                children: [
+                  Text('Test login', style: row),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      saved,
+                      textAlign: TextAlign.end,
+                      style: row.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  if (onRemoveTestLogin case final remove?) ...[
+                    const SizedBox(width: 12),
+                    PoolrLink(label: 'Remove', onPressed: remove),
+                  ],
+                ],
+              ),
+            ),
+          if (testLoginError case final error?) ...[
+            const SizedBox(height: 6),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                error,
+                style: PoolrType.caption.copyWith(color: PoolrColors.red, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerLeft,

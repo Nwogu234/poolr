@@ -12,6 +12,9 @@ class StripeProPaymentSheet implements ProPaymentSheet {
     if (stripeMerchantId.isNotEmpty) Stripe.merchantIdentifier = stripeMerchantId;
   }
 
+  @override
+  bool get available => true;
+
   late final Future<void> _ready = Stripe.instance.applySettings();
 
   @override

@@ -4,6 +4,7 @@ import 'package:poolr_supabase/poolr_supabase.dart';
 import 'package:poolr_vendor/src/common/confirm_code_dialog.dart';
 import 'package:poolr_vendor/src/data/backend.dart';
 import 'package:poolr_vendor/src/data/sample_backend.dart';
+import 'package:poolr_vendor/src/features/payouts/bank_check_fixtures.dart';
 import 'package:poolr_vendor/src/features/settings/settings_data.dart';
 import 'package:poolr_vendor/src/features/settings/settings_fixtures.dart';
 import 'package:poolr_vendor/src/features/settings/settings_invite.dart';
@@ -203,6 +204,47 @@ void main() {
     // Only the last four digits of the bank account.
     expect(find.textContaining('Barclays ••4471', findRichText: true), findsOneWidget);
     expect(find.textContaining(RegExp(r'\d{6,}\s*$'), findRichText: true), findsNothing);
+    // Poolr's bank check beside the bank name and last 4.
+    expect(find.text('Bank confirmed'), findsOneWidget);
+  });
+
+  testWidgets('bank check: the name did not match, never confirmed', (tester) async {
+    final app = await pumpVendorApp(
+      tester,
+      location: Routes.settings,
+      size: settingsBoard,
+      setUp: (api, _) => registerBankCheckFixtures(api, status: 'no_match'),
+    );
+    expect(find.text("The bank name didn't match: please check your details"), findsOneWidget);
+    expect(find.textContaining('confirmed'), findsNothing);
+    expect(
+      app.api.calls.where((c) => c.$2 == 'vendor_bank_check_status').map((c) => c.$3),
+      contains(equals({'p_vendor_id': sampleVendorId})),
+    );
+    await expectScreen(tester, 'settings_wire_bank_check_no_match');
+  });
+
+  testWidgets('bank check: waiting for Poolr, and nothing with no bank', (tester) async {
+    await pumpVendorApp(
+      tester,
+      location: Routes.settings,
+      size: settingsBoard,
+      setUp: (api, _) => registerBankCheckFixtures(api, status: 'needed'),
+    );
+    expect(find.text("Waiting for Poolr's bank check"), findsOneWidget);
+    await expectScreen(tester, 'settings_wire_bank_check_needed');
+  });
+
+  testWidgets('bank check: no_bank shows nothing', (tester) async {
+    await pumpVendorApp(
+      tester,
+      location: Routes.settings,
+      size: settingsBoard,
+      setUp: (api, _) => registerBankCheckFixtures(api, status: 'no_bank'),
+    );
+    expect(find.textContaining('Barclays ••4471', findRichText: true), findsOneWidget);
+    expect(find.textContaining('confirmed'), findsNothing);
+    expect(find.textContaining('bank check'), findsNothing);
   });
 
   testWidgets('notification boxes save, but disputes always notify', (tester) async {
@@ -327,11 +369,14 @@ void main() {
   });
 
   testWidgets('support sees no bank line and no invite link', (tester) async {
-    await pumpVendorApp(tester, location: Routes.settings, size: settingsBoard, setUp: _asSupport);
+    final app = await pumpVendorApp(tester, location: Routes.settings, size: settingsBoard, setUp: _asSupport);
     expect(find.text('Payouts and bank'), findsNothing);
     expect(find.textContaining('Barclays', findRichText: true), findsNothing);
     expect(find.text('+ Invite someone'), findsNothing);
     expect(find.text('Priya Shah'), findsOneWidget);
+    // Owner and finance only: support never reads the bank check.
+    expect(app.api.calls.where((c) => c.$2 == 'vendor_bank_check_status'), isEmpty);
+    expect(find.textContaining('confirmed'), findsNothing);
     await expectScreen(tester, 'settings_wire_support');
   });
 

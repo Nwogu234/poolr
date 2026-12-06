@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:poolr_supabase/poolr_supabase.dart';
 
 import '../../providers.dart' show countryName;
+import '../payouts/bank_check.dart';
 import 'vetting_data.dart';
 
 /// Reads the vendor's vetting application from `vendor_vetting_status`.
@@ -10,14 +11,19 @@ class VettingRepository {
 
   final PoolrApi _api;
 
-  Future<VettingApplication> load(String vendorId) async {
+  /// [bankCheck] is Poolr's bank check (null for support or when it
+  /// couldn't be read): the "Bank account" answer follows it.
+  Future<VettingApplication> load(String vendorId, {BankCheckStatus? bankCheck}) async {
     final json = await _api.rpc<Object?>('vendor_vetting_status', params: {'p_vendor_id': vendorId});
-    return vettingFromJson(_map(json));
+    return vettingFromJson(_map(json), bankCheck: bankCheck);
   }
 }
 
-/// Maps `vendor_vetting_status` JSON onto the page's view model.
-VettingApplication vettingFromJson(Map<String, dynamic> j) {
+/// Maps `vendor_vetting_status` JSON onto the page's view model. The
+/// "Bank account" answer follows [bankCheck] (`vendor_bank_check_status`),
+/// not `answers.bank_verified`: "Verified" only for a match, the contract's
+/// wording otherwise, and no row with no bank or no status (support).
+VettingApplication vettingFromJson(Map<String, dynamic> j, {BankCheckStatus? bankCheck}) {
   final status = (j['status'] as String?) ?? '';
   final declined = status == 'declined';
   final stages = _list(j['stages']);
@@ -48,12 +54,18 @@ VettingApplication vettingFromJson(Map<String, dynamic> j) {
       if (company != null && company.isNotEmpty) VettingAnswer(label: 'Company', value: company),
       if (country != null && country.isNotEmpty) VettingAnswer(label: 'Selling in', value: countryName(country)),
       if (category != null && category.isNotEmpty) VettingAnswer(label: 'Category', value: category),
-      VettingAnswer(label: 'Bank account', value: answers['bank_verified'] == true ? 'Verified' : 'Not verified yet'),
+      if (_bankAnswer(bankCheck) case final bank?) VettingAnswer(label: 'Bank account', value: bank),
     ],
     contactName: (contact['name'] as String?) ?? 'Poolr vetting team',
     replyHours: (contact['reply_hours'] as num?)?.toInt(),
   );
 }
+
+String? _bankAnswer(BankCheckStatus? status) => switch (status) {
+  null => null,
+  BankCheckStatus.match => 'Verified',
+  _ => bankCheckWording(status),
+};
 
 /// Board V1's stage names, by `vetting_stage` key. The backend's `label`
 /// is used for any key the board doesn't name.

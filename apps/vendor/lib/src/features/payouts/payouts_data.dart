@@ -64,19 +64,11 @@ class PayoutRow {
 /// The payout bank account. Only the bank name and the last 4 digits are
 /// ever kept on the client, never the full account number.
 class PayoutBankAccount {
-  const PayoutBankAccount({
-    required this.bankName,
-    required this.last4,
-    required this.accountHolder,
-    required this.verified,
-  });
+  const PayoutBankAccount({required this.bankName, required this.last4, required this.accountHolder});
 
   final String bankName;
   final String last4;
   final String accountHolder;
-
-  /// False while Stripe checks a newly changed account.
-  final bool verified;
 
   /// "Barclays ••4471".
   String get masked => '$bankName ••$last4';

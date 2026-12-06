@@ -170,15 +170,26 @@ DraftInspection inspectionFromJson(Map<String, Object?> row, {Map<String, Object
     areaScores: areas,
     strengths: _strings(row['strengths']),
     improvements: _strings(row['improvements']),
-    // TODO(contract): the inspector's name isn't readable (only
-    // `inspector_id`); the board's wording is kept.
     howMade:
-        'Claude drafted it from your delivery, renewal, dispute and feedback data. Inspector Sam Okafor checked '
-        'every claim against the evidence.',
+        'Claude drafted it from your delivery, renewal, dispute and feedback data. '
+        '${inspectorLabel(row, report)} checked every claim against the evidence.',
     nextInspection: _nextInspection(row['next_due'], row['quarter']),
     pastReports: _past(report, row['quarter']),
     reply: reply,
   );
+}
+
+/// Who checked the report: "Inspector" and the name when the server sends one,
+/// Who checked the report: "Inspector Sam Okafor"-style when the server sends a name,
+/// otherwise "A Poolr inspector" (never a made-up name).
+// TODO(contract): no inspector name is readable yet (only `inspector_id`,
+// which isn't selected). An `inspector_name` in the row or in
+// `inspection_report()` is used once Backend sends one.
+String inspectorLabel(Map<String, Object?> row, Map<String, Object?>? report) {
+  for (final v in [row['inspector_name'], report?['inspector_name']]) {
+    if (v is String && v.trim().isNotEmpty) return 'Inspector ${v.trim()}';
+  }
+  return 'A Poolr inspector';
 }
 
 /// `area_scores` values are points (contract); the table may also hold

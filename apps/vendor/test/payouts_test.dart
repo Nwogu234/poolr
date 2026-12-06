@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:poolr_vendor/src/data/sample_backend.dart';
+import 'package:poolr_vendor/src/features/payouts/bank_check.dart';
+import 'package:poolr_vendor/src/features/payouts/bank_check_fixtures.dart';
 import 'package:poolr_vendor/src/features/payouts/payouts_data.dart';
 import 'package:poolr_vendor/src/features/payouts/payouts_fixtures.dart';
 import 'package:poolr_vendor/src/features/payouts/payouts_repository.dart';
@@ -30,6 +32,10 @@ void main() {
     // Only the bank name and last 4 digits, never a full number.
     expect(find.text('Barclays ••4471 · Payflow Ltd'), findsOneWidget);
     expect(find.textContaining(RegExp(r'\d{5,}')), findsNothing);
+    // Poolr's bank check said match: the only status that says confirmed.
+    expect(find.text('Bank confirmed'), findsOneWidget);
+    expect(find.textContaining('Verified'), findsNothing);
+    expect(find.textContaining('Stripe'), findsNothing);
 
     await expectScreen(tester, 'payouts');
   });
@@ -89,8 +95,13 @@ void main() {
     await pumpVendorApp(
       tester,
       location: Routes.payouts,
-      setUp: (api, _) => registerPayoutsFixtures(api, sample: PayoutsSample.bankPaused),
+      setUp: (api, _) {
+        registerPayoutsFixtures(api, sample: PayoutsSample.bankPaused);
+        // Every bank change clears the bank check.
+        registerBankCheckFixtures(api, status: 'needed');
+      },
     );
+    expect(find.text("Waiting for Poolr's bank check"), findsOneWidget);
     expect(find.text('Payouts paused until Tue 8 December while we check your new bank account.'), findsOneWidget);
     expect(find.text('Paused until Tue 8 December'), findsOneWidget);
     expect(find.text('Paused'), findsOneWidget);
@@ -129,7 +140,6 @@ void main() {
       expect(d.payouts.first.amountMinor, 102600);
       expect(d.bankAccount!.masked, 'Barclays ••4471');
       expect(d.bankAccount!.accountHolder, 'Payflow Ltd');
-      expect(d.bankAccount!.verified, isTrue);
       expect(d.hold!.seatId, 'seat-glow-7');
       expect(d.hold!.memberName, 'Glow Studio');
       expect(d.hold!.poolId, 'pool-7');
@@ -162,7 +172,6 @@ void main() {
         [PayoutStatus.paused, PayoutStatus.scheduled, PayoutStatus.heldUntilDelivery, PayoutStatus.paid],
       );
       expect(d.bankAccount!.masked, 'Lloyds ••2093');
-      expect(d.bankAccount!.verified, isFalse);
     });
 
     test('nulls and missing fields do not crash', () {
@@ -231,13 +240,66 @@ void main() {
     await pumpVendorApp(
       tester,
       location: Routes.payouts,
-      setUp: (api, _) => api.onRpc('vendor_payouts', (_) => payoutsSampleJson(PayoutsSample.payflow)..['bank'] = null),
+      setUp: (api, _) {
+        api.onRpc('vendor_payouts', (_) => payoutsSampleJson(PayoutsSample.payflow)..['bank'] = null);
+        registerBankCheckFixtures(api, status: 'no_bank');
+      },
     );
     expect(find.textContaining('Barclays'), findsNothing);
+    expect(find.textContaining('confirmed'), findsNothing);
     expect(find.textContaining('Stripe'), findsNothing);
     expect(find.text('On its way to your bank account'), findsOneWidget);
     expect(find.text('Bank account'), findsOneWidget);
     await expectScreen(tester, 'payouts_wire_no_bank');
+  });
+
+  group('bank check', () {
+    for (final (status, wording, golden) in [
+      ('needed', "Waiting for Poolr's bank check", 'payouts_wire_bank_check_needed'),
+      ('no_match', "The bank name didn't match: please check your details", 'payouts_wire_bank_check_no_match'),
+      ('close_match', "The bank name didn't match: please check your details", null),
+      ('unavailable', "Your bank can't run the check: Poolr will contact you", 'payouts_wire_bank_check_unavailable'),
+    ]) {
+      testWidgets('$status: says "$wording", never confirmed', (tester) async {
+        final app = await pumpVendorApp(
+          tester,
+          location: Routes.payouts,
+          setUp: (api, _) => registerBankCheckFixtures(api, status: status),
+        );
+        expect(find.text(wording), findsOneWidget);
+        expect(find.textContaining('confirmed'), findsNothing);
+        expect(find.textContaining('Verified'), findsNothing);
+        expect(find.text('Barclays ••4471 · Payflow Ltd'), findsOneWidget);
+        expect(
+          app.api.calls.where((c) => c.$2 == 'vendor_bank_check_status').map((c) => c.$3),
+          contains(equals({'p_vendor_id': sampleVendorId})),
+        );
+        if (golden != null) await expectScreen(tester, golden);
+      });
+    }
+
+    testWidgets('a refused or failed bank check read hides the line, the page still loads', (tester) async {
+      await pumpVendorApp(
+        tester,
+        location: Routes.payouts,
+        setUp: (api, _) => api.failRpc('vendor_bank_check_status', 'NOT_ALLOWED'),
+      );
+      expect(find.text('Barclays ••4471 · Payflow Ltd'), findsOneWidget);
+      expect(find.textContaining('confirmed'), findsNothing);
+      expect(find.text("We couldn't load this page"), findsNothing);
+    });
+
+    test('status mapping and wording', () {
+      expect(bankCheckStatusFrom('match'), BankCheckStatus.match);
+      expect(bankCheckStatusFrom('close_match'), BankCheckStatus.closeMatch);
+      expect(bankCheckStatusFrom('something_new'), isNull);
+      expect(bankCheckStatusFrom(null), isNull);
+      expect(bankCheckWording(BankCheckStatus.noBank), isNull);
+      expect(bankCheckWording(BankCheckStatus.match), 'Bank confirmed');
+      for (final s in BankCheckStatus.values.where((s) => s != BankCheckStatus.match)) {
+        expect(bankCheckWording(s) ?? '', isNot(contains('confirmed')));
+      }
+    });
   });
 
   testWidgets('Mark setup done calls confirm_setup for the held seat', (tester) async {

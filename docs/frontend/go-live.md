@@ -12,6 +12,7 @@ What has to be set, replaced or switched on before the member app (iOS, Android)
 | `STRIPE_PUBLISHABLE_KEY` | add card (Stripe element / payment sheet) | `pk_live_...` | Publishable key only; the secret key lives in the backend's secrets. |
 | `STRIPE_MERCHANT_ID` | Apple Pay | `merchant.co.uk.poolr` | Optional; Apple Pay is offered only when set. |
 | `STRIPE_LIVE` | Google Pay | `true` | Leave out for test mode. |
+| `ALLOW_SAMPLE_DATA` | demo builds only | `true` | Lets a release build without `SUPABASE_PUBLISHABLE_KEY` run on sample data (any six digits sign in). **Never use it for a build published to the App Store, Google Play or the live website.** Without it, such a build shows "This build isn't set up". |
 
 Example release build:
 
@@ -80,6 +81,7 @@ The template files are in `apps/member/web/.well-known/` and are published with 
 5. Serve the file as `application/json` over https with no redirects (the `_headers` file sets the type). Apple's CDN caches it: check `https://app-site-association.cdn-apple.com/a/v1/poolr.co.uk`.
 
 ## 5. Stripe
+- **Pro price:** the Pro screen's button shows a fixed price (£9 a month, from the design). Before go-live it must match the real Pro price in Stripe, or be read from the backend.
 
 - App: `STRIPE_PUBLISHABLE_KEY` (`pk_live_...` for production, `pk_test_...` otherwise), `STRIPE_MERCHANT_ID` for Apple Pay, `STRIPE_LIVE=true` for live Google Pay.
 - Backend (not the app): secret key and webhook signing secret as edge-function secrets.
