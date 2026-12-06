@@ -4,13 +4,14 @@ import '../models/money.dart';
 import '../models/my_pools.dart';
 import '../models/payment_method.dart';
 import '../repositories/payment_methods_repository.dart';
+import '../repositories/reauth_required.dart';
 
 /// In-memory cards seeded with the "Payment methods" board. Refuses to
 /// remove a card a seat depends on, as the server does. With
 /// [requireReauth], the first removal fails with REAUTH_REQUIRED (C5).
 class MockPaymentMethodsRepository implements PaymentMethodsRepository {
   MockPaymentMethodsRepository({List<PaymentMethod>? cards, this.requireReauth = false})
-    : _cards = [...?cards ?? PaymentMethodsSampleData.cards];
+    : _cards = [...cards ?? PaymentMethodsSampleData.cards];
 
   final List<PaymentMethod> _cards;
   final _changes = StreamController<void>.broadcast();
@@ -28,7 +29,7 @@ class MockPaymentMethodsRepository implements PaymentMethodsRepository {
   Future<void> remove(String paymentMethodId) async {
     if (requireReauth) {
       requireReauth = false;
-      throw const PaymentMethodException(PaymentMethodException.reauthRequired);
+      throw const ReauthRequiredException();
     }
     final card = _cards.firstWhere((c) => c.id == paymentMethodId);
     if (card.usedFor.isNotEmpty || card.isDefault) {

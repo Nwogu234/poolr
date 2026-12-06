@@ -84,6 +84,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField), 'finance@brightdental.co.uk');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
+    await enterReauthCode(tester);
     // First call raised REAUTH_REQUIRED, withReauth confirmed and retried.
     expect(repo.emailCalls, ['finance@brightdental.co.uk', 'finance@brightdental.co.uk']);
     expect(find.text('finance@brightdental.co.uk'), findsOneWidget);

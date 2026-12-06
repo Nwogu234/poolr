@@ -49,6 +49,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Remove card'));
     await tester.pumpAndSettle();
+    await enterReauthCode(tester);
     expect(repo.requireReauth, isFalse, reason: 'the first try raised REAUTH_REQUIRED');
     expect(find.text('Mastercard ·· 8810'), findsNothing);
     expect(find.text('Visa ·· 4242'), findsOneWidget);

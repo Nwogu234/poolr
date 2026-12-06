@@ -102,10 +102,10 @@ void main() {
   });
 
   testWidgets('REAUTH_REQUIRED goes through Confirm it\'s you, then retries', (tester) async {
-    // While the confirm step is a placeholder it confirms straight away.
     final (app, repo, fake) = await open(tester, reauthFirst: true);
     await tester.tap(find.text('Save card'));
     await tester.pumpAndSettle();
+    await enterReauthCode(tester);
     expect(repo.calls, hasLength(2));
     expect(fake.cardCalls, hasLength(1));
     expect(location(app), Routes.paymentMethods);

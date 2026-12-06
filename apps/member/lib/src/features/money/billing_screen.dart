@@ -86,9 +86,10 @@ class _BillingBody extends ConsumerWidget {
         await repo.setVatNumber(businessId, value);
       }
       ref.invalidate(billingOverviewProvider);
-    } on Object catch (e) {
+    } on ReauthRequiredException {
       // Backing out of "Confirm it's you" leaves things as they were.
-      if (e.toString().contains('REAUTH_REQUIRED')) return;
+      return;
+    } on Object {
       messenger.showSnackBar(SnackBar(content: Text(l10n.billingChangeFailed)));
     }
   }

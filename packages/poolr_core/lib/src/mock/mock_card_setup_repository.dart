@@ -1,5 +1,6 @@
 import '../models/card_setup.dart';
 import '../repositories/card_setup_repository.dart';
+import '../repositories/reauth_required.dart';
 
 /// Mock of `stripe-setup-intent`. Hands out a dummy SetupIntent; there is no
 /// card data here, because cards only ever go from Stripe's element to Stripe.
@@ -24,7 +25,7 @@ class MockCardSetupRepository implements CardSetupRepository {
     calls.add((businessId, makeDefault));
     if (reauthFirst) {
       reauthFirst = false;
-      throw Exception('REAUTH_REQUIRED');
+      throw const ReauthRequiredException();
     }
     return sample;
   }

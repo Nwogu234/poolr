@@ -2,6 +2,7 @@ import '../models/billing.dart';
 import '../models/money.dart';
 import '../models/wallet.dart';
 import '../repositories/billing_repository.dart';
+import '../repositories/reauth_required.dart';
 
 /// Board "Payments and VAT invoices" sample data (Bright Dental, December 2026).
 abstract final class BillingSampleData {
@@ -84,7 +85,7 @@ class MockBillingRepository implements BillingRepository {
   Future<void> setInvoiceEmail(String businessId, String email) async {
     if (requireReauth) {
       requireReauth = false;
-      throw Exception('REAUTH_REQUIRED');
+      throw const ReauthRequiredException();
     }
     _withDetails(InvoiceDetails(invoiceEmail: email, vatNumber: _overview.details.vatNumber));
   }
