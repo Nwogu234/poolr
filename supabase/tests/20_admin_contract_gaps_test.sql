@@ -1,7 +1,7 @@
 -- Admin portal reads added for the contract gaps.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(13);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'ada@test.local'), ('00000000-0000-0000-0000-0000000000a3', 'cy@test.local'),
@@ -42,6 +42,15 @@ select ok(public.rule_change_requests_pending() #>> '{0,changes,0,label}' is not
 select is((public.rule_change_requests_pending() #>> '{0,is_mine}')::boolean, true, 'the requester sees it is theirs');
 select throws_ok($$ select public.decide_rule_change(((public.rule_change_requests_pending() -> 0) ->> 'request_id')::uuid, true) $$,
   'P0001', 'SECOND_ADMIN_REQUIRED', 'deciding your own change needs a second admin');
+
+-- A staff role request shows the real account from auth.users, not the name the requester typed.
+select public.set_staff('00000000-0000-0000-0000-000000000101', 'admin', true, 'Cy (trusted colleague)');
+select is((select x #>> '{target,email}' from jsonb_array_elements(public.rule_change_requests_pending()) x where x ->> 'kind' = 'staff_role'),
+  'u1@test.local', 'staff role rows show the target email from auth.users');
+select is((select x #>> '{changes,requested_display_name}' from jsonb_array_elements(public.rule_change_requests_pending()) x
+            where x ->> 'kind' = 'staff_role'), 'Cy (trusted colleague)', 'the typed name is kept apart as requested_display_name');
+select is((select (x #>> '{target,currently_active}')::boolean from jsonb_array_elements(public.rule_change_requests_pending()) x
+            where x ->> 'kind' = 'staff_role'), false, 'and whether the account is staff today');
 
 select * from finish();
 rollback;

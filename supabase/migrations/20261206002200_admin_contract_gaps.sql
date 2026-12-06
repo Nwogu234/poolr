@@ -66,12 +66,18 @@ begin
   return coalesce((select jsonb_agg(jsonb_build_object('request_id', q.id, 'kind', q.kind, 'reason', q.reason,
       'created_at', q.created_at, 'is_mine', q.requested_by = auth.uid(),
       'requested_by', (select display_name from public.staff where user_id = q.requested_by),
+      -- Staff role rows: who is really being promoted comes from the server, never from what the requester typed.
+      'target', case when q.kind = 'staff_role' then (select jsonb_build_object('user_id', u.id, 'email', u.email,
+                        'current_role', s.role, 'currently_active', coalesce(s.active, false))
+                      from auth.users u left join public.staff s on s.user_id = u.id
+                     where u.id = (q.changes ->> 'user_id')::uuid) end,
       'changes', case when q.kind = 'rules' then (select jsonb_agg(c || jsonb_build_object('label',
                         (select r.description from public.rules r where r.key = c ->> 'key' and r.country_code is null),
                         'old_value', (select r.value from public.rules r where r.key = c ->> 'key'
                                         and r.country_code is not distinct from (c ->> 'country_code'))))
                       from jsonb_array_elements(q.changes) c)
-                 else q.changes end) order by q.created_at)
+                 else jsonb_build_object('role', q.changes ->> 'role',
+                        'requested_display_name', q.changes ->> 'display_name') end) order by q.created_at)
     from public.rule_change_requests q where q.status = 'pending'), '[]');
 end $$;
 
@@ -91,12 +97,11 @@ begin
                            else coalesce(v.trading_name, v.business_name) end,
       'context', case q.kind
         when 'refund' then (select jsonb_build_object('charge_id', f.charge_id, 'source', f.source,
-                              'case_number', (select d.case_number from public.disputes d
-                                               where f.charge_id = any (d.held_charge_ids) order by d.created_at desc limit 1))
+                              'case_number', (select d.case_number from public.disputes d where d.id = f.dispute_id))
                               from public.refunds f where f.id = q.target_id)
         else (select jsonb_build_object('payout_id', p.id, 'scheduled_for', p.scheduled_for, 'hold_reason', p.hold_reason)
                 from public.payouts p where p.id = q.target_id) end,
-      'vendor_team_ids', (select coalesce(jsonb_agg(m.user_id), '[]') from public.vendor_members m where m.vendor_id = q.vendor_id))
+      'on_vendor_team', q.vendor_id is not null and private.is_vendor_member(q.vendor_id))
       order by q.created_at)
     from public.approval_requests q left join public.vendors v on v.id = q.vendor_id
    where q.status = 'pending'), '[]');
