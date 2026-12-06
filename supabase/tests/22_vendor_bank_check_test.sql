@@ -22,8 +22,8 @@ insert into public.vendor_members values
   ('00000000-0000-0000-0000-00000000a000', '00000000-0000-0000-0000-000000000901', 'support');
 insert into private.vendor_payment_accounts (vendor_id, stripe_account_id) values ('00000000-0000-0000-0000-00000000a000', 'acct_test');
 select private.vendor_bank_seen('acct_test', 'fp_one', 'Monzo', '5678', 'Brightly Ltd');
-select private.store_bank_check_number('00000000-0000-0000-0000-00000000a000', 'fp_one', '040004', '12345678');
-select throws_ok($$ select private.store_bank_check_number('00000000-0000-0000-0000-00000000a000', 'fp_other', '040004', '12345678') $$,
+select private.store_bank_check_number('00000000-0000-0000-0000-00000000a000', 'fp_one', '040004', '12345678', '00000000-0000-0000-0000-000000000900');
+select throws_ok($$ select private.store_bank_check_number('00000000-0000-0000-0000-00000000a000', 'fp_other', '040004', '12345678', '00000000-0000-0000-0000-000000000900') $$,
   'P0001', 'BANK_CHANGED', 'a number is only kept for the current bank');
 
 create function pg_temp.as_(p_id text) returns void language sql as $$
@@ -75,7 +75,7 @@ select throws_ok($$ select public.record_vendor_bank_check((select v from ids wh
   'a result cannot be recorded for the old bank');
 
 reset role;
-select private.store_bank_check_number('00000000-0000-0000-0000-00000000a000', 'fp_two', '608371', '87659999');
+select private.store_bank_check_number('00000000-0000-0000-0000-00000000a000', 'fp_two', '608371', '87659999', '00000000-0000-0000-0000-000000000900');
 set local role authenticated;
 select pg_temp.as_('00000000-0000-0000-0000-0000000000a1');
 insert into ids select 'c2', (public.reveal_vendor_bank_for_check('00000000-0000-0000-0000-00000000a000') ->> 'check_id')::uuid;
