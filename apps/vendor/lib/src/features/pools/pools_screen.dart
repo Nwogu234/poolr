@@ -1,12 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:poolr_supabase/poolr_supabase.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../../common/async_page.dart';
 import '../../common/portal_widgets.dart';
-import '../../providers.dart';
+import '../../data/backend.dart';
 import '../../routes.dart';
 import 'pools_data.dart';
+import 'pools_repository.dart';
 
 /// Board V4. Pools and members: the vendor's pools for one product, with
 /// one pool open on the right (members, questions, reply).
@@ -18,10 +22,20 @@ class PoolsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final data = ref.watch(poolsDataProvider);
+    return AsyncPage(
+      value: ref.watch(poolsDataProvider),
+      onRetry: () => ref.invalidate(vendorPoolsProvider),
+      data: (data) => data.pools.isEmpty || data.products.isEmpty ? const _NoPools() : _page(context, ref, data),
+    );
+  }
+
+  Widget _page(BuildContext context, WidgetRef ref, PoolsData data) {
     final view = ref.watch(poolsControllerProvider);
-    final open = data.pool(poolId ?? data.defaultPoolId) ?? data.pool(data.defaultPoolId)!;
-    final product = data.products.firstWhere((p) => p.id == (view.productId ?? open.productId));
+    final open = data.pool(poolId) ?? data.pool(data.defaultPoolId)!;
+    final product = data.products.firstWhere(
+      (p) => p.id == (view.productId ?? open.productId),
+      orElse: () => data.products.first,
+    );
 
     return PortalPage(
       children: [
@@ -187,18 +201,12 @@ class _DashedBorder extends CustomPainter {
   bool shouldRepaint(_DashedBorder old) => old.color != color || old.radius != radius;
 }
 
-bool _matches(VendorPool p, PoolFilter f, PoolStatusKind status) => switch (f) {
+bool _matches(VendorPool p, PoolFilter f) => switch (f) {
   PoolFilter.all => true,
-  PoolFilter.needReply => status == PoolStatusKind.questionWaiting,
-  PoolFilter.forming => status == PoolStatusKind.forming,
-  PoolFilter.renewingSoon => status == PoolStatusKind.renewing,
+  PoolFilter.needReply => p.status == PoolStatusKind.questionWaiting,
+  PoolFilter.forming => p.status == PoolStatusKind.forming,
+  PoolFilter.renewingSoon => p.status == PoolStatusKind.renewing,
 };
-
-/// The pool's status now: a question the vendor has replied to no longer waits.
-PoolStatusKind _statusOf(VendorPool p, PoolsViewState view) =>
-    p.status == PoolStatusKind.questionWaiting && (view.posted[p.id]?.isNotEmpty ?? false)
-    ? PoolStatusKind.allGood
-    : p.status;
 
 /// Rows shown before "Show all".
 const _firstRows = 6;
@@ -215,8 +223,8 @@ class _PoolList extends ConsumerWidget {
     final view = ref.watch(poolsControllerProvider);
     final controller = ref.read(poolsControllerProvider.notifier);
     final pools = data.pools.where((p) => p.productId == product.id).toList();
-    int countOf(PoolFilter f) => pools.where((p) => _matches(p, f, _statusOf(p, view))).length;
-    final matched = pools.where((p) => _matches(p, view.filter, _statusOf(p, view))).toList();
+    int countOf(PoolFilter f) => pools.where((p) => _matches(p, f)).length;
+    final matched = pools.where((p) => _matches(p, view.filter)).toList();
     final shown = view.showAll ? matched : matched.take(_firstRows).toList();
 
     return PortalCard(
@@ -241,7 +249,7 @@ class _PoolList extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 5),
-          _PoolTable(pools: shown, openId: open.id, view: view),
+          _PoolTable(pools: shown, openId: open.id),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(12),
@@ -323,11 +331,10 @@ const _colStatus = 166.0;
 const _tableMin = 600.0;
 
 class _PoolTable extends StatelessWidget {
-  const _PoolTable({required this.pools, required this.openId, required this.view});
+  const _PoolTable({required this.pools, required this.openId});
 
   final List<VendorPool> pools;
   final String openId;
-  final PoolsViewState view;
 
   @override
   Widget build(BuildContext context) {
@@ -414,7 +421,7 @@ class _PoolTable extends StatelessWidget {
                   _colPrice,
                 ),
                 _cell(Text(p.started, style: text), _colStarted),
-                _cell(Align(alignment: Alignment.centerLeft, child: _StatusLabel(p, _statusOf(p, view))), _colStatus),
+                _cell(Align(alignment: Alignment.centerLeft, child: _StatusLabel(p, p.status)), _colStatus),
               ],
             ),
           ),
@@ -456,9 +463,28 @@ class _PoolDetail extends ConsumerStatefulWidget {
   ConsumerState<_PoolDetail> createState() => _PoolDetailState();
 }
 
+/// "For your safety, …": the reply had card or bank details in it.
+const _paymentDetailsMessage = "For your safety, comments can't include card or bank details.";
+
+/// A plain sentence for a refused write: the backend's hint when it gives one.
+String _refusal(Object error, String fallback) {
+  if (error is PoolrRpcException) {
+    final hint = error.hint;
+    if (hint != null && hint.trim().isNotEmpty) return hint;
+    if (error.code == 'RATE_LIMITED') return 'Too many tries for now. Please wait a little and try again.';
+  }
+  return fallback;
+}
+
 class _PoolDetailState extends ConsumerState<_PoolDetail> {
   late final TextEditingController _reply;
   bool _blocked = false;
+  bool _sending = false;
+
+  /// A refused reply, pin or set-up confirmation, in plain words.
+  String? _replyError;
+  String? _threadError;
+  String? _membersError;
 
   VendorPool get pool => widget.pool;
 
@@ -474,59 +500,133 @@ class _PoolDetailState extends ConsumerState<_PoolDetail> {
     super.dispose();
   }
 
-  void _send() {
+  void _refresh() {
+    ref.invalidate(poolCommentsProvider(pool.id));
+    ref.invalidate(poolMembersProvider(pool.id));
+    ref.invalidate(vendorPoolsProvider);
+  }
+
+  Future<void> _send(PoolDetail detail) async {
     final text = _reply.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || _sending) return;
+    // A first check here; the server refuses these too.
     if (hasPaymentDetails(text)) {
       setState(() => _blocked = true);
       return;
     }
-    final controller = ref.read(poolsControllerProvider.notifier);
-    final mine = ref.read(poolsControllerProvider).posted[pool.id] ?? const [];
-    controller.reply(
-      pool.id,
-      PoolComment(
-        id: '${pool.id}-reply-${mine.length + 1}',
-        authorName: ref.read(vendorIdentityProvider).shortName,
-        body: text,
-        age: 'just now',
-        asVendor: true,
+    setState(() {
+      _sending = true;
+      _replyError = null;
+    });
+    try {
+      await ref.read(poolsRepositoryProvider).postComment(poolId: pool.id, body: text, parentId: detail.openQuestionId);
+      if (!mounted) return;
+      ref.read(poolsControllerProvider.notifier).saveDraft(pool.id, '');
+      _reply.clear();
+      ref.invalidate(poolCommentsProvider(pool.id));
+      ref.invalidate(vendorPoolsProvider);
+    } on PoolrRpcException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        if (e.code == 'COMMENT_HAS_PAYMENT_DETAILS') {
+          _blocked = true;
+        } else {
+          _replyError = _refusal(
+            e,
+            e.code == 'NOT_ALLOWED'
+                ? 'Only the owner and support team can reply in pools.'
+                : "We couldn't send your reply. Please try again.",
+          );
+        }
+      });
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _togglePin(PoolComment c) async {
+    if (!c.canPin) return;
+    setState(() => _threadError = null);
+    try {
+      await ref.read(poolsRepositoryProvider).pinComment(c.id, pinned: !c.pinned);
+      ref.invalidate(poolCommentsProvider(pool.id));
+    } on PoolrRpcException catch (e) {
+      if (mounted) setState(() => _threadError = _refusal(e, "We couldn't change the pin. Please try again."));
+    }
+  }
+
+  Future<void> _confirmSetup(PoolMember m) async {
+    final seatId = m.seatId;
+    if (seatId == null) return;
+    setState(() => _membersError = null);
+    try {
+      await ref.read(poolsRepositoryProvider).confirmSetup(seatId);
+      ref.invalidate(poolMembersProvider(pool.id));
+    } on PoolrRpcException catch (e) {
+      if (mounted) setState(() => _membersError = _refusal(e, "We couldn't confirm the set-up. Please try again."));
+    }
+  }
+
+  Future<void> _askToRemove(PoolDetail detail) async {
+    final removable = detail.members.where((m) => m.removable && m.seatId != null).toList();
+    await showDialog<void>(
+      context: context,
+      barrierColor: PoolrColors.navy.withValues(alpha: 0.4),
+      builder: (_) => _RemoveMemberDialog(
+        members: removable,
+        send: (seatId, reason) =>
+            ref.read(poolsRepositoryProvider).requestMemberRemoval(seatId: seatId, reason: reason),
       ),
     );
-    _reply.clear();
   }
 
   @override
   Widget build(BuildContext context) {
-    final view = ref.watch(poolsControllerProvider);
-    final thread = [
-      for (final c in [...pool.comments, ...?view.posted[pool.id]])
-        c.copyWith(pinned: c.pinned || view.pinned.contains(c.id)),
-    ];
-    // Pinned comments first, otherwise oldest first.
-    final ordered = [...thread.where((c) => c.pinned), ...thread.where((c) => !c.pinned)];
+    final value = ref.watch(poolDetailProvider(pool.id));
+    final role = ref.watch(currentVendorProvider.select((v) => v?.role));
     final price = pool.currentPriceMinor == null
         ? 'Forming'
         : '${money(pool.currentPriceMinor!, currency: pool.currency)} each';
+    final kicker = Text('${pool.title} · ${pool.seatsNow} of ${pool.seatsMax} · $price', style: PortalType.kicker);
+
+    // Keep showing the last members and thread while they refresh.
+    if (!value.hasValue) {
+      return PortalCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            kicker,
+            const SizedBox(height: 16),
+            if (value.hasError)
+              LoadFailedCard(onRetry: _refresh)
+            else
+              const Center(child: CircularProgressIndicator(color: PoolrColors.blue)),
+          ],
+        ),
+      );
+    }
+    final detail = value.requireValue;
+    // Pinned comments first, otherwise oldest first.
+    final ordered = [...detail.comments.where((c) => c.pinned), ...detail.comments.where((c) => !c.pinned)];
+    final canConfirm = role == 'owner' || role == 'support';
+    final canRemove = role == 'owner';
+    final memberStyle = PoolrType.bodySm.copyWith(height: 1.9);
 
     return PortalCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('${pool.title} · ${pool.seatsNow} of ${pool.seatsMax} · $price', style: PortalType.kicker),
+          kicker,
           const SizedBox(height: 4),
           Semantics(header: true, child: Text('Members', style: PortalType.cardTitle)),
           const SizedBox(height: 8),
-          for (final m in pool.members)
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(text: m.businessName),
-                  TextSpan(text: ' · ${m.note}', style: PortalType.kicker),
-                ],
-              ),
-              style: PoolrType.bodySm.copyWith(height: 1.9),
+          for (final m in detail.members)
+            _MemberLine(
+              member: m,
+              style: memberStyle,
+              onConfirm: canConfirm && m.setupWaiting && m.seatId != null ? () => _confirmSetup(m) : null,
             ),
+          if (_membersError != null) _ErrorLine(_membersError!),
           if (pool.priceDropNote != null) ...[
             const SizedBox(height: 8),
             Container(
@@ -535,37 +635,36 @@ class _PoolDetailState extends ConsumerState<_PoolDetail> {
               child: Text(pool.priceDropNote!, style: PoolrType.strong.copyWith(fontSize: 13, color: PoolrColors.blue)),
             ),
           ],
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            // No designed screen yet: a button that does nothing for now.
-            child: Semantics(
-              button: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {},
-                child: Text(
-                  'Ask to remove a member',
-                  style: PoolrType.strong.copyWith(fontSize: 13, color: PoolrColors.blue),
+          if (canRemove) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Semantics(
+                button: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _askToRemove(detail),
+                  child: Text(
+                    'Ask to remove a member',
+                    style: PoolrType.strong.copyWith(fontSize: 13, color: PoolrColors.blue),
+                  ),
                 ),
               ),
             ),
-          ),
-          Text(
-            'Needs a reason and goes to Poolr. Without a good reason, you carry the cost of the empty seat and the '
-            'others keep their price.',
-            style: PoolrType.small.copyWith(height: 1.45),
-          ),
+            Text(
+              'Needs a reason and goes to Poolr. Without a good reason, you carry the cost of the empty seat and the '
+              'others keep their price.',
+              style: PoolrType.small.copyWith(height: 1.45),
+            ),
+          ],
           const SizedBox(height: 18),
           Semantics(header: true, child: Text('Questions', style: PortalType.cardTitle)),
           if (ordered.isEmpty) ...[const SizedBox(height: 8), Text('No questions yet.', style: PortalType.kicker)],
           for (final c in ordered) ...[
             const SizedBox(height: 8),
-            _CommentBox(
-              comment: c,
-              onPin: c.asVendor ? () => ref.read(poolsControllerProvider.notifier).togglePin(c.id) : null,
-            ),
+            _CommentBox(comment: c, onPin: c.canPin ? () => _togglePin(c) : null),
           ],
+          if (_threadError != null) ...[const SizedBox(height: 6), _ErrorLine(_threadError!)],
           const SizedBox(height: 10),
           SizedBox(
             height: 90,
@@ -577,7 +676,12 @@ class _PoolDetailState extends ConsumerState<_PoolDetail> {
               style: PoolrType.bodySm.copyWith(height: 1.3),
               onChanged: (t) {
                 ref.read(poolsControllerProvider.notifier).saveDraft(pool.id, t);
-                if (_blocked) setState(() => _blocked = false);
+                if (_blocked || _replyError != null) {
+                  setState(() {
+                    _blocked = false;
+                    _replyError = null;
+                  });
+                }
               },
               decoration: InputDecoration(
                 isCollapsed: true,
@@ -595,15 +699,9 @@ class _PoolDetailState extends ConsumerState<_PoolDetail> {
               ),
             ),
           ),
-          if (_blocked) ...[
+          if (_blocked || _replyError != null) ...[
             const SizedBox(height: 6),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                "For your safety, comments can't include card or bank details.",
-                style: PoolrType.caption.copyWith(color: PoolrColors.red, fontWeight: FontWeight.w700),
-              ),
-            ),
+            _ErrorLine(_blocked ? _paymentDetailsMessage : _replyError!),
           ],
           const SizedBox(height: 6),
           Text('Replying within 4 hours counts towards your Stamp of Trust.', style: PortalType.kicker),
@@ -615,7 +713,7 @@ class _PoolDetailState extends ConsumerState<_PoolDetail> {
               borderRadius: BorderRadius.circular(10),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                onTap: _send,
+                onTap: () => _send(detail),
                 highlightColor: PoolrColors.deepBlue,
                 splashColor: PoolrColors.deepBlue,
                 child: SizedBox(
@@ -634,6 +732,259 @@ class _PoolDetailState extends ConsumerState<_PoolDetail> {
       ),
     );
   }
+}
+
+/// A red line under the part of the card it is about.
+class _ErrorLine extends StatelessWidget {
+  const _ErrorLine(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Text(
+      text,
+      style: PoolrType.caption.copyWith(color: PoolrColors.red, fontWeight: FontWeight.w700),
+    ),
+  );
+}
+
+/// "Glow Studio · joined 2 Dec · setup due 11 Dec", with "Confirm set-up"
+/// when the vendor can say the business is set up.
+class _MemberLine extends StatelessWidget {
+  const _MemberLine({required this.member, required this.style, this.onConfirm});
+
+  final PoolMember member;
+  final TextStyle style;
+  final VoidCallback? onConfirm;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: member.businessName),
+          TextSpan(text: ' · ${member.note}', style: PortalType.kicker),
+        ],
+      ),
+      style: style,
+    );
+    if (onConfirm == null) return line;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: line),
+        Semantics(
+          button: true,
+          label: 'Confirm set-up for ${member.businessName}',
+          excludeSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onConfirm,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Text(
+                'Confirm set-up',
+                style: style.copyWith(fontSize: 13, fontWeight: FontWeight.w700, color: PoolrColors.blue),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Ask to remove a member": pick the business, give a reason, send it to
+/// Poolr (`request_member_removal`). Owner only.
+class _RemoveMemberDialog extends StatefulWidget {
+  const _RemoveMemberDialog({required this.members, required this.send});
+
+  final List<PoolMember> members;
+  final Future<Object?> Function(String seatId, String reason) send;
+
+  @override
+  State<_RemoveMemberDialog> createState() => _RemoveMemberDialogState();
+}
+
+class _RemoveMemberDialogState extends State<_RemoveMemberDialog> {
+  final _reason = TextEditingController();
+  String? _seatId;
+  String? _error;
+  bool _busy = false;
+  bool _sent = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _reason.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  bool get _ready => _seatId != null && _reason.text.trim().isNotEmpty && !_busy;
+
+  Future<void> _submit() async {
+    if (!_ready) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.send(_seatId!, _reason.text.trim());
+      if (mounted) setState(() => _sent = true);
+    } on PoolrRpcException catch (e) {
+      if (mounted) {
+        setState(
+          () => _error = _refusal(
+            e,
+            e.code == 'WRONG_STATE'
+                ? "This member can't be removed right now."
+                : "We couldn't send this to Poolr. Please try again.",
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sub = PoolrType.bodySm.copyWith(color: PoolrColors.slate, height: 1.45);
+    final body = _sent
+        ? [
+            Semantics(header: true, child: Text('Sent to Poolr', style: PortalType.cardTitle)),
+            const SizedBox(height: 6),
+            Text('Poolr will look at your reason and tell you what they decide.', style: sub),
+            const SizedBox(height: 20),
+            PoolrButton(label: 'Done', height: 44, onPressed: () => Navigator.of(context).pop()),
+          ]
+        : [
+            Semantics(header: true, child: Text('Ask to remove a member', style: PortalType.cardTitle)),
+            const SizedBox(height: 6),
+            Text(
+              'Poolr decides. Without a good reason, you carry the cost of the empty seat and the others keep '
+              'their price.',
+              style: sub,
+            ),
+            const SizedBox(height: 14),
+            for (final m in widget.members)
+              Semantics(
+                button: true,
+                selected: m.seatId == _seatId,
+                label: m.businessName,
+                excludeSemantics: true,
+                child: InkWell(
+                  onTap: () => setState(() => _seatId = m.seatId),
+                  borderRadius: BorderRadius.circular(10),
+                  child: SizedBox(
+                    height: PoolrSpace.tap,
+                    child: Row(
+                      children: [
+                        Icon(
+                          m.seatId == _seatId ? LucideIcons.circleDot : LucideIcons.circle,
+                          size: 18,
+                          color: m.seatId == _seatId ? PoolrColors.blue : PoolrColors.slate,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(m.businessName, style: PoolrType.bodySm)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            const SizedBox(height: 10),
+            Text('Reason', style: PoolrType.strong.copyWith(fontSize: 13)),
+            const SizedBox(height: 6),
+            SizedBox(
+              height: 90,
+              child: TextField(
+                controller: _reason,
+                maxLines: null,
+                expands: true,
+                textAlignVertical: TextAlignVertical.top,
+                style: PoolrType.bodySm.copyWith(height: 1.3),
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  contentPadding: const EdgeInsets.all(12),
+                  filled: true,
+                  fillColor: PoolrColors.white,
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: PoolrColors.field),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: const BorderSide(color: PoolrColors.blue, width: 1.5),
+                  ),
+                ),
+              ),
+            ),
+            if (_error != null) ...[const SizedBox(height: 6), _ErrorLine(_error!)],
+            const SizedBox(height: 16),
+            PoolrButton(label: 'Send to Poolr', height: 44, onPressed: _ready ? _submit : null),
+          ];
+    return Dialog(
+      backgroundColor: PoolrColors.white,
+      surfaceTintColor: PoolrColors.white,
+      insetPadding: const EdgeInsets.all(20),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PoolrRadius.card)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 16, 16, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: PoolrIconButton(
+                  icon: LucideIcons.x,
+                  tooltip: 'Close',
+                  muted: true,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: body,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// No pools yet: shown until a business joins one of the vendor's products.
+class _NoPools extends StatelessWidget {
+  const _NoPools();
+
+  @override
+  Widget build(BuildContext context) => PortalPage(
+    children: [
+      Text('Pools and members', style: PortalType.kicker),
+      const SizedBox(height: 2),
+      Semantics(header: true, child: Text('No pools yet', style: PortalType.pageTitle)),
+      const SizedBox(height: 6),
+      Text(
+        'When a business joins one of your products, its pool shows here.',
+        style: PoolrType.bodyMd.copyWith(color: PoolrColors.slate, height: 1.5),
+      ),
+    ],
+  );
 }
 
 /// A question or reply in the thread. Only the vendor's own replies can be

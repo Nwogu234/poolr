@@ -1,6 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
+import '../../common/portal_widgets.dart';
+import '../../providers.dart';
 import '../../routes.dart';
+import '../dashboard/dashboard_repository.dart';
 
 /// How urgent a task on Today is; picks the dot colour.
 enum TodayTaskTone { question, setup, dispute }
@@ -12,7 +16,7 @@ class TodayTask {
   /// Bold first line ("Reply to Glow Studio").
   final String title;
 
-  /// Grey second line ("Pool 7 · asked 9 hrs ago").
+  /// Grey second line ("asked 9 hrs ago").
   final String detail;
   final TodayTaskTone tone;
 
@@ -26,73 +30,105 @@ class TodayTrust {
 
   final int score;
   final String grade;
-  final String tip;
+
+  /// Null at the top grade when there is no advice.
+  final String? tip;
 }
 
 /// Everything on the Today tab.
 class TodayData {
   const TodayData({
-    required this.poolId,
-    required this.questionBusiness,
-    required this.questionAskedAt,
-    required this.setupReleaseMinor,
-    required this.disputeBusiness,
-    required this.disputeVendorReplyDue,
-    required this.disputeVendorReplyDueLabel,
+    required this.tasks,
     required this.trust,
+    required this.showPayout,
     required this.nextPayoutAmountMinor,
     required this.nextPayoutScheduledFor,
-    required this.nextPayoutLabel,
     required this.currency,
     required this.businessCount,
     required this.poolCount,
   });
 
-  final String poolId;
-  final String questionBusiness;
-  final DateTime questionAskedAt;
-
-  /// Money released when the vendor marks setup done.
-  final int setupReleaseMinor;
-  final String disputeBusiness;
-  final DateTime disputeVendorReplyDue;
-
-  /// Deadline as the board writes it. Kept as text because board M2 says
-  /// "Wed 10 Dec", while 10 December 2026 is a Thursday.
-  final String disputeVendorReplyDueLabel;
+  final List<TodayTask> tasks;
   final TodayTrust trust;
-  final int nextPayoutAmountMinor;
-  final DateTime nextPayoutScheduledFor;
 
-  /// Payout day as the board writes it ("Tue 9 Dec"; 9 December 2026 is a
-  /// Wednesday, so this is board copy rather than a formatted date).
-  final String nextPayoutLabel;
+  /// False for the support role: the Next payout figure is hidden.
+  final bool showPayout;
+
+  /// Null when nothing is scheduled.
+  final int? nextPayoutAmountMinor;
+  final DateTime? nextPayoutScheduledFor;
   final String currency;
   final int businessCount;
   final int poolCount;
-
-  /// Pool number shown to the vendor ("Pool 7" for pool-7).
-  String get poolLabel => 'Pool ${poolId.replaceFirst('pool-', '')}';
-
-  String get poolRoute => Routes.pool(poolId);
 }
 
-/// Sample data from board M2 (Saturday 5 December 2026, 7pm).
-final todayDataProvider = Provider<TodayData>(
-  (ref) => TodayData(
-    poolId: 'pool-7',
-    questionBusiness: 'Glow Studio',
-    questionAskedAt: DateTime(2026, 12, 5, 10),
-    setupReleaseMinor: 12240,
-    disputeBusiness: 'Bean There',
-    disputeVendorReplyDue: DateTime(2026, 12, 10, 17),
-    disputeVendorReplyDueLabel: 'Wed 10 Dec',
-    trust: const TodayTrust(score: 74, grade: 'Good', tip: 'Reply within 4 hours to close the gap to Outstanding.'),
-    nextPayoutAmountMinor: 102600,
-    nextPayoutScheduledFor: DateTime(2026, 12, 9),
-    nextPayoutLabel: 'Tue 9 Dec',
-    currency: 'GBP',
+/// Board M2 from `vendor_dashboard` (the same read as the Dashboard).
+final todayDataProvider = FutureProvider<TodayData>((ref) async {
+  final d = await ref.watch(vendorDashboardProvider.future);
+  return todayFromContract(
+    d,
+    now: ref.watch(clockProvider)(),
+    canSeeMoney: ref.watch(canSeeMoneyProvider),
+    currency: ref.watch(vendorIdentityProvider).currency,
+  );
+});
+
+/// Maps `vendor_dashboard` onto board M2.
+TodayData todayFromContract(
+  VendorDashboard d, {
+  required DateTime now,
+  required bool canSeeMoney,
+  String currency = 'GBP',
+}) {
+  final next = d.nextGrade;
+  final payout = canSeeMoney && d.nextPayouts.isNotEmpty ? d.nextPayouts.first : null;
+  return TodayData(
+    tasks: [for (final t in d.todos) ?todayTask(t, d, now: now, currency: payout?.currency ?? currency)],
+    trust: TodayTrust(
+      score: d.score ?? 0,
+      grade: gradeLabel(d.grade),
+      tip: next == null ? null : (next.tip ?? '${next.pointsNeeded ?? 0} points to ${gradeLabel(next.grade)}.'),
+    ),
+    showPayout: canSeeMoney,
+    nextPayoutAmountMinor: payout?.amountMinor,
+    nextPayoutScheduledFor: payout?.scheduledFor,
+    currency: payout?.currency ?? currency,
+    // TODO(contract): vendor_dashboard has no business or pool totals; sample values kept.
     businessCount: 38,
     poolCount: 9,
-  ),
-);
+  );
+}
+
+/// One todo as a Today row; null for a kind this app doesn't know.
+TodayTask? todayTask(DashboardTodo t, VendorDashboard d, {required DateTime now, String currency = 'GBP'}) {
+  final due = t.dueAt == null ? null : DateFormat('EEE d MMM').format(t.dueAt!);
+  switch (t.kind) {
+    case 'reply':
+      final poolId = t.poolId;
+      if (poolId == null) return null;
+      // The todo has no question time; the pool row has the oldest unanswered one.
+      final askedAt = d.poolsNeedingYou.where((p) => p.poolId == poolId).firstOrNull?.askedAt;
+      return TodayTask(
+        title: t.title,
+        detail: askedAt != null ? 'asked ${agoLabel(now.difference(askedAt))}' : (due == null ? '' : 'reply by $due'),
+        tone: TodayTaskTone.question,
+        route: Routes.pool(poolId),
+      );
+    case 'confirm_setup':
+      return TodayTask(
+        title: 'Mark setup done',
+        // Support gets no amount: show what to set up instead of £0.
+        detail: t.amountMinor == null ? t.title : 'Releases ${money(t.amountMinor!, currency: currency)}',
+        tone: TodayTaskTone.setup,
+        route: Routes.payouts,
+      );
+    case 'dispute':
+      return TodayTask(
+        title: 'Answer a dispute',
+        detail: due == null ? t.title : '${t.title} · by $due',
+        tone: TodayTaskTone.dispute,
+        route: Routes.disputes,
+      );
+  }
+  return null;
+}

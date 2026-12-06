@@ -4,9 +4,10 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../../common/async_page.dart';
 import '../../common/portal_widgets.dart';
 import '../../providers.dart';
-import '../../routes.dart';
+import '../dashboard/dashboard_repository.dart';
 import 'today_data.dart';
 
 /// Board M2. Today: the phone home tab with the day's tasks, the Stamp of
@@ -18,70 +19,60 @@ class TodayScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(vendorIdentityProvider);
     final now = ref.watch(clockProvider)();
-    final data = ref.watch(todayDataProvider);
-
-    final tasks = [
-      TodayTask(
-        title: 'Reply to ${data.questionBusiness}',
-        detail: '${data.poolLabel} · asked ${_ago(now.difference(data.questionAskedAt))}',
-        tone: TodayTaskTone.question,
-        route: data.poolRoute,
-      ),
-      TodayTask(
-        title: 'Mark setup done',
-        detail: 'Releases ${money(data.setupReleaseMinor, currency: data.currency)}',
-        tone: TodayTaskTone.setup,
-        route: Routes.payouts,
-      ),
-      TodayTask(
-        title: 'Answer a dispute',
-        detail: '${data.disputeBusiness} · by ${data.disputeVendorReplyDueLabel}',
-        tone: TodayTaskTone.dispute,
-        route: Routes.disputes,
-      ),
-    ];
-
-    return PortalPage(
-      children: [
-        Text('${me.shortName} · ${DateFormat('EEEE').format(now)}', style: PortalType.kicker),
-        Semantics(
-          header: true,
-          child: Text(
-            '${tasks.length} things today',
-            style: PoolrType.title.copyWith(fontSize: 26, letterSpacing: 0, height: 1.1),
-          ),
-        ),
-        const SizedBox(height: 14),
-        for (final (i, t) in tasks.indexed) ...[if (i > 0) const SizedBox(height: 10), _TaskRow(task: t)],
-        const SizedBox(height: 18),
-        _TrustCard(trust: data.trust),
-        const SizedBox(height: 12),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _Figure(
-                  label: 'Next payout',
-                  value: money(data.nextPayoutAmountMinor, currency: data.currency),
-                  note: data.nextPayoutLabel,
-                ),
+    return AsyncPage(
+      value: ref.watch(todayDataProvider),
+      onRetry: () => ref.invalidate(vendorDashboardProvider),
+      data: (data) {
+        final tasks = data.tasks;
+        return PortalPage(
+          children: [
+            Text('${me.shortName} · ${DateFormat('EEEE').format(now)}', style: PortalType.kicker),
+            Semantics(
+              header: true,
+              child: Text(switch (tasks.length) {
+                0 => 'Nothing to do today',
+                1 => '1 thing today',
+                final n => '$n things today',
+              }, style: PoolrType.title.copyWith(fontSize: 26, letterSpacing: 0, height: 1.1)),
+            ),
+            const SizedBox(height: 14),
+            for (final (i, t) in tasks.indexed) ...[if (i > 0) const SizedBox(height: 10), _TaskRow(task: t)],
+            const SizedBox(height: 18),
+            _TrustCard(trust: data.trust),
+            const SizedBox(height: 12),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Support role: no money figures, so no Next payout.
+                  if (data.showPayout) ...[
+                    Expanded(
+                      child: _Figure(
+                        label: 'Next payout',
+                        value: data.nextPayoutAmountMinor == null
+                            ? '\u2013'
+                            : money(data.nextPayoutAmountMinor!, currency: data.currency),
+                        note: data.nextPayoutScheduledFor == null
+                            ? 'Nothing scheduled'
+                            : DateFormat('EEE d MMM').format(data.nextPayoutScheduledFor!),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: _Figure(
+                      label: 'Businesses',
+                      value: '${data.businessCount}',
+                      note: 'in ${data.poolCount} pools',
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _Figure(label: 'Businesses', value: '${data.businessCount}', note: 'in ${data.poolCount} pools'),
-              ),
-            ],
-          ),
-        ),
-      ],
+            ),
+          ],
+        );
+      },
     );
-  }
-
-  static String _ago(Duration d) {
-    if (d.inMinutes < 60) return '${d.inMinutes} min ago';
-    if (d.inHours < 24) return '${d.inHours} ${d.inHours == 1 ? 'hr' : 'hrs'} ago';
-    return '${d.inDays} ${d.inDays == 1 ? 'day' : 'days'} ago';
   }
 }
 
@@ -198,8 +189,7 @@ class _TrustCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          Text(trust.tip, style: muted.copyWith(height: 1.35)),
+          if (trust.tip case final tip?) ...[const SizedBox(height: 8), Text(tip, style: muted.copyWith(height: 1.35))],
         ],
       ),
     );
