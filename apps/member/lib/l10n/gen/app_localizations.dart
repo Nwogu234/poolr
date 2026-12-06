@@ -4587,6 +4587,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Advert image'**
   String get resourcesAdvertImage;
+
+  /// No description provided for @connectNameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Names can\'t contain web or email addresses.'**
+  String get connectNameInvalid;
+
+  /// No description provided for @connectVendorOnPoolr.
+  ///
+  /// In en, this message translates to:
+  /// **'This vendor is already on Poolr. Start a normal pool with them instead.'**
+  String get connectVendorOnPoolr;
+
+  /// No description provided for @connectStartLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can start 3 Connect pools a day. Try again tomorrow.'**
+  String get connectStartLimit;
+
+  /// No description provided for @connectStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start the Connect pool. Please try again.'**
+  String get connectStartFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -2704,5 +2704,9 @@
   "resourcesGoing": "I'm going",
   "resourcesYouAreGoing": "You're going",
   "resourcesEmpty": "Nothing here yet. Check back soon.",
-  "resourcesAdvertImage": "Advert image"
+  "resourcesAdvertImage": "Advert image",
+  "connectNameInvalid": "Names can't contain web or email addresses.",
+  "connectVendorOnPoolr": "This vendor is already on Poolr. Start a normal pool with them instead.",
+  "connectStartLimit": "You can start 3 Connect pools a day. Try again tomorrow.",
+  "connectStartFailed": "Couldn't start the Connect pool. Please try again."
 }

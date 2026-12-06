@@ -2857,4 +2857,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resourcesAdvertImage => 'Advert image';
+
+  @override
+  String get connectNameInvalid => 'Names can\'t contain web or email addresses.';
+
+  @override
+  String get connectVendorOnPoolr => 'This vendor is already on Poolr. Start a normal pool with them instead.';
+
+  @override
+  String get connectStartLimit => 'You can start 3 Connect pools a day. Try again tomorrow.';
+
+  @override
+  String get connectStartFailed => 'Couldn\'t start the Connect pool. Please try again.';
 }
