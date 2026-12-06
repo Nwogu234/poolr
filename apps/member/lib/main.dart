@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_web_plugins/url_strategy.dart';
@@ -9,14 +10,21 @@ import 'package:poolr_supabase/poolr_supabase.dart';
 import 'src/app.dart';
 import 'src/data/account/supabase_account_repository.dart';
 import 'src/providers.dart';
+import 'src/startup.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Web: real paths (https://poolr.co.uk/p/<slug>), not #/p/<slug>, so
   // invite links and App Links / Universal Links share one address.
   usePathUrlStrategy();
+  final hasKey = supabaseConfig.publishableKey.isNotEmpty;
+  if (!appMayStart(release: kReleaseMode, hasKey: hasKey, allowSample: allowSampleData)) {
+    // A release build without a backend would sign anyone in on sample data.
+    runApp(const NotSetUpApp());
+    return;
+  }
   final overrides = <Override>[];
-  if (supabaseConfig.publishableKey.isNotEmpty) {
+  if (hasKey) {
     // Session storage: keychain / keystore on iOS and Android (the package's
     // SecureSessionStorage), the SDK's default on the web.
     final backend = await initPoolrSupabase(supabaseConfig);

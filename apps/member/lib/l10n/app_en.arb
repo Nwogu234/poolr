@@ -2792,5 +2792,8 @@
   "proStartFailed": "Couldn't start Pro. Try again.",
   "proStarted": "You're on Pro.",
   "proStartPending": "Payment received. Pro will switch on in a moment.",
-  "reportProblemProofRefused": "Attach photos or PDFs up to 10 MB."
+  "reportProblemProofRefused": "Attach photos or PDFs up to 10 MB.",
+  "loadFailedMessage": "We couldn't load your account. Check your connection.",
+  "loadFailedTryAgain": "Try again",
+  "notSetUpMessage": "This build isn't set up. Please update the app."
 }

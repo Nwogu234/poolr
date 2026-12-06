@@ -70,4 +70,7 @@ abstract final class Routes {
 
   /// Join the next pool when a deal's pool is full.
   static String nextPool(String dealId) => '/deal/$dealId/next';
+
+  /// Signed in, but the account couldn't be read (off-canvas: "Try again").
+  static const loadFailed = '/load-failed';
 }

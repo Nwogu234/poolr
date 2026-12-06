@@ -324,11 +324,11 @@ void main() {
   group('askToInvite', () {
     test('invite_vendor_to_poolr with every param; {ok, asks} is not surfaced', () async {
       api.onRpc('invite_vendor_to_poolr', (_) => {'ok': true, 'asks': 2});
-      await repo.askToInvite(_poolId, email: ' hello@tallyroll.com ');
+      await repo.askToInvite(_poolId, email: ' hello@example.com ');
       expect(callsTo('invite_vendor_to_poolr').single.$3, {
         'p_connect_pool_id': _poolId,
         'p_business_id': 'b_bright',
-        'p_email': 'hello@tallyroll.com',
+        'p_email': 'hello@example.com',
       });
     });
 
@@ -342,7 +342,7 @@ void main() {
       test('$code maps to VendorInviteException', () async {
         api.failRpc('invite_vendor_to_poolr', code);
         await expectLater(
-          repo.askToInvite(_poolId, email: 'x@y.com'),
+          repo.askToInvite(_poolId, email: 'x@example.com'),
           throwsA(isA<VendorInviteException>().having((e) => e.code, 'code', code)),
         );
       });
@@ -482,7 +482,7 @@ void main() {
         connectRepositoryProvider.overrideWithValue(SupabaseConnectRepository(api, businessId: () => 'b_bright')),
       ],
     );
-    await tester.enterText(find.byType(TextField).last, 'www.tallyroll.com');
+    await tester.enterText(find.byType(TextField).last, 'www.tallyroll.example.com');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start a Connect pool').last);

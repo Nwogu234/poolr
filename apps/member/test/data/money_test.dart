@@ -510,7 +510,7 @@ void main() {
       await repo(api).setInvoiceEmail(biz, ' new@example.com ');
       expect(lastCall(api, 'set_invoice_email'), {'p_business_id': biz, 'p_email': 'new@example.com'});
       api.failRpc('set_invoice_email', 'REAUTH_REQUIRED');
-      await expectLater(repo(api).setInvoiceEmail(biz, 'a@b.co'), throwsA(isA<ReauthRequiredException>()));
+      await expectLater(repo(api).setInvoiceEmail(biz, 'a@example.com'), throwsA(isA<ReauthRequiredException>()));
       api.failRpc('set_invoice_email', 'INVALID_INPUT');
       await expectLater(
         repo(api).setInvoiceEmail(biz, 'nope'),
