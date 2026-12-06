@@ -2,7 +2,25 @@
   "board": "VMToday",
   "title": "M2. Today",
   "items": [
-    {"text": "The menu icons on the phone tabs at the bottom are simple drawings (house, drop, banknote, three lines) instead of grey squares. The tab bar belongs to the shared frame, not to this page.", "image": "build.png", "rect": [0, 768, 390, 76]},
-    {"text": "The '9:41' clock row at the top is not drawn because the phone shows its own, so everything on the page sits a little higher than on the design.", "image": "build.png", "rect": [0, 0, 390, 56]}
+    {
+      "text": "The menu icons on the phone tabs at the bottom are simple drawings (house, drop, banknote, three lines) instead of grey squares. The tab bar belongs to the shared frame, not to this page.",
+      "image": "build.png",
+      "rect": [
+        0,
+        768,
+        390,
+        76
+      ]
+    },
+    {
+      "text": "The '9:41' clock row at the top is not drawn because the phone shows its own, so everything on the page sits a little higher than on the design.",
+      "image": "build.png",
+      "rect": [
+        0,
+        0,
+        390,
+        56
+      ]
+    }
   ]
 }
