@@ -43,8 +43,8 @@ void main() {
     expect(find.text('Brightline'), findsOneWidget);
   });
 
-  testWidgets('Change slots goes to Rules and countries', (tester) async {
-    final app = await pumpAdminApp(tester, location: Routes.vendors);
+  testWidgets('Change slots goes to Rules and countries (admins)', (tester) async {
+    final app = await pumpAdminApp(tester, location: Routes.vendors, staff: samAdmin);
     await tester.tap(find.text('Change slots'));
     await tester.pumpAndSettle();
     expect(path(app), Routes.rules);
