@@ -165,8 +165,8 @@ void main() {
 
     test('password step for the admin portal', () async {
       final auth = FakeAuthRepository();
-      expect(() => auth.signInWithPassword('sam@poolr.co.uk', 'nope'), throwsA(isA<PoolrRpcException>()));
-      expect((await auth.signInWithPassword('sam@poolr.co.uk', 'password')).email, 'sam@poolr.co.uk');
+      expect(() => auth.signInWithPassword('sam@example.com', 'nope'), throwsA(isA<PoolrRpcException>()));
+      expect((await auth.signInWithPassword('sam@example.com', 'password')).email, 'sam@example.com');
     });
   });
 
