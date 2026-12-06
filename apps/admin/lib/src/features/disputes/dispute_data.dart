@@ -315,7 +315,7 @@ class DisputeRepository {
 
     final memberName = business['name'] as String? ?? 'The member';
     final vendorName = vendor['trading_name'] as String? ?? vendor['business_name'] as String? ?? 'The vendor';
-    final country = vendor['country_code'] as String? ?? business['country_code'] as String? ?? '';
+    final country = displayCountryCode(vendor['country_code'] as String? ?? business['country_code'] as String? ?? '');
     final ai = eventRows.where((e) => e['actor_role'] == 'ai').lastOrNull;
     return DisputeCase(
       id: disputeId,

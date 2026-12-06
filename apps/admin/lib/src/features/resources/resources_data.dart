@@ -78,7 +78,10 @@ class ResourcePost {
       id: json['id'] as String,
       kind: ResourceKind.fromWire(json['kind'] as String?),
       authorName: json['author_name'] as String? ?? '',
-      country: json['country_code'] as String?,
+      country: switch (json['country_code']) {
+        final String c => displayCountryCode(c),
+        _ => null,
+      },
       title: json['title'] as String? ?? '',
       body: json['body'] as String? ?? '',
       status: json['status'] as String? ?? 'pending',
@@ -197,5 +200,5 @@ final resourcePostsProvider = FutureProvider<List<ResourcePost>>(
 /// "This month" figures for the chosen country (null = all).
 final resourcesStatsProvider = FutureProvider<ResourcesStats>((ref) {
   final country = ref.watch(countryFilterProvider);
-  return ref.watch(resourcesRepositoryProvider).stats(countryCode: country?.code);
+  return ref.watch(resourcesRepositoryProvider).stats(countryCode: country?.dbCode);
 });

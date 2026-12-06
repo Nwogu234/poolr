@@ -23,7 +23,7 @@ class _ResourcesFake {
       'business_id': null,
       'vendor_id': 'vendor_ledgerly',
       'category_id': null,
-      'country_code': 'UK',
+      'country_code': 'GB',
       'town': null,
       'event_at': null,
       'read_minutes': null,
@@ -51,7 +51,7 @@ class _ResourcesFake {
       'business_id': 'biz_cut_and_co',
       'vendor_id': null,
       'category_id': null,
-      'country_code': 'UK',
+      'country_code': 'GB',
       'town': null,
       'event_at': null,
       'read_minutes': 4,
@@ -79,7 +79,7 @@ class _ResourcesFake {
       final waiting = _posts.where(
         (e) => e['status'] == 'pending' && (country == null || e['country_code'] == country),
       );
-      if (country != null && country != 'UK') {
+      if (country != null && country != 'GB') {
         return {'posts_published': 0, 'waiting': waiting.length, 'sponsored_revenue_minor': null};
       }
       return {

@@ -34,7 +34,7 @@ final vendorsFixtures = <String, FakeHandler>{
   'connect_demand': (p) {
     final country = p['p_country_code'] as String?;
     // Board A5's leads are all UK connect pools.
-    return country == null || country == 'UK' ? _connect : const <Map<String, Object?>>[];
+    return country == null || country == 'GB' ? _connect : const <Map<String, Object?>>[];
   },
 };
 
@@ -43,9 +43,9 @@ const _vendors = <Map<String, Object?>>[
     'id': 'ven_payflow',
     'name': 'Payflow Ltd',
     'status': 'approved',
-    'country_code': 'UK',
+    'country_code': 'GB',
     'category': 'Payroll',
-    'countries': ['UK'],
+    'countries': ['GB'],
     'grade': 'good',
     'score': 74,
     'strikes': 0,
@@ -56,9 +56,9 @@ const _vendors = <Map<String, Object?>>[
     'id': 'ven_ledgerly',
     'name': 'Ledgerly',
     'status': 'approved',
-    'country_code': 'UK',
+    'country_code': 'GB',
     'category': 'Accounting',
-    'countries': ['UK', 'US'],
+    'countries': ['GB', 'US'],
     'grade': 'outstanding',
     'score': 91,
     'strikes': 0,
@@ -69,9 +69,9 @@ const _vendors = <Map<String, Object?>>[
     'id': 'ven_clearbooks',
     'name': 'Clearbooks',
     'status': 'approved',
-    'country_code': 'UK',
+    'country_code': 'GB',
     'category': 'Accounting',
-    'countries': ['UK'],
+    'countries': ['GB'],
     'grade': 'good',
     'score': 66,
     'strikes': 1,
@@ -82,9 +82,9 @@ const _vendors = <Map<String, Object?>>[
     'id': 'ven_nimbus',
     'name': 'Nimbus HR',
     'status': 'approved',
-    'country_code': 'UK',
+    'country_code': 'GB',
     'category': 'HR software',
-    'countries': ['UK'],
+    'countries': ['GB'],
     'grade': 'requires_improvement',
     'score': 52,
     'strikes': 3,
@@ -95,9 +95,9 @@ const _vendors = <Map<String, Object?>>[
     'id': 'ven_brightline',
     'name': 'Brightline',
     'status': 'approved',
-    'country_code': 'UK',
+    'country_code': 'GB',
     'category': 'Business phones',
-    'countries': ['UK'],
+    'countries': ['GB'],
     'grade': 'vetted',
     'score': null,
     'strikes': 0,
@@ -110,7 +110,7 @@ const _categories = <Map<String, Object?>>[
   {
     'id': 'cat_payroll',
     'name': 'Payroll',
-    'country_code': 'UK',
+    'country_code': 'GB',
     'max_vendors': 3,
     'waitlist_open': true,
     'slots_used': 3,
@@ -121,7 +121,7 @@ const _categories = <Map<String, Object?>>[
   {
     'id': 'cat_accounting',
     'name': 'Accounting',
-    'country_code': 'UK',
+    'country_code': 'GB',
     'max_vendors': 4,
     'waitlist_open': true,
     'slots_used': 3,
@@ -132,13 +132,13 @@ const _categories = <Map<String, Object?>>[
   {
     'id': 'cat_phones',
     'name': 'Business phones',
-    'country_code': 'UK',
+    'country_code': 'GB',
     'max_vendors': 3,
     'waitlist_open': true,
     'slots_used': 2,
     'waitlist': 2,
-    'searches_30d': 96,
-    'pledges_waiting': 0,
+    'searches_30d': 61,
+    'pledges_waiting': 9,
   },
 ];
 

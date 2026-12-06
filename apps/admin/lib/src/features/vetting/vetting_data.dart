@@ -205,7 +205,7 @@ class VettingRepository {
       vendorId: vendorId,
       businessName: businessName,
       shortName: vendor['trading_name'] as String? ?? businessName,
-      countryCode: country == 'GB' ? 'UK' : country,
+      countryCode: displayCountryCode(country),
       stage: application['stage'] as String,
       checks: [
         VettingCheck.fromCompanyCheck(company.asMap),
@@ -241,6 +241,6 @@ final vettingVendorIdProvider = Provider<String>((ref) => vettingSampleVendorId)
 final vettingReviewProvider = FutureProvider<VettingReview>(
   (ref) => ref
       .watch(vettingRepositoryProvider)
-      .load(ref.watch(vettingVendorIdProvider), countryCode: ref.watch(countryFilterProvider)?.code),
+      .load(ref.watch(vettingVendorIdProvider), countryCode: ref.watch(countryFilterProvider)?.dbCode),
   retry: (_, _) => null,
 );
