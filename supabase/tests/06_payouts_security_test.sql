@@ -1,7 +1,7 @@
 -- Payouts, reserves, bank-change pause, second approvals, and security choices C1-C5.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(25);
 
 -- Fixture: an approved vendor with a live monthly deal (starts at 3: £24, 4: £22.50, 5: £20).
 insert into auth.users (id, email)
@@ -107,6 +107,17 @@ select is((select status from public.refunds where amount_minor = 60000), 'pendi
 insert into public.refunds (charge_id, business_id, amount_minor, source, reason)
   select id, business_id, 60000, 'poolr', 'rule refund' from public.charges where business_id = '00000000-0000-0000-0000-000000000202';
 select is((select status from public.refunds where reason = 'rule refund'), 'pending', 'automatic refunds from the rules need no approval');
+
+-- Splitting doesn't dodge approval: two £300 refunds on one charge.
+insert into public.refunds (charge_id, business_id, amount_minor, source, reason, requested_by)
+  select id, business_id, 30000, 'vendor_payout', 'split a', '00000000-0000-0000-0000-0000000009a1' from public.charges
+   where business_id = '00000000-0000-0000-0000-000000000203';
+insert into public.refunds (charge_id, business_id, amount_minor, source, reason, requested_by)
+  select id, business_id, 30000, 'vendor_payout', 'split b', '00000000-0000-0000-0000-0000000009a1' from public.charges
+   where business_id = '00000000-0000-0000-0000-000000000203';
+select is((select status from public.refunds where reason = 'split a'), 'pending', 'C4: a £300 refund alone needs no approval');
+select is((select status from public.refunds where reason = 'split b'), 'awaiting_approval',
+  'C4: a second £300 refund that takes the total over £500 needs approval');
 
 -- C5 -------------------------------------------------------------------------
 set local role authenticated;

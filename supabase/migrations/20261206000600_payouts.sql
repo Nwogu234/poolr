@@ -302,12 +302,23 @@ language sql stable security definer set search_path = '' as $$
                                      (select country_code from public.businesses where id = p_business));
 $$;
 
--- A refund raised by a person over the threshold waits for a second person.
+-- A refund raised by a person waits for a second person when it takes the
+-- person-raised refunds on that charge, or for that business over 30 days,
+-- above the threshold (so splitting a refund doesn't dodge approval).
 -- Automatic refunds from the rules (a leaver's extra) have no requester.
 create or replace function private.refund_needs_approval() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare v_charge_total bigint; v_business_total bigint;
 begin
-  if new.requested_by is not null and private.over_approval_threshold(new.amount_minor, new.business_id) then
+  if new.requested_by is null then return new; end if;
+  perform pg_advisory_xact_lock(hashtextextended('refunds:' || new.business_id::text, 0));
+  select coalesce(sum(amount_minor), 0) into v_charge_total from public.refunds
+   where charge_id = new.charge_id and requested_by is not null and status not in ('rejected', 'failed');
+  select coalesce(sum(amount_minor), 0) into v_business_total from public.refunds
+   where business_id = new.business_id and requested_by is not null and status not in ('rejected', 'failed')
+     and created_at > now() - interval '30 days';
+  if private.over_approval_threshold(new.amount_minor + v_charge_total, new.business_id)
+     or private.over_approval_threshold(new.amount_minor + v_business_total, new.business_id) then
     new.status := 'awaiting_approval';
   end if;
   return new;
@@ -371,6 +382,9 @@ declare v_uid uuid := private.uid(); v_hash text; v_new boolean;
 begin
   if coalesce(length(p_device_id), 0) not between 8 and 200 then perform private.err('INVALID_INPUT'); end if;
   v_hash := encode(extensions.digest(p_device_id, 'sha256'), 'hex');
+  -- Keep at most 50 devices per person (oldest dropped) so the table can't be flooded.
+  delete from private.known_devices where user_id = v_uid and device_hash <> v_hash and device_hash in (
+    select device_hash from private.known_devices where user_id = v_uid order by last_seen desc offset 49);
   insert into private.known_devices (user_id, device_hash) values (v_uid, v_hash)
   on conflict (user_id, device_hash) do update set last_seen = now()
   returning (xmax = 0) into v_new;
