@@ -48,7 +48,7 @@ class FlowScaffold extends StatelessWidget {
               child: Row(
                 children: [
                   PoolrIconButton(
-                    icon: LucideIcons.arrowLeft,
+                    icon: LucideIcons.chevronLeft,
                     tooltip: l10n.back,
                     muted: true,
                     onPressed: onBack ?? () => Navigator.of(context).maybePop(),

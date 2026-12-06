@@ -97,7 +97,7 @@ class ScreenHeader extends StatelessWidget {
       child: Row(
         children: [
           if (back != null) ...[
-            PoolrIconButton(icon: LucideIcons.arrowLeft, tooltip: backTooltip, onPressed: back),
+            PoolrIconButton(icon: LucideIcons.chevronLeft, tooltip: backTooltip, onPressed: back),
             const SizedBox(width: PoolrSpace.md),
           ],
           Expanded(

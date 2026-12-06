@@ -49,7 +49,14 @@ class MockDealsRepository implements DealsRepository {
   @override
   Future<List<DealListing>> forInterests(Set<String> categoryNames) async {
     await Future<void>.delayed(latency);
-    return [..._all, ..._matchesOnly].where((l) => categoryNames.contains(l.deal.category)).take(3).toList();
+    // One match per interest, in the order the interests are listed (board O7).
+    final candidates = [..._matchesOnly, ..._all];
+    final picked = <DealListing>[];
+    for (final category in SampleData.interestCategories.map((c) => c.name).where(categoryNames.contains)) {
+      final match = candidates.where((l) => l.deal.category == category && !picked.contains(l)).firstOrNull;
+      if (match != null) picked.add(match);
+    }
+    return picked.take(3).toList();
   }
 
   @override
