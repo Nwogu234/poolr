@@ -2125,5 +2125,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "nextPoolOnList": "You're on the list. We'll tell you if a seat frees up.",
+  "nextPoolListFailed": "We couldn't add you to the list. Please try again."
 }
