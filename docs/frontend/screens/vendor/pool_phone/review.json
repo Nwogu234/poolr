@@ -63,7 +63,7 @@
       ]
     },
     {
-      "text": "Send reply posts the reply on this page instead of going back to Today. The reply appears under the question in a light blue box with 'Payflow · just now'.",
+      "text": "Send reply posts the reply on this page instead of going back to Today. The reply appears under the question in a light blue box with 'Payflow \u00b7 just now'.",
       "image": "build_sent.png",
       "rect": [
         20,
