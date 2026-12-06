@@ -8,7 +8,7 @@ on:
     branches: [claude/member-sample-apk]
 
 permissions:
-  contents: read
+  contents: write # only to attach the APK to a DRAFT release (visible to the repo's owners, not the public)
 
 jobs:
   apk:
@@ -31,3 +31,11 @@ jobs:
           name: poolr-member-sample-apk
           path: apps/member/build/app/outputs/flutter-apk/app-release.apk
           retention-days: 3
+      - name: Attach to a draft release (owners only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp apps/member/build/app/outputs/flutter-apk/app-release.apk poolr-member-SAMPLE.apk
+          gh release create "sample-apk-${GITHUB_RUN_ID}" poolr-member-SAMPLE.apk --draft \
+            --target "${GITHUB_SHA}" --title "Sample APK (owner testing only)" \
+            --notes "Member app on sample data. Debug-signed. Never a store build."
