@@ -32,3 +32,20 @@ final defaultCardProvider = FutureProvider.autoDispose<PaymentCard?>(
 final invoiceEmailProvider = FutureProvider.autoDispose<String>(
   (ref) => ref.watch(walletRepositoryProvider).invoiceEmail(),
 );
+
+/// Who is leaving my pool and what happens to the price (board 9d).
+final poolOutlookProvider = FutureProvider.autoDispose.family<PoolOutlook, String>(
+  (ref, poolId) => ref.watch(poolsRepositoryProvider).outlook(poolId),
+);
+
+/// What leaving costs (board 9e).
+final leaveQuoteProvider = FutureProvider.autoDispose.family<LeaveQuote, String>(
+  (ref, seatId) => ref.watch(poolsRepositoryProvider).leaveQuote(seatId),
+);
+
+/// The pool and its leave quote together, for the leave screen.
+final leavePoolProvider = FutureProvider.autoDispose.family<(MyPool, LeaveQuote), String>((ref, poolId) async {
+  final p = await ref.watch(myPoolProvider(poolId).future);
+  final q = await ref.watch(leaveQuoteProvider(p.seatId).future);
+  return (p, q);
+});

@@ -1,7 +1,7 @@
 -- Leaving rules, protected prices, billing cycle, merging.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(30);
 
 -- Fixture: an approved vendor with a live monthly deal (starts at 3: £24, 4: £22.50, 5: £20).
 insert into auth.users (id, email)
@@ -50,6 +50,9 @@ create function pg_temp.seat(i int) returns uuid language sql as $$
   select id from public.pool_seats where business_id = ('00000000-0000-0000-0000-0000000002' || lpad(i::text, 2, '0'))::uuid
    order by pledged_at desc limit 1;
 $$;
+create temp table p1 as select id from public.pools where number = 1;
+grant select on p1 to authenticated;
+create function pg_temp.pool1() returns uuid language sql as $$ select id from p1 $$;
 grant execute on all functions in schema pg_temp to authenticated;
 
 -- A month passes: everyone renews at the 5-seat price.
@@ -62,6 +65,20 @@ set local role authenticated;
 select pg_temp.as_user(1);
 select is(public.leave_quote(pg_temp.seat(1)) ->> 'extra_minor', '1000', 'leaving: last month at the normal price is £10 extra');
 select is(public.give_notice(pg_temp.seat(1)) ->> 'charged_minor', '1000', 'giving notice charges the £10 extra now');
+select pg_temp.as_user(2);
+select is(public.pool_outlook(pg_temp.pool1()) -> 'leaver' ->> 'business_name', 'Biz 1',
+  'other members see who is leaving');
+select is((public.pool_outlook(pg_temp.pool1()) ->> 'price_after_minor')::bigint, 2250::bigint,
+  'and the 4-seat price if the seat stays empty');
+select is((public.pool_outlook(pg_temp.pool1()) ->> 'price_now_minor')::bigint, 2000::bigint,
+  'the price holds for now');
+select ok((public.pool_outlook(pg_temp.pool1()) ->> 'guarantee_until')::timestamptz
+          > (public.pool_outlook(pg_temp.pool1()) ->> 'protected_until')::timestamptz,
+  'the Poolr guarantee follows the leaver-funded month');
+select pg_temp.as_user(6);
+select throws_ok($$ select public.pool_outlook(pg_temp.pool1()) $$, 'P0001', 'NOT_ALLOWED',
+  'only members see the outlook');
+select pg_temp.as_user(1);
 select is(public.withdraw_notice(pg_temp.seat(1)) ->> 'status', 'active', 'notice can be withdrawn');
 reset role;
 select is((select status::text from public.charges where seat_id = pg_temp.seat(1) and kind = 'leaver_month'), 'cancelled',

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../models/my_pools.dart';
 import '../models/pool.dart';
+import '../models/pool_outlook.dart';
 import '../repositories/deals_repository.dart';
 import '../repositories/pools_repository.dart';
 import 'mock_deals_repository.dart';
@@ -79,4 +80,29 @@ class MockPoolsRepository implements PoolsRepository {
 
   @override
   Future<void> inviteByEmail(String poolId, String email) async => invited.add(email);
+
+  @override
+  Future<PoolOutlook> outlook(String poolId) async {
+    if (poolId == 'p_shieldbox_2') return SampleData.shieldboxOutlook;
+    final p = await myPool(poolId);
+    return PoolOutlook(priceNow: p.priceNow, waitingCount: 0);
+  }
+
+  @override
+  Future<LeaveQuote> leaveQuote(String seatId) async => SampleData.shieldboxLeaveQuote;
+
+  @override
+  Future<void> giveNotice(String seatId) async {
+    final i = _pools.indexWhere((p) => p.seatId == seatId);
+    final p = _pools[i];
+    _pools[i] = MyPool(
+      seatId: p.seatId,
+      seatStatus: SeatStatus.leaving,
+      pool: p.pool,
+      priceNow: p.priceNow,
+      shareSlug: p.shareSlug,
+      nextBillAt: p.nextBillAt,
+    );
+    _emit();
+  }
 }
