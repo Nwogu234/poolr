@@ -74,3 +74,12 @@ verify_jwt = false
 
 [functions.payout-runner]
 verify_jwt = false
+
+[functions.ai-runner]
+verify_jwt = false
+
+[functions.notify-dispatch]
+verify_jwt = false
+
+[functions.unsubscribe]
+verify_jwt = false
