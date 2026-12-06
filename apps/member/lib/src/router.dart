@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'common/link_not_valid_screen.dart';
+import 'common/load_failed_screen.dart';
+import 'data/account/supabase_account_repository.dart';
 import 'features/account/account_screen.dart';
 import 'features/account/business_team_screen.dart';
 import 'features/account/notification_settings_screen.dart';
@@ -70,6 +72,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       final user = repo.currentUser;
       final path = state.uri.path;
       if (user == null) return _isPublic(path) ? null : Routes.welcome;
+      // Signed in but the account couldn't be read (e.g. offline): never
+      // guess "no business yet"; offer "Try again" instead.
+      if (repo is SupabaseAccountRepository && repo.loadFailed) {
+        return path == Routes.loadFailed ? null : Routes.loadFailed;
+      }
+      if (path == Routes.loadFailed) return Routes.deals;
       // Signed in but onboarding unfinished: finish the business step first.
       if (!user.isOnboarded && !_isPublic(path)) return Routes.business;
       return null;
@@ -83,6 +91,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.choices, builder: (_, _) => const ChoicesScreen()),
       GoRoute(path: Routes.done, builder: (_, _) => const DoneScreen()),
       GoRoute(path: Routes.signIn, builder: (_, _) => const EmailEntryScreen(signIn: true)),
+      GoRoute(path: Routes.loadFailed, builder: (_, _) => const LoadFailedScreen()),
       GoRoute(
         // Opened from the web and from App Links / Universal Links
         // (https://poolr.co.uk/p/<slug>).

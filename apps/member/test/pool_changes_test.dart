@@ -101,7 +101,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(VendorInviteSheet), findsOneWidget);
     expect(find.text('Copy link'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).last, 'sales@tallyroll.com');
+    await tester.enterText(find.byType(TextField).last, 'sales@example.com');
     await tester.tap(find.text('Send'));
     await tester.pumpAndSettle();
     expect(find.byType(VendorInviteSheet), findsNothing);

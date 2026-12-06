@@ -7,7 +7,7 @@ import 'package:poolr_member/src/data/account/install_id.dart';
 import 'package:poolr_member/src/data/account/supabase_account_repository.dart';
 import 'package:poolr_supabase/poolr_supabase.dart';
 
-const _email = 'aisha@brightdental.co.uk';
+const _email = 'aisha@example.com';
 const _uid = 'u_$_email';
 
 /// A FakeAuthRepository whose "Confirm it's you" can be made to land on
@@ -214,7 +214,7 @@ void main() {
       final trick = _TrickAuth(clock: () => now);
       final r = repo(withAuth: trick);
       await r.verifyEmailCode(_email, '123456');
-      trick.afterReauth = PoolrSession(userId: 'u_someone_else', email: 'x@y.co', signedInAt: now);
+      trick.afterReauth = PoolrSession(userId: 'u_someone_else', email: 'x@example.com', signedInAt: now);
       expect(() => r.confirmReauthCode('123456'), throwsA(isA<AuthCodeException>()));
     });
 

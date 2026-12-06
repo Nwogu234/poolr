@@ -4797,6 +4797,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open your case to see the details'**
   String get inboxDisputeSettledDetail;
+
+  /// No description provided for @loadFailedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your account. Check your connection.'**
+  String get loadFailedMessage;
+
+  /// No description provided for @loadFailedTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get loadFailedTryAgain;
+
+  /// No description provided for @notSetUpMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This build isn\'t set up. Please update the app.'**
+  String get notSetUpMessage;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

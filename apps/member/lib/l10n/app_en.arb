@@ -2739,5 +2739,8 @@
   "inboxDisputeDecidedTitle": "Your case has been decided",
   "inboxDisputeDecidedDetail": "Open your case to see the decision",
   "inboxDisputeSettledTitle": "Your case is settled",
-  "inboxDisputeSettledDetail": "Open your case to see the details"
+  "inboxDisputeSettledDetail": "Open your case to see the details",
+  "loadFailedMessage": "We couldn't load your account. Check your connection.",
+  "loadFailedTryAgain": "Try again",
+  "notSetUpMessage": "This build isn't set up. Please update the app."
 }

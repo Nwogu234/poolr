@@ -2962,4 +2962,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inboxDisputeSettledDetail => 'Open your case to see the details';
+
+  @override
+  String get loadFailedMessage => 'We couldn\'t load your account. Check your connection.';
+
+  @override
+  String get loadFailedTryAgain => 'Try again';
+
+  @override
+  String get notSetUpMessage => 'This build isn\'t set up. Please update the app.';
 }

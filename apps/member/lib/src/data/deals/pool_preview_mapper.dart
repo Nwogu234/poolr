@@ -4,7 +4,8 @@ import 'deals_mapper.dart';
 
 /// `pool_preview(p_share_slug)` -> [PoolPreview]. Signed out the RPC sends
 /// members as initials only and no inviter full name (decision C1); the
-/// inviter's first name is sent either way (CLEMENCE 2026-12-06).
+/// inviter's first name (e.g. "Sam") is sent either way (owner decision,
+/// 2026-12-06).
 PoolPreview poolPreviewOf(Map<String, Object?> json, {required String shareSlug, String? projectUrl}) {
   final product = _map(json['product']);
   final vendorJson = _map(json['vendor']);

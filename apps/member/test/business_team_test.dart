@@ -37,15 +37,15 @@ void main() {
     final repo = await open(tester, repo: MockTeamRepository(needsReauth: true));
     await tester.tap(find.text('Invite someone'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'sam@brightdental.co.uk');
+    await tester.enterText(find.byType(TextField), 'sam@example.com');
     await tester.tap(find.text('Invoices only').last);
     await tester.pump();
     await tester.tap(find.text('Send invite'));
     await tester.pumpAndSettle();
     await enterReauthCode(tester);
     expect(repo.reauthPrompts, 1);
-    expect(find.text('Invite sent to sam@brightdental.co.uk.'), findsOneWidget);
-    expect(find.text('sam@brightdental.co.uk'), findsOneWidget);
+    expect(find.text('Invite sent to sam@example.com.'), findsOneWidget);
+    expect(find.text('sam@example.com'), findsOneWidget);
     expect(find.text('Invite sent'), findsOneWidget);
   });
 
@@ -77,7 +77,7 @@ void main() {
     await open(tester);
     await tester.tap(find.text('Something wrong?'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Bright Dental www.brightdental.co.uk');
+    await tester.enterText(find.byType(TextField), 'Bright Dental www.example.com');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(find.text("Names can't contain web or email addresses."), findsOneWidget);
