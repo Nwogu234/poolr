@@ -1,0 +1,35 @@
+import '../repositories/deals_repository.dart';
+import 'sample_data.dart';
+
+/// Serves the board sample data, for development and tests, until the
+/// backend endpoints exist.
+class MockDealsRepository implements DealsRepository {
+  MockDealsRepository({this.latency = Duration.zero});
+
+  final Duration latency;
+
+  late final List<DealListing> _all = [
+    DealListing(deal: SampleData.payflowDeal, openPool: SampleData.payflowPool),
+    DealListing(deal: SampleData.shieldboxDeal, openPool: SampleData.shieldboxPool, fullPoolNumber: 3),
+    DealListing(deal: SampleData.tidybooksDeal, openPool: SampleData.tidybooksPool),
+  ];
+
+  @override
+  Future<List<String>> categories() async {
+    await Future<void>.delayed(latency);
+    return SampleData.categories;
+  }
+
+  @override
+  Future<List<DealListing>> fillingNow({String? category}) async {
+    await Future<void>.delayed(latency);
+    if (category == null || category == 'All') return _all;
+    return _all.where((l) => l.deal.category == category).toList();
+  }
+
+  @override
+  Future<DealListing> listing(String dealId) async {
+    await Future<void>.delayed(latency);
+    return _all.firstWhere((l) => l.deal.id == dealId, orElse: () => throw StateError('No deal $dealId'));
+  }
+}

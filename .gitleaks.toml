@@ -1,0 +1,19 @@
+title = "Poolr gitleaks config"
+
+[extend]
+useDefault = true
+
+# Supabase "anon" keys and new publishable keys are public by design: they ship
+# inside the apps and the landing page, and row level security protects the data.
+# Service-role and secret keys are NOT allowed and will still be reported.
+[[allowlists]]
+description = "Supabase public (anon role) JWTs and publishable keys"
+regexes = [
+  # base64 of "role":"anon" inside a JWT payload
+  '''eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*InJvbGUiOiJhbm9uI[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+''',
+  '''sb_publishable_[A-Za-z0-9_-]+''',
+]
+
+[[allowlists]]
+description = "Test fixtures for the security lint use fake key shapes"
+paths = ['''scripts/security/tests/.*''']
