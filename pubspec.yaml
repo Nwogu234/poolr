@@ -11,6 +11,7 @@ workspace:
   - apps/member
   - apps/vendor
   - packages/poolr_core
+  - packages/poolr_supabase
   - packages/poolr_test
   - packages/poolr_ui
 
