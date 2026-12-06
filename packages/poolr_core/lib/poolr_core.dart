@@ -2,6 +2,7 @@
 library;
 
 export 'src/mock/mock_account_repository.dart';
+export 'src/mock/mock_card_setup_repository.dart';
 export 'src/mock/mock_comments_repository.dart';
 export 'src/mock/mock_connect_repository.dart';
 export 'src/mock/mock_deals_repository.dart';
@@ -13,6 +14,7 @@ export 'src/mock/mock_vendor_repository.dart';
 export 'src/mock/mock_wallet_repository.dart';
 export 'src/mock/sample_data.dart';
 export 'src/models/account.dart';
+export 'src/models/card_setup.dart';
 export 'src/models/comment.dart';
 export 'src/models/connect.dart';
 export 'src/models/deal.dart';
@@ -27,6 +29,7 @@ export 'src/models/pool_preview.dart';
 export 'src/models/vendor.dart';
 export 'src/models/wallet.dart';
 export 'src/repositories/account_repository.dart';
+export 'src/repositories/card_setup_repository.dart';
 export 'src/repositories/comments_repository.dart';
 export 'src/repositories/connect_repository.dart';
 export 'src/repositories/deals_repository.dart';
