@@ -41,3 +41,13 @@ Deno.test("no function calls the external-accounts create API", async () => {
     }
   }
 });
+
+Deno.test("attachBank maps a late Stripe refusal to BANK_IN_STRIPE", async () => {
+  const a = {
+    update() {
+      return Promise.reject(Object.assign(new Error("locked"), { type: "StripeInvalidRequestError" }));
+    },
+  };
+  const e = await assertRejects(() => attachBank(a, "acct_1", "btok_abcdefgh", false));
+  assertEquals((e as { code?: string }).code, "BANK_IN_STRIPE");
+});

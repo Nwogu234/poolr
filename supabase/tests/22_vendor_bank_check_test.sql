@@ -2,7 +2,7 @@
 -- record, tied to the current bank, and the payout gate.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(33);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000900', 'owner@vendor.test'),
@@ -108,6 +108,14 @@ select private.bank_payout_status('po_unknown', 'paid');
 select is((select count(*)::int from private.outbox where kind = 'staff.unexpected_payout'), 4, 'payout.paid with no row alerts too');
 select private.vendor_bank_seen('acct_test', 'fp_three', 'Barclays', '1111', 'Brightly Ltd');
 select is((select count(*)::int from private.bank_payouts_due()), 0, 'a new bank needs a new check');
+
+-- Stripe onboarding link flag: false with no row, first time kept.
+select is(private.connect_link_made('00000000-0000-0000-0000-00000000ffff'), false, 'no account means no link');
+select private.mark_connect_link('00000000-0000-0000-0000-00000000a000');
+update private.vendor_payment_accounts set stripe_link_at = stripe_link_at - interval '1 day';
+select private.mark_connect_link('00000000-0000-0000-0000-00000000a000');
+select ok((select stripe_link_at < now() - interval '23 hours' from private.vendor_payment_accounts), 'the first link time is kept');
+select is(private.connect_link_made('00000000-0000-0000-0000-00000000a000'), true, 'and the link is known');
 
 select * from finish();
 rollback;

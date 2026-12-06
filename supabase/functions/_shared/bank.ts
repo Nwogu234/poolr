@@ -26,9 +26,19 @@ export async function attachBank(
   try {
     await accounts.update(account, { external_account: token });
   } catch (e) {
-    const code = (e as { code?: string }).code;
-    if (code === "token_already_used" || code === "resource_missing" || code === "invalid_request_error") {
+    const err = e as { code?: string; type?: string; param?: string };
+    if (
+      err.code === "token_already_used" || err.code === "resource_missing" || err.param === "external_account"
+    ) {
       throw new HttpError(400, "INVALID_INPUT", "Please check the bank details and try again.");
+    }
+    if (err.type === "StripeInvalidRequestError") {
+      // Most likely onboarding started between our check and this call: Stripe now owns the bank.
+      throw new HttpError(
+        409,
+        "BANK_IN_STRIPE",
+        "Change your bank account in your Stripe payouts page, then come back to confirm it.",
+      );
     }
     throw e;
   }
