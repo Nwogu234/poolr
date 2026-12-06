@@ -7,7 +7,7 @@ import '../data/admin_api.dart';
 import 'staff_session.dart';
 
 /// Staff sign-in: password, then a code emailed to them (no authenticator
-/// app, CLEMENCE's decision). Also the fresh "Confirm it's you" code before
+/// app, the product owner's decision). Also the fresh "Confirm it's you" code before
 /// money decisions and rule changes.
 abstract interface class AdminAuthRepository {
   StaffSession? get current;
