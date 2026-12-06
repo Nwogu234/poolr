@@ -56,6 +56,14 @@ const KINDS: Record<string, Copy> = {
   "dispute.decided": { title: "Your case has been decided", body: "Open Poolr to see the decision." },
   "dispute.settled": { title: "Your case is settled", body: "Open Poolr to see the details." },
   "dispute.withdrawn": { title: "A case was withdrawn", body: "The member withdrew their report." },
+  "pool.question": {
+    title: "A member asked a question",
+    body: "Answer it on the pool page in your Poolr vendor portal.",
+  },
+  "payout.paid": {
+    title: "Payout sent",
+    body: "Your payout has been paid to your bank. See the details in Poolr.",
+  },
   "payout.scheduled": {
     title: "Payout on its way",
     body: "Your next payout is scheduled. See the details in Poolr.",
