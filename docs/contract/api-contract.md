@@ -23,7 +23,7 @@ What the apps call and what comes back. Backend owns this file; changes go throu
 | `update_business` | `p_business_id`, fields as above | `{business}` |
 | `set_interests` | `p_category_ids uuid[]` | `{count}` |
 | `invite_teammate` | `p_business_id`, `p_email`, `p_role` (can_join/invoices_only), `p_monthly_limit_minor?` | `{invite_id}`; email sent |
-| `accept_invite` | `p_invite_id` | `{business_id}` |
+| `accept_invite` | `p_invite_id` | `{business_id}`; only for a signed-in user whose confirmed email is the invited one, else `NOT_FOUND` (invites are listed in `team_invites` on the same rule) |
 | `remove_teammate` | `p_business_id`, `p_user_id` | `{ok}` |
 | `set_teammate_role` | `p_business_id`, `p_user_id`, `p_role` (can_join/invoices_only), `p_monthly_limit_minor?` | `{ok}`; owner only; the owner's own role can't change (`WRONG_STATE`) |
 | `set_default_payment_method` | `p_payment_method_id` | `{ok}`; owner only; the other cards stop being default |

@@ -4,7 +4,7 @@
 import type Stripe from "stripe";
 import { db } from "../_shared/db.ts";
 import { env, json } from "../_shared/http.ts";
-import { cryptoProvider, stripe } from "../_shared/stripe.ts";
+import { cryptoProvider, refuseEvent, stripe } from "../_shared/stripe.ts";
 import { currentDefaultBank } from "../_shared/vendor.ts";
 
 Deno.serve(async (req) => {
@@ -24,6 +24,10 @@ Deno.serve(async (req) => {
     }
   }
   if (!event) return json({ error: "BAD_SIGNATURE" }, 400);
+  if (refuseEvent(event)) {
+    console.error(`live event ${event.id} refused: ALLOW_LIVE_STRIPE is not "true"`);
+    return json({ error: "LIVE_STRIPE_NOT_ALLOWED" }, 400);
+  }
 
   const sql = db();
   const inserted = await sql`

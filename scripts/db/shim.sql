@@ -19,8 +19,10 @@ create table if not exists auth.users (
   email text unique,
   raw_user_meta_data jsonb not null default '{}',
   encrypted_password text,
+  email_confirmed_at timestamptz,
   created_at timestamptz not null default now()
 );
+alter table auth.users add column if not exists email_confirmed_at timestamptz;
 
 create or replace function auth.jwt() returns jsonb language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb);
