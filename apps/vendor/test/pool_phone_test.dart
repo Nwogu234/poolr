@@ -1,5 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:poolr_supabase/poolr_supabase.dart';
+import 'package:poolr_vendor/src/data/backend.dart';
+import 'package:poolr_vendor/src/data/sample_backend.dart';
 import 'package:poolr_vendor/src/features/pool_phone/pool_phone_data.dart';
 import 'package:poolr_vendor/src/features/pools/pools_repository.dart';
 import 'package:poolr_vendor/src/routes.dart';
@@ -8,11 +12,41 @@ import 'helpers.dart';
 
 const _blockedMessage = "For your safety, comments can't include card or bank details.";
 
+/// Board M3's reply, typed in by the tests: real data starts with an empty box.
+const draftReply = "Yes. Send us your Sage export and we'll do the import before 11 Dec. No charge.";
+
+/// Board M3's "Saved reply: setup times" chip (the board does not show its text).
+const setupTimesReply = SavedReply(
+  label: 'setup times',
+  body: 'Setup takes 2 working days once we have your details. We do the first run with you.',
+);
+
+/// Board M3: the phone with the saved reply chip and the draft typed in.
+Future<VendorTestApp> _pumpBoard(
+  WidgetTester tester, {
+  Size size = phone,
+  void Function(FakePoolrApi api, FakeAuthRepository auth)? setUp,
+}) async {
+  final app = await pumpVendorApp(
+    tester,
+    location: Routes.pool('pool-7'),
+    size: size,
+    setUp: setUp,
+    overrides: [
+      savedRepliesProvider.overrideWithValue(const [setupTimesReply]),
+    ],
+  );
+  await tester.enterText(find.byType(TextField), draftReply);
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pumpAndSettle();
+  return app;
+}
+
 void main() {
   final location = Routes.pool('pool-7');
 
   testWidgets('phone: shows the pool, the question and the drafted reply', (tester) async {
-    await pumpVendorApp(tester, location: location, size: phone);
+    await _pumpBoard(tester);
     expect(find.text('Pool 7 · Leeds Salons'), findsOneWidget);
     expect(find.text('Payflow Payroll · 4 of 5 · £34'), findsOneWidget);
     expect(find.textContaining('Glow Studio', findRichText: true), findsOneWidget);
@@ -27,6 +61,53 @@ void main() {
     await expectScreen(tester, 'pool_phone');
   });
 
+  testWidgets('real data: the box starts empty, Send is off, no saved replies', (tester) async {
+    final app = await pumpVendorApp(tester, location: location, size: phone);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    expect(find.textContaining('Saved reply'), findsNothing);
+    expect(find.text(draftReply), findsNothing);
+    await expectScreen(tester, 'pool_phone_wire_reply_empty');
+    await tester.tap(find.text('Send reply'));
+    await tester.pumpAndSettle();
+    expect(app.api.calls.where((c) => c.$2 == 'vendor_post_comment'), isEmpty);
+
+    await tester.enterText(find.byType(TextField), 'Happy to help.');
+    await tester.pump();
+    await tester.tap(find.text('Send reply'));
+    await tester.pumpAndSettle();
+    expect(app.api.calls.where((c) => c.$2 == 'vendor_post_comment').single.$3['p_body'], 'Happy to help.');
+  });
+
+  test('signing out drops every pool family provider', () async {
+    final backend = sampleBackend();
+    final container = ProviderContainer(
+      overrides: [
+        poolrApiProvider.overrideWithValue(backend.api),
+        authRepositoryProvider.overrideWithValue(backend.auth),
+      ],
+    );
+    addTearDown(container.dispose);
+    final subs = [
+      container.listen(poolMembersProvider('pool-7'), (_, _) {}),
+      container.listen(poolCommentsProvider('pool-7'), (_, _) {}),
+    ];
+    addTearDown(() {
+      for (final s in subs) {
+        s.close();
+      }
+    });
+    await container.read(poolMembersProvider('pool-7').future);
+    await container.read(poolCommentsProvider('pool-7').future);
+    int count(String rpc) => backend.api.calls.where((c) => c.$2 == rpc).length;
+    expect((count('pool_members'), count('pool_comments')), (1, 1));
+
+    await backend.auth.signOut();
+    await Future<void>.delayed(Duration.zero);
+    await container.read(poolMembersProvider('pool-7').future);
+    await container.read(poolCommentsProvider('pool-7').future);
+    expect((count('pool_members'), count('pool_comments')), (2, 2));
+  });
+
   testWidgets('back goes to Pools', (tester) async {
     final app = await pumpVendorApp(tester, location: location, size: phone);
     await tester.tap(find.byTooltip('Back'));
@@ -35,7 +116,7 @@ void main() {
   });
 
   testWidgets('saved reply drops its text into the box', (tester) async {
-    await pumpVendorApp(tester, location: location, size: phone);
+    await _pumpBoard(tester);
     await tester.enterText(find.byType(TextField), '');
     await tester.pump();
     await tester.tap(find.text('Saved reply: setup times'));
@@ -44,7 +125,7 @@ void main() {
   });
 
   testWidgets('sending posts the reply in the thread with Pin, and Pin toggles', (tester) async {
-    final app = await pumpVendorApp(tester, location: location, size: phone);
+    final app = await _pumpBoard(tester);
     await tester.tap(find.text('Send reply'));
     await tester.pumpAndSettle();
     expect(app.api.calls.where((c) => c.$2 == 'vendor_post_comment').single.$3, {
@@ -65,7 +146,7 @@ void main() {
   });
 
   testWidgets('card or bank details are not sent', (tester) async {
-    await pumpVendorApp(tester, location: location, size: phone);
+    await _pumpBoard(tester);
     await tester.enterText(find.byType(TextField), 'Pay us on 4242 4242 4242 4242 and we start today.');
     await tester.pump();
     await tester.tap(find.text('Send reply'));
@@ -97,7 +178,7 @@ void main() {
   });
 
   testWidgets('narrow phone: no overflow after sending a reply', (tester) async {
-    await pumpVendorApp(tester, location: location, size: const Size(320, 640));
+    await _pumpBoard(tester, size: const Size(320, 640));
     await tester.tap(find.text('Send reply'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -133,12 +214,7 @@ void main() {
   });
 
   testWidgets('another refusal shows the hint, or a plain sentence', (tester) async {
-    await pumpVendorApp(
-      tester,
-      location: location,
-      size: phone,
-      setUp: (api, _) => api.failRpc('vendor_post_comment', 'NOT_ALLOWED'),
-    );
+    await _pumpBoard(tester, setUp: (api, _) => api.failRpc('vendor_post_comment', 'NOT_ALLOWED'));
     await tester.tap(find.text('Send reply'));
     await tester.pumpAndSettle();
     expect(find.text('Only the owner and support team can reply in pools.'), findsOneWidget);

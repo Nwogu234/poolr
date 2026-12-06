@@ -9,11 +9,12 @@ import 'code_boxes.dart';
 ///
 /// Returns true once the code is confirmed, null if closed. [verify]
 /// checks the code with the server and returns an error sentence, or null
-/// when it was right; without it any six digits are accepted (sample data).
+/// when it was right. It is required: the dialog never accepts a code the
+/// server hasn't checked.
 Future<bool?> showConfirmCodeDialog(
   BuildContext context, {
   required String email,
-  Future<String?> Function(String code)? verify,
+  required Future<String?> Function(String code) verify,
 }) {
   return showDialog<bool>(
     context: context,
@@ -23,10 +24,10 @@ Future<bool?> showConfirmCodeDialog(
 }
 
 class ConfirmCodeDialog extends StatefulWidget {
-  const ConfirmCodeDialog({super.key, required this.email, this.verify});
+  const ConfirmCodeDialog({super.key, required this.email, required this.verify});
 
   final String email;
-  final Future<String?> Function(String code)? verify;
+  final Future<String?> Function(String code) verify;
 
   @override
   State<ConfirmCodeDialog> createState() => _ConfirmCodeDialogState();
@@ -57,16 +58,11 @@ class _ConfirmCodeDialogState extends State<ConfirmCodeDialog> {
 
   Future<void> _confirm() async {
     if (!_complete || _busy) return;
-    final verify = widget.verify;
-    if (verify == null) {
-      Navigator.of(context).pop(true);
-      return;
-    }
     setState(() {
       _busy = true;
       _error = null;
     });
-    final error = await verify(_code.text);
+    final error = await widget.verify(_code.text);
     if (!mounted) return;
     if (error == null) {
       Navigator.of(context).pop(true);

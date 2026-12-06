@@ -491,13 +491,24 @@ class _PoolDetailState extends ConsumerState<_PoolDetail> {
   @override
   void initState() {
     super.initState();
-    _reply = TextEditingController(text: ref.read(poolsControllerProvider).drafts[pool.id] ?? pool.draftReply);
+    // Empty unless the vendor typed something earlier this visit.
+    _reply = TextEditingController(text: ref.read(poolsControllerProvider).drafts[pool.id] ?? '');
+    _hasText = _reply.text.trim().isNotEmpty;
+    _reply.addListener(_onReplyChanged);
   }
 
   @override
   void dispose() {
     _reply.dispose();
     super.dispose();
+  }
+
+  /// Rebuilds when the box goes from empty to typed (and back), for Send.
+  bool _hasText = false;
+
+  void _onReplyChanged() {
+    final has = _reply.text.trim().isNotEmpty;
+    if (has != _hasText) setState(() => _hasText = has);
   }
 
   void _refresh() {
@@ -708,12 +719,14 @@ class _PoolDetailState extends ConsumerState<_PoolDetail> {
           const SizedBox(height: 10),
           Semantics(
             button: true,
+            enabled: _hasText,
             child: Material(
-              color: PoolrColors.blue,
+              // Off (faded, like a disabled PoolrButton) until the vendor types.
+              color: _hasText ? PoolrColors.blue : PoolrColors.blue.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(10),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                onTap: () => _send(detail),
+                onTap: _hasText ? () => _send(detail) : null,
                 highlightColor: PoolrColors.deepBlue,
                 splashColor: PoolrColors.deepBlue,
                 child: SizedBox(

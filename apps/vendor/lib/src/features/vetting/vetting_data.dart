@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/backend.dart';
+import '../payouts/bank_check.dart';
 import 'vetting_repository.dart';
 
 /// Where a vetting stage stands, which sets its bar and title colour.
@@ -100,5 +101,13 @@ final vettingRepositoryProvider = Provider<VettingRepository>((ref) => VettingRe
 final vettingApplicationProvider = FutureProvider<VettingApplication>((ref) async {
   final vendorId = ref.watch(currentVendorProvider.select((v) => v?.vendorId));
   if (vendorId == null) throw StateError('No vendor is signed in');
-  return ref.watch(vettingRepositoryProvider).load(vendorId);
+  final repo = ref.watch(vettingRepositoryProvider);
+  BankCheckStatus? bankCheck;
+  try {
+    bankCheck = await ref.watch(bankCheckProvider.future);
+  } on Object {
+    // A failed bank check read only hides the bank row.
+    bankCheck = null;
+  }
+  return repo.load(vendorId, bankCheck: bankCheck);
 });

@@ -100,8 +100,6 @@ PayoutsData payoutsFromJson(Map<String, dynamic> j, {required String accountHold
           last4: last4,
           // TODO(contract): `bank` has no account holder; the business name stands in.
           accountHolder: accountHolder,
-          // TODO(contract): no "verified" flag; a new account is being checked while payouts are paused.
-          verified: pausedUntil == null,
         );
 
   final heldJson = _map(j['held_until_delivery']);

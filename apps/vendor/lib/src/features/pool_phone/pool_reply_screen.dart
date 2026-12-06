@@ -25,7 +25,8 @@ class PoolReplyScreen extends ConsumerStatefulWidget {
 }
 
 class _PoolReplyScreenState extends ConsumerState<PoolReplyScreen> {
-  final _reply = TextEditingController(text: draftReply);
+  // Starts empty: the backend keeps no drafts.
+  final _reply = TextEditingController();
   bool _blocked = false;
   bool _sending = false;
 
@@ -227,10 +228,8 @@ class _PoolReplyScreenState extends ConsumerState<PoolReplyScreen> {
                         spacing: 8,
                         runSpacing: 4,
                         children: [
-                          _ReplyChip(
-                            label: 'Saved reply: ${setupTimesReply.label}',
-                            onTap: () => _insertSavedReply(setupTimesReply),
-                          ),
+                          for (final saved in ref.watch(savedRepliesProvider))
+                            _ReplyChip(label: 'Saved reply: ${saved.label}', onTap: () => _insertSavedReply(saved)),
                           // Dictation is not built yet.
                           const _ReplyChip(label: 'Dictate', icon: LucideIcons.mic, onTap: null),
                         ],

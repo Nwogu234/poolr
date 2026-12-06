@@ -45,7 +45,6 @@ class VendorPool {
     this.members = const [],
     this.priceDropNote,
     this.comments = const [],
-    this.draftReply = '',
   });
 
   final String id;
@@ -73,9 +72,6 @@ class VendorPool {
   /// Blue note under the members ("1 more and everyone drops to £30").
   final String? priceDropNote;
   final List<PoolComment> comments;
-
-  /// Text already typed in the reply box when the pool opens.
-  final String draftReply;
 
   String get title => 'Pool $number · $name';
 }
@@ -169,13 +165,6 @@ class PoolsData {
 // board's "Renewing in 14 days" needs a clear renewal rule from Backend.
 const renewingSoonDays = 14;
 
-/// Text already typed in the reply box when a pool opens.
-// TODO(contract): drafts are not stored by the backend. Only the sample data's
-// Pool 7 has one, as on board V4.
-const sampleDraftReplies = {
-  'pool-7': "Yes. Send us your Sage export and we'll do the import for you before 11 Dec. No charge.",
-};
-
 /// The order the pools were first listed in, for this vendor and visit, so
 /// rows don't jump (and the open pool doesn't change) once a question is
 /// answered. Filled by [poolsDataProvider].
@@ -207,6 +196,8 @@ final poolsDataProvider = FutureProvider<PoolsData>((ref) async {
 
 /// The open pool's members (`pool_members`) and thread (`pool_comments`).
 final poolDetailProvider = FutureProvider.family<PoolDetail, String>((ref, poolId) async {
+  // Dropped on sign-out, so the next person never sees this thread.
+  ref.watch(signedInUserIdProvider);
   final (members, comments, pools) = await (
     ref.watch(poolMembersProvider(poolId).future),
     ref.watch(poolCommentsProvider(poolId).future),
@@ -260,7 +251,6 @@ VendorPool vendorPoolFrom(PoolRow r, ProductRow? product, DateTime now) {
     priceDropNote: !r.forming && toNext > 0 && r.nextTierPriceMinor != null
         ? '$toNext more and everyone drops to ${money(r.nextTierPriceMinor!, currency: r.currency)}'
         : null,
-    draftReply: sampleDraftReplies[r.id] ?? '',
   );
 }
 
@@ -372,7 +362,8 @@ class PoolsViewState {
   final PoolFilter filter;
   final bool showAll;
 
-  /// Unsent reply text, by pool id.
+  /// Unsent reply text, by pool id (typed by the vendor this visit; the
+  /// backend keeps no drafts, so the box starts empty).
   final Map<String, String> drafts;
 
   PoolsViewState copyWith({String? productId, PoolFilter? filter, bool? showAll, Map<String, String>? drafts}) =>
@@ -388,7 +379,11 @@ enum PoolFilter { all, needReply, forming, renewingSoon }
 
 class PoolsController extends Notifier<PoolsViewState> {
   @override
-  PoolsViewState build() => const PoolsViewState();
+  PoolsViewState build() {
+    // Unsent drafts go with the person who typed them.
+    ref.watch(signedInUserIdProvider);
+    return const PoolsViewState();
+  }
 
   void selectProduct(String id) => state = state.copyWith(productId: id, filter: PoolFilter.all, showAll: false);
 

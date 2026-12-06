@@ -59,16 +59,20 @@ final vendorPoolsProvider = FutureProvider<VendorPoolsPayload>((ref) {
   return ref.watch(poolsRepositoryProvider).pools(vendorId);
 });
 
-/// `pool_members(p_pool_id)`.
-final poolMembersProvider = FutureProvider.family<List<PoolMemberRow>, String>(
-  (ref, poolId) => ref.watch(poolsRepositoryProvider).members(poolId),
-);
+/// `pool_members(p_pool_id)`. Watches the signed-in person, so signing out
+/// drops every pool's members.
+final poolMembersProvider = FutureProvider.family<List<PoolMemberRow>, String>((ref, poolId) {
+  ref.watch(signedInUserIdProvider);
+  return ref.watch(poolsRepositoryProvider).members(poolId);
+});
 
 /// `pool_comments(p_pool_id)`. Refetched after the vendor posts or pins.
+/// Watches the signed-in person, so signing out drops every thread.
 // TODO(realtime): subscribe to `pool:{pool_id}` and refetch on its events.
-final poolCommentsProvider = FutureProvider.family<PoolCommentsPayload, String>(
-  (ref, poolId) => ref.watch(poolsRepositoryProvider).comments(poolId),
-);
+final poolCommentsProvider = FutureProvider.family<PoolCommentsPayload, String>((ref, poolId) {
+  ref.watch(signedInUserIdProvider);
+  return ref.watch(poolsRepositoryProvider).comments(poolId);
+});
 
 // ---------------------------------------------------------------------------
 // Contract rows
