@@ -51,4 +51,20 @@ abstract final class Routes {
 
   /// Email code on the web sign-up path.
   static String inviteCode(String slug) => '/p/$slug/code';
+
+  static const account = '/account'; // 12
+  static const businessTeam = '/account/business';
+  static const privacy = '/account/privacy';
+  static const standing = '/account/standing';
+  static const notificationSettings = '/account/notifications';
+  static const paymentMethods = '/account/cards';
+  static const addCard = '/account/cards/add';
+  static const billing = '/account/billing';
+  static const disputes = '/account/disputes';
+
+  /// Report a problem with a pool.
+  static String reportProblem(String poolId) => '/pools/$poolId/problem';
+
+  /// Join the next pool when a deal's pool is full.
+  static String nextPool(String dealId) => '/deal/$dealId/next';
 }

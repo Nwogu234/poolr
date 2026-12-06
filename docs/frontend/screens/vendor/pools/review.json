@@ -1,0 +1,146 @@
+{
+  "board": "VPools",
+  "title": "V4. Pools and members",
+  "items": [
+    {
+      "text": "'+ Add a product' is a button that does nothing yet, because there is no designed screen for adding a product (the board linked it to Deals and pricing).",
+      "image": "build.png",
+      "rect": [
+        694,
+        50,
+        144,
+        42
+      ]
+    },
+    {
+      "text": "'Ask to remove a member' is a button that does nothing yet, because there is no designed screen for asking to remove a member.",
+      "image": "build.png",
+      "rect": [
+        975,
+        445,
+        172,
+        26
+      ]
+    },
+    {
+      "text": "The answer already typed in the reply box is a draft that has not been sent, so it has no Pin option. Pin appears only after you press 'Reply to the pool'.",
+      "image": "build.png",
+      "rect": [
+        975,
+        647,
+        416,
+        98
+      ]
+    },
+    {
+      "text": "The reply box has no little resize handle in its corner (that was the web browser's own drawing on the board).",
+      "image": "build.png",
+      "rect": [
+        1363,
+        717,
+        28,
+        28
+      ]
+    },
+    {
+      "text": "Each table row is 1 pixel taller than on the board so every row is a comfortable finger-sized tap target; the table ends about 6 pixels lower.",
+      "image": "build.png",
+      "rect": [
+        290,
+        280,
+        630,
+        292
+      ]
+    },
+    {
+      "text": "Letters are drawn very slightly wider than on the board, so a few lines wrap at a different word (for example the reply box text) and the right-hand card ends about 10 pixels lower.",
+      "image": "build.png",
+      "rect": [
+        975,
+        647,
+        416,
+        194
+      ]
+    },
+    {
+      "text": "The heading says 38 businesses, as on the board, but 9 pools of up to 5 can hold at most 35. We kept the board's number; it needs a decision.",
+      "image": "build.png",
+      "rect": [
+        269,
+        99,
+        590,
+        43
+      ]
+    },
+    {
+      "text": "'Show all' reveals 3 pools that are not on the board, all full and all good: Pool 2 Bradford Opticians, Pool 3 Wakefield Florists and Pool 5 Hull Estate Agents (5 of 5, \u00a330). It then says 'Showing 9 of 9' with no link.",
+      "image": "build.png",
+      "rect": [
+        393,
+        675,
+        62,
+        25
+      ]
+    },
+    {
+      "text": "The Payflow Pensions tab shows 2 made-up pools (Pool 1 Leeds Dentists, 5 of 5, \u00a322, all good; Pool 2 York Vets, 2 of 5, forming) and the heading 'Payflow Pensions: 2 pools, 7 businesses'.",
+      "image": "build.png",
+      "rect": [
+        476,
+        50,
+        212,
+        42
+      ]
+    },
+    {
+      "text": "Tapping any row opens that pool on the right with made-up members; pools with no questions say 'No questions yet.' under Questions (wording not on the board).",
+      "image": "build.png",
+      "rect": [
+        290,
+        345,
+        630,
+        225
+      ]
+    },
+    {
+      "text": "Security step: a reply containing a card number or a sort code with an account number is not sent. The box gets a red outline and a red line appears under it: 'For your safety, comments can't include card or bank details.' It goes away as soon as you edit the text.",
+      "image": "build_payment_blocked.png",
+      "rect": [
+        975,
+        647,
+        416,
+        128
+      ]
+    },
+    {
+      "text": "After sending, your reply appears in the Questions thread under the member's question, signed 'Payflow \u00b7 just now', and the box empties.",
+      "image": "build_sent.png",
+      "rect": [
+        975,
+        646,
+        416,
+        94
+      ]
+    },
+    {
+      "text": "Only your own replies have a small 'Pin' action (it changes to 'Unpin'). Members' questions never do. A pinned reply moves to the top of the thread.",
+      "image": "build_sent.png",
+      "rect": [
+        1349,
+        658,
+        32,
+        27
+      ]
+    },
+    {
+      "text": "Once you have replied, Pool 7's status changes from 'Question waiting' to 'All good' and the chip becomes 'Need a reply 0'.",
+      "image": "build_sent.png",
+      "rect": [
+        290,
+        225,
+        630,
+        124
+      ]
+    }
+  ]
+}

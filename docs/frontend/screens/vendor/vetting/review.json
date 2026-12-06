@@ -1,0 +1,56 @@
+{
+  "board": "VApply",
+  "title": "V1. Vetting status",
+  "items": [
+    {
+      "text": "The 'Add test login' button is 2 pixels taller than on the design so it is easy to tap. There is no designed screen for adding a test login yet, so tapping it does nothing visible for now.",
+      "image": "build.png",
+      "rect": [
+        311,
+        408,
+        130,
+        44
+      ]
+    },
+    {
+      "text": "There is no designed screen for editing the application yet, so tapping 'Edit application' does nothing visible for now.",
+      "image": "build.png",
+      "rect": [
+        1015,
+        492,
+        113,
+        24
+      ]
+    },
+    {
+      "text": "'Poolr Vendor Team' is shown in bold as on the design, but it cannot be tapped: there is no designed page or contact method for it yet.",
+      "image": "build.png",
+      "rect": [
+        1243,
+        546,
+        128,
+        19
+      ]
+    },
+    {
+      "text": "This picture shows 'Clearcall Ltd' at the bottom of the menu, as on the design. In the real app this line shows the signed-in vendor's name, which in today's sample data is 'Payflow Ltd', not Clearcall.",
+      "image": "build.png",
+      "rect": [
+        24,
+        1122,
+        193,
+        34
+      ]
+    },
+    {
+      "text": "On a phone, which this design does not show, the two lower cards stack one above the other and the five stages list one under another.",
+      "image": "build.png",
+      "rect": [
+        273,
+        152,
+        1135,
+        493
+      ]
+    }
+  ]
+}

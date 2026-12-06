@@ -191,7 +191,7 @@ All admin RPCs check `staff.role`. Every call is audited.
 | `connect_demand` | staff | `p_country_code?` | `[{vendor_name, vendor_key, pools, businesses, invite_asks, website}]` (recruiting signal) |
 | `request_rule_change` | admin | `p_changes jsonb`, `p_reason` | `{request_id}` |
 | `decide_rule_change` | admin (not the requester) | `p_request_id`, `p_approve bool` | `{status}` |
-| `set_staff` | admin | `p_user_id`, `p_role`, `p_active` | `{ok}` |
+| `set_staff` | admin, fresh sign-in | `p_user_id`, `p_role`, `p_active`, `p_display_name?` | `{ok, status: 'applied'}` for lowering, switching off, inspector and names; `{ok, status: 'pending', request_id}` when granting or raising admin/finance (a different admin approves it with `decide_rule_change`); `WRONG_STATE` if no active admin would be left |
 | `freeze_member` / `unfreeze_member` | admin | `p_user_id`, `p_reason` | `{ok}` |
 | `hold_payout` / `release_payout` | finance | `p_payout_id`, `p_reason` | `{status, held, approval_needed}` (releases over £500 need a second person, C4) |
 | `decide_approval` | admin or finance, not the requester | `p_request_id`, `p_approve` | `{status}` (refunds and payout releases over the threshold) |
@@ -203,7 +203,21 @@ All admin RPCs check `staff.role`. Every call is audited.
 | `notify-dispatch` | cron (CRON_SECRET) | fans out the outbox, then sends push (FCM) and email (Resend) for new inbox rows per preferences, and pool/vendor invite emails with unsubscribe. Secrets: `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL`, `FCM_SERVICE_ACCOUNT` (JSON; push is skipped until set). App routes it links to: `/inbox`, `/p/{share_slug}`, `/vendors`, `/unsubscribe?t={token}` (calls `unsubscribe_vendor_invites`) |
 | `unsubscribe` | `?t={token}`; POST = one-click unsubscribe (List-Unsubscribe-Post), GET redirects to the app's `/unsubscribe?t=` confirm page | 204 either way |
 
-Admin reads: `admin_overview_v`, `risk_queue_v`, `demand_v` (searches, waitlists, connect-pool demand per vendor), `disputes`, `inspections`, `vendors`, `audit_log_v`, `rules`, `rule_change_requests`.
+Staff sign in with password and email code. A staff session works for 12 hours from sign-in (`staff.session_hours`), then they sign in again. Money decisions (`decide_dispute` with a refund, `decide_approval`, `release_payout`) and `decide_rule_change`, `request_rule_change`, `set_staff` need a fresh "Confirm it's you" (`REAUTH_REQUIRED` otherwise) and are capped at 20 money decisions an hour. Staff newly added or raised can't approve or refund for 24 hours.
+
+| Admin read | Role | Params | Returns |
+| --- | --- | --- | --- |
+| `risk_queue` (A1) | staff | `p_country_code?`, `p_filter` (all/disputes/vetting/inspections/mine), `p_limit?` | `{totals: {overdue, payments_on_hold, open_disputes, inspections_due_this_month}, items: [{risk (high/medium/low), what, type (dispute/removal_request/vetting/inspection/payout_hold/approval/guarantee_pattern/resources_post), country_code, why, due, money_minor, entity, entity_id}]}` sorted by risk, money, deadline |
+| `admin_vendors` (A5) | staff | `p_country_code?`, `p_status?` (approved) | `[{id, name, status, country_code, category, countries[], grade, score, strikes, fee_bps, approved_at}]` |
+| `admin_categories` (A2/A5) | staff | `p_country_code?` | `[{id, name, country_code, max_vendors, waitlist_open, slots_used, waitlist, searches_30d, pledges_waiting}]` |
+| `unmet_demand` (A5) | staff | `p_country_code?`, `p_days?` (30) | `{searches: [{query, searches, people, last_at}] (no results), connect_leads}` |
+| `resources_stats` (A6) | staff | `p_country_code?` | `{posts_published, waiting, sponsored_revenue_minor: null}` |
+| `rule_change_log` (A7) | admin | `p_limit?` | `[{at, setting, old_value, new_value, requested_by, approved_by}]` |
+| `audit_log` | admin | `p_before?`, `p_entity?`, `p_limit?` | `[{id, at, action, entity, entity_id, detail, actor}]` |
+
+Members: `record_search(p_query, p_results, p_category_id?, p_country_code?)` after each search (feeds demand; quietly stops counting past 200 a day).
+
+`request_rule_change` validates every key exists, the value is the same kind as now and not negative; `decide_rule_change` applies it per country (`country_code` null = all) and logs old and new values. Also readable: `disputes`, `inspections`, `vendors`, `rules`, `rule_change_requests`.
 
 ## Realtime channels
 

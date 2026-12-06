@@ -9,7 +9,7 @@ insert into public.staff (user_id, role, display_name) values ('00000000-0000-00
 insert into public.vendors (id, business_name, country_code, company_number, status, created_by)
   values ('00000000-0000-0000-0000-00000000a000', 'Brightly Ltd', 'GB', '11111111', 'vetting', '00000000-0000-0000-0000-000000000900');
 create function pg_temp.as_(p_id text) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', p_id, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  select set_config('request.jwt.claims', json_build_object('sub', p_id, 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))::text, true);
 $$;
 grant execute on all functions in schema pg_temp to authenticated;
 

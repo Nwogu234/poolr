@@ -1,0 +1,16 @@
+{
+  "board": "VHome",
+  "title": "V2. Dashboard",
+  "items": [
+    {
+      "text": "The letters come out a little wider than on the board, so in the blue tips box the word 'Good' moves down to the second line.",
+      "image": "build.png",
+      "rect": [
+        846,
+        164,
+        536,
+        42
+      ]
+    }
+  ]
+}

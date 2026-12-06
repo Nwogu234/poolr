@@ -69,6 +69,16 @@ All of these are rows in `public.rules`, so changing one is an admin setting, no
 - Business names and Connect vendor names can't contain links, "www." or email addresses. A bare domain is allowed, since real names contain them ("Monday.com Ltd"); emails show it as "monday[.]com" so it is never a live link.
 - An address gets at most 3 pool invite emails a week, plus one vendor invite per 30 days; every invite email has "Don't email me again".
 
+## Admin portal (backend choices to check)
+
+- Staff sign in with password and email code (CLEMENCE's choice); staff sessions end 12 hours after sign-in; money decisions need a fresh "Confirm it's you" and are capped at 20 an hour per person.
+- Every staff member is emailed (always on) when someone asks to add or raise staff, asks to change a rule, a refund or payout needs a second approver, or a staff account signs in on a new device.
+- The Risk queue's "why it's here" line is written by rules from the data (e.g. "Escalated, £120 held", "Vendor reply overdue"), not by Claude, so it is instant and never wrong about the facts. Claude's notes stay on the case, vetting and post pages.
+- High risk: escalated disputes holding £500 or more or past their decision date, payouts on hold, refunds or releases waiting for a second approver, and pools where more than one leaver started Poolr's price guarantee in 90 days.
+- Searches are counted as demand (top searches with no results per country); the app reports each search.
+- Adding anyone as staff, switching someone back on, or raising a role waits for a different admin's approval, and anyone newly raised waits 24 hours before approving refunds, payouts or rule changes. Poolr's first admins are set up directly at launch. Staff and rule changes need a sign-in within the last few minutes.
+- Searches forget who searched after 90 days.
+
 ## Companies House and bank checks (backend choices to check)
 
 - Company lookups use Companies House (UK) and are reused for 24 hours. Members see the public company details; only staff see the directors (for "director matches ID").

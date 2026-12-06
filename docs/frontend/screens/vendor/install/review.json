@@ -1,0 +1,26 @@
+{
+  "board": "VMInstall",
+  "title": "M1. Install from the browser",
+  "items": [
+    {
+      "text": "The time row and the grey address bar (vendors.poolr.co.uk) at the top are not drawn: they are the phone's and the browser's own, so the page starts right below them and everything sits about 80 points higher in this picture.",
+      "image": "build.png",
+      "rect": [
+        0,
+        0,
+        390,
+        100
+      ]
+    },
+    {
+      "text": "The intro sentence wraps one word earlier ('and' moves to the second line), so it takes three full lines; the font draws a hair wider than in the design tool.",
+      "image": "build.png",
+      "rect": [
+        16,
+        154,
+        358,
+        64
+      ]
+    }
+  ]
+}
