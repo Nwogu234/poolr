@@ -4,10 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:poolr_supabase/poolr_supabase.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
+import '../../common/async_page.dart';
 import '../../common/portal_widgets.dart';
+import '../../data/backend.dart';
 import 'inspection_data.dart';
+import 'inspection_repository.dart';
 
 /// Border of the "To improve" card on board V6 (no token for it yet).
 const _improveBorder = Color(0xFFF3D3AE);
@@ -26,7 +30,52 @@ class InspectionScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final report = ref.watch(draftInspectionProvider);
+    return AsyncPage(
+      value: ref.watch(draftInspectionProvider),
+      onRetry: () => ref.invalidate(draftInspectionProvider),
+      data: (report) => report == null ? const _NoInspection() : _Report(report: report),
+    );
+  }
+}
+
+/// No inspection has been sent to the vendor yet (not on the board).
+class _NoInspection extends StatelessWidget {
+  const _NoInspection();
+
+  @override
+  Widget build(BuildContext context) {
+    return PortalPage(
+      children: [
+        Text('Inspections', style: _kicker),
+        const SizedBox(height: 2),
+        Semantics(header: true, child: Text('Your inspection report', style: PortalType.pageTitle)),
+        const SizedBox(height: 20),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 700),
+            child: _Card(
+              title: 'No inspection yet',
+              child: Text(
+                'When an inspector sends you a draft report, it shows here for you to check and reply to. '
+                'Nothing is published before you have seen it.',
+                style: PoolrType.bodySm.copyWith(color: PoolrColors.ink, height: 1.6),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Report extends StatelessWidget {
+  const _Report({required this.report});
+
+  final DraftInspection report;
+
+  @override
+  Widget build(BuildContext context) {
     final body = PoolrType.bodyMd.copyWith(color: PoolrColors.slate, height: 1.5);
 
     return PortalPage(
@@ -103,7 +152,7 @@ class InspectionScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const _ReplyCard(),
+                  _ReplyCard(inspectionId: report.id),
                   const SizedBox(height: 16),
                   _Card(
                     title: 'How this was made',
@@ -490,7 +539,9 @@ class _ListCard extends StatelessWidget {
 }
 
 class _ReplyCard extends ConsumerStatefulWidget {
-  const _ReplyCard();
+  const _ReplyCard({required this.inspectionId});
+
+  final String inspectionId;
 
   @override
   ConsumerState<_ReplyCard> createState() => _ReplyCardState();
@@ -498,6 +549,8 @@ class _ReplyCard extends ConsumerStatefulWidget {
 
 class _ReplyCardState extends ConsumerState<_ReplyCard> {
   late final TextEditingController _text = TextEditingController(text: ref.read(inspectionReplyProvider).text);
+  bool _busy = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -505,11 +558,46 @@ class _ReplyCardState extends ConsumerState<_ReplyCard> {
     super.dispose();
   }
 
+  /// Runs a write, then reloads the report; a refusal is shown under the buttons.
+  Future<void> _run(Future<void> Function(InspectionRepository repo) write) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await write(InspectionRepository(ref.read(poolrApiProvider)));
+      ref.invalidate(draftInspectionProvider);
+      await ref.read(draftInspectionProvider.future);
+    } on PoolrRpcException catch (e) {
+      if (mounted) setState(() => _error = _refusal(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _send() {
+    final reply = ref.read(inspectionReplyProvider);
+    _run(
+      (repo) => repo.reply(
+        inspectionId: widget.inspectionId,
+        kind: reply.kind,
+        reply: reply.text,
+        showPublic: reply.showPublic,
+      ),
+    );
+  }
+
+  void _accept() => _run((repo) => repo.accept(widget.inspectionId));
+
   @override
   Widget build(BuildContext context) {
+    // Keep the box in step when the reply comes back from the backend.
+    ref.listen(inspectionReplyProvider.select((r) => r.text), (_, text) {
+      if (_text.text != text) _text.text = text;
+    });
     final reply = ref.watch(inspectionReplyProvider);
     final notifier = ref.read(inspectionReplyProvider.notifier);
-    final open = reply.status == ReplyStatus.draft;
+    final open = reply.status == ReplyStatus.draft && !_busy;
     final fieldBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
       borderSide: const BorderSide(color: PoolrColors.field),
@@ -602,9 +690,16 @@ class _ReplyCardState extends ConsumerState<_ReplyCard> {
             ),
           ),
           const SizedBox(height: 14),
-          _ReplyButton(label: 'Send reply', primary: true, onTap: open ? notifier.send : null),
+          _ReplyButton(label: 'Send reply', primary: true, onTap: open ? _send : null),
           const SizedBox(height: 8),
-          _ReplyButton(label: 'No changes, publish as it is', primary: false, onTap: open ? notifier.accept : null),
+          _ReplyButton(label: 'No changes, publish as it is', primary: false, onTap: open ? _accept : null),
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            Semantics(
+              liveRegion: true,
+              child: Text(_error!, style: PoolrType.bodySm.copyWith(color: PoolrColors.red)),
+            ),
+          ],
         ],
       ),
     );
@@ -768,4 +863,16 @@ class _Card extends StatelessWidget {
             ),
     );
   }
+}
+
+/// A backend refusal in plain words: its hint when there is one.
+String _refusal(PoolrRpcException e) {
+  final hint = e.hint?.trim();
+  if (hint != null && hint.isNotEmpty) return hint;
+  return switch (e.code) {
+    'NOT_FOUND' => 'Only the account owner can reply to an inspection.',
+    'WRONG_STATE' => "This report can't be changed now.",
+    PoolrRpcException.network => "We couldn't reach Poolr. Check your connection and try again.",
+    _ => "That didn't work. Please try again.",
+  };
 }
