@@ -1,4 +1,4 @@
-# Design questions for CLEMENCE
+# Design questions for the product owner
 
 Things the build needs that the locked boards don't settle. Nothing here is built
 in until it is approved.

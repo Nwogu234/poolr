@@ -1,0 +1,65 @@
+name: Sample APK (owner testing only)
+
+# Builds an Android APK of the member app on SAMPLE DATA for the owner to try
+# on a phone. Runs only when this branch is pushed. Never a store build: it is
+# signed with the debug key and shows a "SAMPLE" banner on every screen.
+# The repository is public, so the workflow artifact (any signed-in GitHub
+# user could download it) lives for minutes only: the release job copies the
+# APK into a DRAFT release (visible to repo owners only) and deletes it.
+on:
+  push:
+    branches: [claude/member-sample-apk]
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - name: Get packages
+        run: flutter pub get --enforce-lockfile
+      - name: Build sample APK
+        working-directory: apps/member
+        run: flutter build apk --release --dart-define=ALLOW_SAMPLE_DATA=true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: poolr-member-sample-apk
+          path: apps/member/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 1
+
+  # The write token never sits next to build code: no checkout, no build here.
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # draft release only
+      actions: write # read, then delete, this run's artifact
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Fetch the APK from this run
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name poolr-member-sample-apk --dir apk
+      - name: Attach to a draft release (repo owners only)
+        run: |
+          mv apk/app-release.apk poolr-member-SAMPLE.apk
+          gh release create "sample-apk-${GITHUB_RUN_ID}" poolr-member-SAMPLE.apk --draft \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Sample APK (owner testing only)" \
+            --notes "Member app on sample data. Debug-signed. Never a store build."
+      - name: Delete the public workflow artifact
+        if: always()
+        run: |
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+          done
