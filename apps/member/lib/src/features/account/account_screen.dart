@@ -280,11 +280,14 @@ class _StandingCard extends StatelessWidget {
               TextSpan(
                 children: [
                   TextSpan(text: l10n.accountYourStanding, style: PoolrType.strong),
-                  const TextSpan(text: '\n'),
-                  TextSpan(
-                    text: l10n.accountPaymentsOnTime(summary.paymentsOnTime, summary.paymentsDue),
-                    style: PoolrType.small,
-                  ),
+                  // No payments due yet (or not known): no "0 of 0" line.
+                  if (summary.paymentsDue > 0) ...[
+                    const TextSpan(text: '\n'),
+                    TextSpan(
+                      text: l10n.accountPaymentsOnTime(summary.paymentsOnTime, summary.paymentsDue),
+                      style: PoolrType.small,
+                    ),
+                  ],
                 ],
               ),
               style: PoolrType.bodySm.copyWith(height: 1.35),

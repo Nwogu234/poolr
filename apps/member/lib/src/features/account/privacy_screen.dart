@@ -110,7 +110,7 @@ class _PrivacyBodyState extends ConsumerState<_PrivacyBody> {
                 _Item(title: l10n.privacyAddPasskey, trailing: chevron, onTap: _notYet),
                 _Item(
                   title: l10n.privacyDevices,
-                  subtitle: devices.map((d) => d.label).join(', '),
+                  subtitle: devices.isEmpty ? null : devices.map((d) => d.label).join(', '),
                   trailing: chevron,
                   onTap: () => _showDevices(context, devices),
                 ),

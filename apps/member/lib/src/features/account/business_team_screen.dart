@@ -36,6 +36,10 @@ String roleLabel(AppLocalizations l10n, TeamRole role) => switch (role) {
   TeamRole.invoicesOnly => l10n.businessTeamRoleInvoices,
 };
 
+/// The teammate's name, or their role when the name can't be read (other
+/// people's profiles aren't readable yet: contract gap).
+String _displayName(AppLocalizations l10n, TeamMember m) => m.fullName.isEmpty ? roleLabel(l10n, m.role) : m.fullName;
+
 class _Body extends ConsumerWidget {
   const _Body({required this.team});
 
@@ -65,9 +69,15 @@ class _Body extends ConsumerWidget {
             _Box(
               children: [
                 _Field(label: l10n.businessTeamName, value: b.name),
-                _Field(label: l10n.businessTeamCompanyNo, value: l10n.businessTeamCompanyNoValue(b.companyNumber)),
-                _Field(label: l10n.businessTeamAddress, value: b.address),
-                _Field(label: l10n.businessTeamSector, value: l10n.businessTeamSectorValue(b.sector, b.staff)),
+                // Lines the backend doesn't know (yet) are hidden, not shown blank.
+                if (b.companyNumber.isNotEmpty)
+                  _Field(label: l10n.businessTeamCompanyNo, value: l10n.businessTeamCompanyNoValue(b.companyNumber)),
+                if (b.address.isNotEmpty) _Field(label: l10n.businessTeamAddress, value: b.address),
+                if (b.sector.isNotEmpty)
+                  _Field(
+                    label: l10n.businessTeamSector,
+                    value: b.staff > 0 ? l10n.businessTeamSectorValue(b.sector, b.staff) : b.sector,
+                  ),
                 _Field(
                   label: l10n.businessTeamCountry,
                   value: l10n.businessTeamCountryValue(b.countryName, b.currency, vat),
@@ -110,7 +120,7 @@ class _Body extends ConsumerWidget {
                 for (final m in team.members)
                   _Person(
                     initials: m.initials,
-                    name: m.fullName,
+                    name: _displayName(l10n, m),
                     subtitle: m.isYou ? l10n.businessTeamYou : m.jobTitle,
                     role: m.role,
                     onTap: owner && !m.isYou && m.role != TeamRole.owner ? () => _showMemberSheet(context, m) : null,
@@ -149,29 +159,31 @@ class _Body extends ConsumerWidget {
                       ),
                       style: PoolrType.bodySm.copyWith(fontSize: 13, height: 1.55, color: PoolrColors.ink),
                     ),
-                  Container(
-                    margin: const EdgeInsets.only(top: 10),
-                    padding: const EdgeInsets.only(top: 10),
-                    decoration: const BoxDecoration(
-                      border: Border(top: BorderSide(color: PoolrColors.divider)),
-                    ),
-                    child: MergeSemantics(
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              l10n.businessTeamMonthlyLimit,
-                              style: PoolrType.bodySm.copyWith(fontSize: 13, height: 1.55, color: PoolrColors.ink),
+                  // Zero means no team limit is known: hide the line.
+                  if (!team.teamMonthlyLimit.isZero)
+                    Container(
+                      margin: const EdgeInsets.only(top: 10),
+                      padding: const EdgeInsets.only(top: 10),
+                      decoration: const BoxDecoration(
+                        border: Border(top: BorderSide(color: PoolrColors.divider)),
+                      ),
+                      child: MergeSemantics(
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l10n.businessTeamMonthlyLimit,
+                                style: PoolrType.bodySm.copyWith(fontSize: 13, height: 1.55, color: PoolrColors.ink),
+                              ),
                             ),
-                          ),
-                          Text(
-                            money.format(team.teamMonthlyLimit),
-                            style: PoolrType.strong.copyWith(fontSize: 13, height: 1.55, color: PoolrColors.ink),
-                          ),
-                        ],
+                            Text(
+                              money.format(team.teamMonthlyLimit),
+                              style: PoolrType.strong.copyWith(fontSize: 13, height: 1.55, color: PoolrColors.ink),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -571,7 +583,7 @@ class _MemberSheetState extends ConsumerState<_MemberSheet> {
     final l10n = context.l10n;
     final m = widget.member;
     return _SheetFrame(
-      title: m.fullName,
+      title: _displayName(l10n, m),
       children: [
         Text(l10n.businessTeamRole, style: PoolrType.strong.copyWith(fontSize: 13, color: PoolrColors.ink)),
         const SizedBox(height: 6),
@@ -579,14 +591,19 @@ class _MemberSheetState extends ConsumerState<_MemberSheet> {
           value: m.role,
           onChanged: (r) {
             if (_busy || r == m.role) return;
-            _run((repo) => repo.changeRole(m.userId, r), l10n.businessTeamRoleChanged(m.fullName, roleLabel(l10n, r)));
+            _run(
+              (repo) => repo.changeRole(m.userId, r),
+              l10n.businessTeamRoleChanged(_displayName(l10n, m), roleLabel(l10n, r)),
+            );
           },
         ),
         const SizedBox(height: 18),
         PoolrButton(
           label: l10n.businessTeamRemove,
           variant: PoolrButtonVariant.danger,
-          onPressed: _busy ? null : () => _run((repo) => repo.remove(m.userId), l10n.businessTeamRemoved(m.fullName)),
+          onPressed: _busy
+              ? null
+              : () => _run((repo) => repo.remove(m.userId), l10n.businessTeamRemoved(_displayName(l10n, m))),
         ),
       ],
     );
