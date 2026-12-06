@@ -2,21 +2,85 @@
   "board": "VVerify",
   "title": "V0. Sign up: business and bank account",
   "items": [
-    {"text": "The menu items on the left sit slightly further apart (about 4 pixels each) and 'Poolr for vendors' has a little more line spacing, the same as on every other portal page. On a phone this menu is hidden instead of sitting above the page.",
-     "image": "build.png", "rect": [16, 20, 214, 400]},
-    {"text": "The intro paragraph breaks one word earlier, so 'company' starts the second line.",
-     "image": "build.png", "rect": [273, 90, 700, 44]},
-    {"text": "The green 'Your bank confirms...' box only appears once all three bank fields are filled in correctly. This picture shows it filled in with the board's example details, typed in for the picture; the app itself keeps no bank details.",
-     "image": "build.png", "rect": [689, 260, 698, 44]},
-    {"text": "The bank fields only accept numbers for sort code and account number, open the number keypad on phones, stop at 6 and 8 digits, and the sort code adds its dashes (20-45-77) as you type. Nothing typed here is saved by our app; later these boxes are provided by Stripe.",
-     "image": "build.png", "rect": [689, 200, 698, 46]},
-    {"text": "'log in to your bank instead' looks like a link but goes nowhere yet, because that screen is not designed.",
-     "image": "build.png", "rect": [1193, 312, 180, 20]},
-    {"text": "'Continue to your product' goes to Vetting status for now, because the product form is not designed yet.",
-     "image": "build.png", "rect": [689, 345, 236, 48]},
-    {"text": "The text renders a touch wider than on the board, so the two lower cards sit about 5 pixels lower.",
-     "image": "build.png", "rect": [668, 430, 740, 278]},
-    {"text": "Extra picture (not on the board): before anything is typed, the bank boxes are empty, the green box is hidden and 'Continue to your product' is faded and does nothing.",
-     "image": "build_empty.png", "rect": [689, 200, 698, 135]}
+    {
+      "text": "On a phone the menu on the left is hidden instead of sitting above the page.",
+      "image": "build.png",
+      "rect": [
+        16,
+        20,
+        214,
+        400
+      ]
+    },
+    {
+      "text": "The intro paragraph breaks one word earlier, so 'company' starts the second line.",
+      "image": "build.png",
+      "rect": [
+        273,
+        90,
+        700,
+        44
+      ]
+    },
+    {
+      "text": "The green 'Your bank confirms...' box only appears once all three bank fields are filled in correctly. This picture shows it filled in with the board's example details, typed in for the picture; the app itself keeps no bank details.",
+      "image": "build.png",
+      "rect": [
+        689,
+        260,
+        698,
+        44
+      ]
+    },
+    {
+      "text": "The bank fields only accept numbers for sort code and account number, open the number keypad on phones, stop at 6 and 8 digits, and the sort code adds its dashes (20-45-77) as you type. Nothing typed here is saved by our app; later these boxes are provided by Stripe.",
+      "image": "build.png",
+      "rect": [
+        689,
+        200,
+        698,
+        46
+      ]
+    },
+    {
+      "text": "'log in to your bank instead' looks like a link but goes nowhere yet, because that screen is not designed.",
+      "image": "build.png",
+      "rect": [
+        1193,
+        312,
+        180,
+        20
+      ]
+    },
+    {
+      "text": "'Continue to your product' goes to Vetting status for now, because the product form is not designed yet.",
+      "image": "build.png",
+      "rect": [
+        689,
+        345,
+        236,
+        48
+      ]
+    },
+    {
+      "text": "The text renders a touch wider than on the board, so the two lower cards sit about 5 pixels lower.",
+      "image": "build.png",
+      "rect": [
+        668,
+        430,
+        740,
+        278
+      ]
+    },
+    {
+      "text": "Extra picture (not on the board): before anything is typed, the bank boxes are empty, the green box is hidden and 'Continue to your product' is faded and does nothing.",
+      "image": "build_empty.png",
+      "rect": [
+        689,
+        200,
+        698,
+        135
+      ]
+    }
   ]
 }

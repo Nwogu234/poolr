@@ -53,6 +53,7 @@ class SignUpSidebar extends StatelessWidget {
                         color: PoolrColors.white,
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
+                        height: 1.31,
                       ),
                     ),
                   ),
@@ -65,8 +66,14 @@ class SignUpSidebar extends StatelessWidget {
             ],
             const Spacer(),
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
-              child: Text(footer, style: PoolrType.small.copyWith(color: PoolrColors.faint)),
+              padding: const EdgeInsets.fromLTRB(8, 16, 0, 0),
+              child: Text(
+                footer,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.visible,
+                style: PoolrType.small.copyWith(color: PoolrColors.faint),
+              ),
             ),
           ],
         ),
@@ -93,16 +100,14 @@ class _Link extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
           onTap: () => context.go(route),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 42),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Text(
-                label,
-                style: PoolrType.bodySm.copyWith(
-                  color: selected ? PoolrColors.white : PoolrColors.onNavyMuted,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Text(
+              label,
+              style: PoolrType.bodySm.copyWith(
+                height: 1.3,
+                color: selected ? PoolrColors.white : PoolrColors.onNavyMuted,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               ),
             ),
           ),
