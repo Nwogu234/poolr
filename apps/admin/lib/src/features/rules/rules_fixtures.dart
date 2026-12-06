@@ -36,27 +36,62 @@ const _ruleValues = <String, num>{
   'refund.second_approval_minor': 50000,
 };
 
-/// `rule_change_requests` rows (the board's two, both decided).
-final _requests = <Map<String, Object?>>[
+/// `rule_change_requests_pending()` rows for tests: a rules change by
+/// another admin, one by the signed-in admin, a staff role grant and a kind
+/// this portal doesn't know. The board has none pending, so the page's
+/// default answer is empty. Names and emails are made up.
+const samplePendingRuleChanges = <Map<String, Object?>>[
   {
-    'id': 'rcr_payroll_slots',
-    'requested_by': 'staff_ada',
-    'changes': <String, Object?>{},
-    'reason': 'Payroll slots 2 → 3',
-    'status': 'approved',
-    'decided_by': 'staff_sam',
-    'created_at': '2026-12-02T15:00:00Z',
-    'requested_by_name': 'Ada', // fixture-only
+    'request_id': 'rcr_notice',
+    'kind': 'rules',
+    'reason': 'Notice to leave a pool (days) 30 → 28',
+    'created_at': '2026-12-05T09:00:00Z',
+    'is_mine': false,
+    'requested_by': 'Ada',
+    'changes': [
+      {
+        'key': 'leave.notice_days',
+        'country_code': null,
+        'value': 28,
+        'label': 'Notice to leave a pool (days)',
+        'old_value': 30,
+      },
+    ],
   },
   {
-    'id': 'rcr_us_sales_tax',
-    'requested_by': 'staff_sam',
+    'request_id': 'rcr_retries',
+    'kind': 'rules',
+    'reason': 'Payment retries 3 → 4',
+    'created_at': '2026-12-04T09:00:00Z',
+    'is_mine': true,
+    'requested_by': 'Sam Okafor',
+    'changes': [
+      {'key': 'billing.retries', 'country_code': null, 'value': 4, 'label': 'Payment retries', 'old_value': 3},
+    ],
+  },
+  {
+    'request_id': 'rcr_staff_finance',
+    'kind': 'staff_role',
+    'reason': 'Covers month-end payouts.',
+    'created_at': '2026-12-03T09:00:00Z',
+    'is_mine': false,
+    'requested_by': 'Ada',
+    'changes': {'role': 'finance', 'requested_display_name': 'Robin Vale'},
+    'target': {
+      'user_id': 'user_robin',
+      'email': 'robin.vale@example.com',
+      'current_role': 'inspector',
+      'currently_active': true,
+    },
+  },
+  {
+    'request_id': 'rcr_future',
+    'kind': 'payout_schedule',
+    'reason': 'Something newer.',
+    'created_at': '2026-12-02T09:00:00Z',
+    'is_mine': false,
+    'requested_by': 'Ada',
     'changes': <String, Object?>{},
-    'reason': 'US sales tax turned on',
-    'status': 'approved',
-    'decided_by': 'staff_ada',
-    'created_at': '2026-11-27T15:00:00Z',
-    'requested_by_name': 'Sam', // fixture-only
   },
 ];
 
@@ -105,10 +140,8 @@ final rulesFixtures = <String, FakeHandler>{
       'summary': 'US sales tax turned on', // fixture-only
     },
   ].take((p['p_limit'] as int?) ?? 100).toList(),
-  'table:rule_change_requests': (p) => [
-    for (final r in _requests)
-      if (p['status'] == null || r['status'] == p['status']) r,
-  ],
+  // The board's two changes are both decided: nothing waits.
+  'rule_change_requests_pending': (p) => <Object?>[],
   'request_rule_change': (p) => {'request_id': 'rcr_new'},
   'decide_rule_change': (p) => {'status': p['p_approve'] == true ? 'approved' : 'rejected'},
 };

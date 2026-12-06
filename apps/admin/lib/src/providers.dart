@@ -25,6 +25,12 @@ final staffUserProvider = Provider<StaffUser>((ref) {
   return StaffUser(id: s?.userId ?? '', name: s?.name ?? '', role: s?.role?.label ?? '', email: s?.email ?? '');
 });
 
+/// Who is signed in (null when nobody). Page data that is kept between
+/// visits watches this, so signing out drops every cached figure and case.
+final signedInIdProvider = Provider<String?>(
+  (ref) => (ref.watch(staffSessionProvider).value ?? ref.read(adminAuthRepositoryProvider).current)?.userId,
+);
+
 /// The signed-in staff member's role, or null.
 final staffRoleProvider = Provider<StaffRole?>((ref) {
   return (ref.watch(staffSessionProvider).value ?? ref.read(adminAuthRepositoryProvider).current)?.role;

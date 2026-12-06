@@ -99,6 +99,9 @@ verify_jwt = true
 [functions.vendor-bank-account]
 verify_jwt = true
 
+[functions.stripe-dashboard-link]
+verify_jwt = true
+
 [functions.housekeeping]
 verify_jwt = false
 

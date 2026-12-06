@@ -193,12 +193,14 @@ final resourcesRepositoryProvider = Provider<ResourcesRepository>(
 
 /// Posts waiting for a check. The queue is not filtered by country on the
 /// server, so the screen filters by `country_code`.
-final resourcePostsProvider = FutureProvider<List<ResourcePost>>(
-  (ref) => ref.watch(resourcesRepositoryProvider).reviewQueue(),
-);
+final resourcePostsProvider = FutureProvider<List<ResourcePost>>((ref) {
+  ref.watch(signedInIdProvider);
+  return ref.watch(resourcesRepositoryProvider).reviewQueue();
+});
 
 /// "This month" figures for the chosen country (null = all).
 final resourcesStatsProvider = FutureProvider<ResourcesStats>((ref) {
+  ref.watch(signedInIdProvider);
   final country = ref.watch(countryFilterProvider);
   return ref.watch(resourcesRepositoryProvider).stats(countryCode: country?.dbCode);
 });
