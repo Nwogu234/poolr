@@ -1848,6 +1848,222 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vendorInviteRateLimited => 'You\'ve sent today\'s invites. Try again tomorrow.';
 
   @override
+  String get disputesTitle => 'Problems and disputes';
+
+  @override
+  String get disputesOpen => 'Open';
+
+  @override
+  String get disputesSettled => 'Settled';
+
+  @override
+  String disputesCaseLine(String vendor, String caseNumber) {
+    return '$vendor pool · case $caseNumber';
+  }
+
+  @override
+  String get disputesStatusReviewing => 'Reviewing';
+
+  @override
+  String get disputesStatusWaiting => 'Waiting';
+
+  @override
+  String disputesStatusReplied(String vendor) {
+    return '$vendor replied';
+  }
+
+  @override
+  String get disputesStepReported => 'You reported it';
+
+  @override
+  String disputesScreenshots(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count screenshots', one: '1 screenshot');
+    return '$_temp0';
+  }
+
+  @override
+  String disputesStepReplied(String vendor) {
+    return '$vendor replied';
+  }
+
+  @override
+  String disputesStepWaiting(String vendor) {
+    return '$vendor to reply';
+  }
+
+  @override
+  String disputesReplyBy(String date) {
+    return 'By $date';
+  }
+
+  @override
+  String get disputesStepReviewing => 'Poolr is reviewing';
+
+  @override
+  String get disputesStepPoolrReview => 'Poolr review';
+
+  @override
+  String disputesDecideBy(String date) {
+    return 'Now · we\'ll decide by $date';
+  }
+
+  @override
+  String get disputesStepDecision => 'Decision';
+
+  @override
+  String disputesHeld(String vendor) {
+    return '$vendor\'s payment for your seat is on hold until this is settled.';
+  }
+
+  @override
+  String get disputesAddEvidence => 'Add evidence';
+
+  @override
+  String get disputesMessage => 'Message';
+
+  @override
+  String disputesSettledLine(String vendor, String date) {
+    return '$vendor · settled $date';
+  }
+
+  @override
+  String disputesRefunded(String amount) {
+    return '$amount refunded';
+  }
+
+  @override
+  String get disputesClosed => 'Closed';
+
+  @override
+  String get disputesWithdrawn => 'Withdrawn';
+
+  @override
+  String get disputesReportCta => 'Report a problem';
+
+  @override
+  String get disputesTryVendorFirst => 'Try the vendor first? Poolr steps in if it isn\'t sorted.';
+
+  @override
+  String get disputesEmpty => 'No problems reported.';
+
+  @override
+  String disputesMessageTitle(String caseNumber) {
+    return 'Message about case $caseNumber';
+  }
+
+  @override
+  String get disputesMessageHint => 'Write your message';
+
+  @override
+  String get disputesMessageSent => 'Message sent';
+
+  @override
+  String disputesStepNoReply(String vendor) {
+    return 'No reply from $vendor';
+  }
+
+  @override
+  String get reportProblemTitle => 'Report a problem';
+
+  @override
+  String get reportProblemWhichPool => 'Which pool?';
+
+  @override
+  String reportProblemPoolLine(String price, String month) {
+    return '$price/month · live since $month';
+  }
+
+  @override
+  String reportProblemPoolPrice(String price) {
+    return '$price/month';
+  }
+
+  @override
+  String get reportProblemWhatWentWrong => 'What went wrong?';
+
+  @override
+  String get reportProblemNotAsDescribed => 'Not as described';
+
+  @override
+  String get reportProblemNotDelivered => 'Not delivered';
+
+  @override
+  String get reportProblemChargedWrongly => 'Charged wrongly';
+
+  @override
+  String get reportProblemPoorSupport => 'Poor support';
+
+  @override
+  String get reportProblemSomethingElse => 'Something else';
+
+  @override
+  String get reportProblemTellUs => 'Tell us what happened';
+
+  @override
+  String get reportProblemTypeOrSpeak => 'Type or speak';
+
+  @override
+  String get reportProblemSpeak => 'Speak instead';
+
+  @override
+  String get reportProblemAddProof => 'Add proof (optional)';
+
+  @override
+  String get reportProblemAddProofButton => 'Add screenshots or emails';
+
+  @override
+  String get reportProblemPutRight => 'What would put it right?';
+
+  @override
+  String get reportProblemGiveWhatPromised => 'Give me what was promised';
+
+  @override
+  String get reportProblemRefundThisMonth => 'Refund this month';
+
+  @override
+  String get reportProblemLeaveFree => 'Let me leave the pool for free';
+
+  @override
+  String reportProblemSend(String vendor) {
+    return 'Send to $vendor and Poolr';
+  }
+
+  @override
+  String reportProblemReplyNote(String vendor, int days) {
+    String _temp0 = intl.Intl.pluralLogic(days, locale: localeName, other: '$days working days', one: '1 working day');
+    return '$vendor has $_temp0 to reply. Their payment is held meanwhile.';
+  }
+
+  @override
+  String reportProblemSent(String vendor, int number) {
+    return 'Sent to $vendor and Poolr. Your case number is $number.';
+  }
+
+  @override
+  String get reportProblemRateLimited => 'You\'ve reported a lot of problems today. Try again tomorrow.';
+
+  @override
+  String get reportProblemAlreadyOpen => 'There\'s already an open problem for this pool.';
+
+  @override
+  String get reportProblemNotReportable =>
+      'You can report a problem on a pool you\'re in, or one you left in the last 90 days.';
+
+  @override
+  String get reportProblemNotSent => 'That didn\'t send. Try again.';
+
+  @override
+  String reportProblemRemoveFile(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String get nextPoolOnList => 'You\'re on the list. We\'ll tell you if a seat frees up.';
+
+  @override
+  String get nextPoolListFailed => 'We couldn\'t add you to the list. Please try again.';
+
+  @override
   String get reauthTitle => 'Confirm it\'s you';
 
   @override
