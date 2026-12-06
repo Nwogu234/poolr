@@ -152,10 +152,10 @@ void main() {
   group('FakeAuthRepository', () {
     test('email code sign-in, reauth keeps the same user, sign-out', () async {
       final auth = FakeAuthRepository();
-      await auth.signInWithOtp('tom@payflow.co.uk', shouldCreateUser: false);
-      expect(auth.codesSentTo, ['tom@payflow.co.uk']);
-      expect(() => auth.verifyOtp('tom@payflow.co.uk', '000000'), throwsA(isA<PoolrRpcException>()));
-      final s = await auth.verifyOtp('tom@payflow.co.uk', '123456');
+      await auth.signInWithOtp('tom@payflow.example.com', shouldCreateUser: false);
+      expect(auth.codesSentTo, ['tom@payflow.example.com']);
+      expect(() => auth.verifyOtp('tom@payflow.example.com', '000000'), throwsA(isA<PoolrRpcException>()));
+      final s = await auth.verifyOtp('tom@payflow.example.com', '123456');
       await auth.sendReauthCode();
       await auth.confirmReauthCode('123456');
       expect(auth.current!.userId, s.userId);

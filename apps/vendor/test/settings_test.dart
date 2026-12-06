@@ -52,7 +52,7 @@ void _asSupport(FakePoolrApi api, FakeAuthRepository auth) {
     ..onRpc('vendor_settings', (_) => {...sampleVendorSettingsJson(), 'invites': <Object?>[], 'bank': null});
 }
 
-Future<void> _openInvite(WidgetTester tester, {String email = 'sam@payflow.co.uk'}) async {
+Future<void> _openInvite(WidgetTester tester, {String email = 'sam@payflow.example.com'}) async {
   await tester.tap(find.text('+ Invite someone'));
   await tester.pumpAndSettle();
   await tester.enterText(find.descendant(of: find.byType(InviteDialog), matching: find.byType(TextField)), email);
@@ -79,7 +79,7 @@ void main() {
           {'kind': 'pool.kicked_off', 'push': null, 'email': null},
         ],
         vendor: _owner,
-        email: 'tom@payflow.co.uk',
+        email: 'tom@payflow.example.com',
       );
       expect(
         [for (final n in s.notifications) (n.key, n.on)],
@@ -94,7 +94,7 @@ void main() {
           {'kind': 'payout.paid', 'push': false, 'email': false},
         ],
         vendor: _owner,
-        email: 'tom@payflow.co.uk',
+        email: 'tom@payflow.example.com',
       );
       expect(s.businessName, 'Payflow Ltd');
       expect(s.companyNumber, '12345678');
@@ -160,7 +160,7 @@ void main() {
           status: 'approved',
           role: 'support',
         ),
-        email: 'priya@payflow.co.uk',
+        email: 'priya@payflow.example.com',
       );
       expect(s.address, isNull);
       expect(s.vatNumber, isNull);
@@ -331,10 +331,10 @@ void main() {
     // The backend asked for a recent sign-in: a code goes to the signed-in person.
     expect(find.byType(ConfirmCodeDialog), findsOneWidget);
     expect(
-      find.text("We've sent a code to tom@payflow.co.uk to confirm this change.", findRichText: true),
+      find.text("We've sent a code to tom@payflow.example.com to confirm this change.", findRichText: true),
       findsOneWidget,
     );
-    expect(app.auth.codesSentTo, ['tom@payflow.co.uk']);
+    expect(app.auth.codesSentTo, ['tom@payflow.example.com']);
 
     await tester.enterText(
       find.descendant(of: find.byType(ConfirmCodeDialog), matching: find.byType(TextField)),
@@ -356,9 +356,10 @@ void main() {
         if (c.$2 == 'invite_vendor_teammate') c.$3,
     ];
     expect(invites, [
-      for (var i = 0; i < 2; i++) {'p_vendor_id': sampleVendorId, 'p_email': 'sam@payflow.co.uk', 'p_role': 'finance'},
+      for (var i = 0; i < 2; i++)
+        {'p_vendor_id': sampleVendorId, 'p_email': 'sam@payflow.example.com', 'p_role': 'finance'},
     ]);
-    expect(find.text('Invite sent to sam@payflow.co.uk.'), findsOneWidget);
+    expect(find.text('Invite sent to sam@payflow.example.com.'), findsOneWidget);
     await expectScreen(tester, 'settings_wire_invite_sent');
   });
 
@@ -370,7 +371,7 @@ void main() {
       setUp: (api, _) =>
           api.failRpc('invite_vendor_teammate', 'INVALID_INPUT', hint: 'Please check the email address.'),
     );
-    await _openInvite(tester, email: 'sam@payflow.co');
+    await _openInvite(tester, email: 'sam@payflow.example');
     await tester.tap(find.text('Send invite'));
     await tester.pumpAndSettle();
     expect(find.byType(InviteDialog), findsOneWidget);

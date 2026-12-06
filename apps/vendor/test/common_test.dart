@@ -40,7 +40,7 @@ void main() {
     await tester.tap(find.text('Change'));
     await tester.pumpAndSettle();
     expect(find.byType(ConfirmCodeDialog), findsOneWidget);
-    expect(backend.auth.codesSentTo, ['tom@payflow.co.uk']);
+    expect(backend.auth.codesSentTo, ['tom@payflow.example.com']);
 
     await tester.enterText(find.byType(TextField), '000000');
     await tester.pumpAndSettle();

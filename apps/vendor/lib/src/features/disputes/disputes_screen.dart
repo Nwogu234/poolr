@@ -11,9 +11,6 @@ import '../../common/portal_widgets.dart';
 import 'disputes_data.dart';
 import 'disputes_repository.dart';
 
-/// Opens a case file's signed link.
-// TODO(shared): apps/vendor has no url_launcher; once it does, default to
-// `launchUrl(uri, mode: LaunchMode.externalApplication)`.
 /// Hosts an evidence link may come from: Poolr's own Supabase storage only.
 /// Anything else is refused, even if the server sent it.
 final evidenceHostProvider = Provider<String>((ref) => Uri.parse(const PoolrSupabaseConfig.fromEnvironment().url).host);

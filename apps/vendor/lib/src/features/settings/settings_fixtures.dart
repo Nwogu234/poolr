@@ -12,7 +12,7 @@ Map<String, Object?> sampleVendorSettingsJson() => {
     'country_code': 'GB',
     'address': '12 Wellington St, Leeds LS1 4DL',
     'vat_number': 'GB 123 4567 89',
-    'website': 'https://payflow.co.uk',
+    'website': 'https://payflow.example.com',
     'companies_house_checked': true,
     'id_verified': true,
   },

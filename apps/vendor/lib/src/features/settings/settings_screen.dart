@@ -602,9 +602,9 @@ class _BankCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // The card only shows with a bank, which support never gets; the role is
-    // checked again so the change link is owner and finance only.
+    // checked again so the change link is owner only (Backend: finance gets
+    // NOT_ALLOWED).
     final role = ref.watch(currentVendorProvider)?.role;
-    // Changing the bank is owner only (Backend: finance gets NOT_ALLOWED).
     final canChange = role == 'owner';
     return _Card(
       title: 'Payouts and bank',
