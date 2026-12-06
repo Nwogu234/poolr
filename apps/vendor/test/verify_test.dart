@@ -346,6 +346,7 @@ void main() {
       );
       expect(find.text('raw text that must not show'), findsNothing);
       expect(app.router.state.uri.path, Routes.signUpBank);
+      await expectScreen(tester, 'verify_wire_bank_in_stripe');
     });
   });
 

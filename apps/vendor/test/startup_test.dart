@@ -45,5 +45,6 @@ void main() {
       find.text("This build isn't set up. Poolr needs to set its server address before it can run."),
       findsOneWidget,
     );
+    await expectLater(find.byType(NotSetUpApp), matchesGoldenFile('goldens/not_set_up.png'));
   });
 }
