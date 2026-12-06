@@ -8,16 +8,29 @@ import 'package:poolr_core/poolr_core.dart';
 import 'package:poolr_ui/poolr_ui.dart';
 
 import '../../l10n.dart';
+import '../../providers.dart';
 import '../../routes.dart';
 import '../../widgets/flow_scaffold.dart';
 import 'onboarding_controller.dart';
 
 /// O3. Six-digit email code, with a resend countdown. Also used on the web
-/// sign-up path from an invite.
+/// sign-up path from an invite, and (C5) as "Confirm it's you" before a
+/// sensitive change: see [EmailCodeScreen.reauth].
 class EmailCodeScreen extends ConsumerStatefulWidget {
-  const EmailCodeScreen({super.key, this.resendAfter = const Duration(seconds: 60)});
+  const EmailCodeScreen({super.key, this.resendAfter = const Duration(seconds: 60)}) : reauthEmail = null;
+
+  /// C5 "Confirm it's you" for the signed-in user at [email]. The code has
+  /// already been sent. Pops true once the account repository confirms a
+  /// fresh session, false on back.
+  const EmailCodeScreen.reauth({super.key, required String email, this.resendAfter = const Duration(seconds: 60)})
+    : reauthEmail = email;
 
   final Duration resendAfter;
+
+  /// Set in "Confirm it's you" mode.
+  final String? reauthEmail;
+
+  bool get isReauth => reauthEmail != null;
 
   @override
   ConsumerState<EmailCodeScreen> createState() => _EmailCodeScreenState();
@@ -57,11 +70,33 @@ class _EmailCodeScreenState extends ConsumerState<EmailCodeScreen> {
   }
 
   Future<void> _resend() async {
-    await ref.read(onboardingProvider.notifier).sendCode();
+    if (widget.isReauth) {
+      await ref.read(accountRepositoryProvider).sendReauthCode();
+    } else {
+      await ref.read(onboardingProvider.notifier).sendCode();
+    }
+    if (!mounted) return;
     setState(_startCountdown);
   }
 
+  Future<void> _confirmReauth() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(accountRepositoryProvider).confirmReauthCode(_code.text);
+      if (mounted) Navigator.of(context).pop(true);
+    } on AuthCodeException {
+      if (mounted) setState(() => _error = context.l10n.codeWrong);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _confirm() async {
+    if (widget.isReauth) return _confirmReauth();
     final state = ref.read(onboardingProvider);
     setState(() {
       _busy = true;
@@ -90,48 +125,87 @@ class _EmailCodeScreenState extends ConsumerState<EmailCodeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.isReauth) return _reauthBody(context);
     final l10n = context.l10n;
     final state = ref.watch(onboardingProvider);
     final web = state.path == EntryPath.webInvite;
-    final m = _secondsLeft ~/ 60;
-    final s = (_secondsLeft % 60).toString().padLeft(2, '0');
     return FlowScaffold(
       step: web || state.path == EntryPath.signIn ? null : 1,
       stepLabel: web ? l10n.webStepLabel : null,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          FlowHeading(
+          ..._content(
+            l10n,
             title: l10n.checkEmailTitle,
-            subtitleSpans: [
-              TextSpan(text: l10n.checkEmailSub1),
-              TextSpan(
-                text: state.email,
-                style: const TextStyle(fontWeight: FontWeight.w700, color: PoolrColors.navy),
-              ),
-              TextSpan(text: l10n.checkEmailSub2),
-            ],
-          ),
-          const SizedBox(height: 24),
-          _CodeBoxes(controller: _code, focusNode: _focus, label: l10n.codeFieldLabel, onComplete: _confirm),
-          if (_error != null) ...[
-            const SizedBox(height: 10),
-            Text(_error!, style: PoolrType.caption.copyWith(color: PoolrColors.red)),
-          ],
-          const SizedBox(height: 14),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(l10n.didntGetIt, style: PoolrType.bodySm.copyWith(color: PoolrColors.slate)),
-              PoolrLink(label: l10n.sendAgain, onPressed: _secondsLeft == 0 ? _resend : null),
-              if (_secondsLeft > 0)
-                Text(l10n.sendAgainIn('$m:$s'), style: PoolrType.bodySm.copyWith(color: PoolrColors.slate)),
-            ],
+            sub1: l10n.checkEmailSub1,
+            email: state.email,
+            sub2: l10n.checkEmailSub2,
           ),
         ],
       ),
       bottom: PoolrButton(label: l10n.confirm, onPressed: _code.text.length == 6 && !_busy ? _confirm : null),
     );
+  }
+
+  /// C5 "Confirm it's you": the same screen with its own title and line, no
+  /// step bars; back pops false.
+  Widget _reauthBody(BuildContext context) {
+    final l10n = context.l10n;
+    return FlowScaffold(
+      onBack: () => Navigator.of(context).pop(false),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: _content(
+          l10n,
+          title: l10n.reauthTitle,
+          sub1: l10n.reauthSub1,
+          email: widget.reauthEmail!,
+          sub2: l10n.reauthSub2,
+        ),
+      ),
+      bottom: PoolrButton(label: l10n.confirm, onPressed: _code.text.length == 6 && !_busy ? _confirm : null),
+    );
+  }
+
+  List<Widget> _content(
+    AppLocalizations l10n, {
+    required String title,
+    required String sub1,
+    required String email,
+    required String sub2,
+  }) {
+    final m = _secondsLeft ~/ 60;
+    final s = (_secondsLeft % 60).toString().padLeft(2, '0');
+    return [
+      FlowHeading(
+        title: title,
+        subtitleSpans: [
+          TextSpan(text: sub1),
+          TextSpan(
+            text: email,
+            style: const TextStyle(fontWeight: FontWeight.w700, color: PoolrColors.navy),
+          ),
+          TextSpan(text: sub2),
+        ],
+      ),
+      const SizedBox(height: 24),
+      _CodeBoxes(controller: _code, focusNode: _focus, label: l10n.codeFieldLabel, onComplete: _confirm),
+      if (_error != null) ...[
+        const SizedBox(height: 10),
+        Text(_error!, style: PoolrType.caption.copyWith(color: PoolrColors.red)),
+      ],
+      const SizedBox(height: 14),
+      Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(l10n.didntGetIt, style: PoolrType.bodySm.copyWith(color: PoolrColors.slate)),
+          PoolrLink(label: l10n.sendAgain, onPressed: _secondsLeft == 0 ? _resend : null),
+          if (_secondsLeft > 0)
+            Text(l10n.sendAgainIn('$m:$s'), style: PoolrType.bodySm.copyWith(color: PoolrColors.slate)),
+        ],
+      ),
+    ];
   }
 }
 

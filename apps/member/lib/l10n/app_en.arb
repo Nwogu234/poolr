@@ -1927,5 +1927,8 @@
   "vendorEmailHint": "name@company.com",
   "vendorInviteThanks": "Thanks, we'll let them know.",
   "vendorInviteBadEmail": "Check the email address.",
-  "vendorInviteRateLimited": "You've sent today's invites. Try again tomorrow."
+  "vendorInviteRateLimited": "You've sent today's invites. Try again tomorrow.",
+  "reauthTitle": "Confirm it's you",
+  "reauthSub1": "We've sent a code to ",
+  "reauthSub2": " to confirm this change."
 }
