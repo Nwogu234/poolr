@@ -11,7 +11,7 @@ Legend for "Read by": **self** = the signed-in user, **biz** = members of that b
 | Table | Key fields | Read by |
 | --- | --- | --- |
 | `profiles` | `id` (= auth user), `full_name`, `avatar_path`, `job_title`, `phone`, `standing` (member/trusted/long_standing), `is_pro`, `frozen`, `banned` | self; first name + avatar visible to pool/vendor via `pool_members_v` |
-| `businesses` | `id`, `name`, `country_code`, `company_number`, `sector`, `size_band`, `postcode`, `logo_path`, `verified_at` | biz, staff |
+| `businesses` | `id`, `name`, `country_code`, `company_number`, `sector`, `size_band`, `postcode`, `logo_path`, `verified_at`, `invoice_email` | biz, staff |
 | `business_members` | `business_id`, `user_id`, `role` (owner/can_join/invoices_only), `monthly_limit_minor` | biz |
 | `team_invites` | `id`, `business_id` or `vendor_id`, `email`, `member_role` / `vendor_role`, `monthly_limit_minor`, `expires_at`, `accepted_at` | the invited email, the team owner, staff |
 | `member_interests` | `user_id`, `category_id` | self |
@@ -46,8 +46,8 @@ Legend for "Read by": **self** = the signed-in user, **biz** = members of that b
 | `pools` | `id`, `product_id`, `number` (Pool #n per product), `status` (forming/live/ended/closed/merged), `share_slug`, `started_at`, `ends_at`, `current_price_minor`, `protected_price_minor`, `protected_until`, `merged_into`, `created_by` | public for forming pools of live products (to join); pool, vendor, staff for the rest |
 | `pool_seats` | `id`, `pool_id`, `business_id`, `joined_by`, `status` (pledged/active/notice/left/removed/cancelled), `payment_method_id`, `pledged_at`, `activated_at`, `notice_at`, `leaves_at`, `left_at`, `setup_confirmed_at`, `committed_until` | biz for own seats; pool sees other seats via `pool_members_v` (business name, first name, joined date, status only) |
 | `seat_waitlist` | `product_id`, `business_id`, `is_pro`, `created_at` | biz |
-| `pool_comments` | `id`, `pool_id`, `parent_id`, `author_id`, `business_id`, `as_vendor`, `body`, `is_question`, `answered_at`, `pinned`, `deleted_at` | pool, vendor, staff |
-| `pool_comment_likes` | `comment_id`, `user_id` | pool |
+| `pool_comments` | `id`, `pool_id`, `parent_id`, `author_id`, `business_id`, `as_vendor`, `as_poolr`, `body`, `is_question`, `answered_at`, `pinned`, `edited_at`, `deleted_at` | no direct reads; `pool_comments()` RPC (pool, vendor, staff) |
+| `pool_comment_likes` | `comment_id`, `user_id` | via `pool_comments()` |
 
 Cross-business reads are RPCs, not views: `my_pools(p_business_id)`, `pool_members(p_pool_id)` (business name, logo, first name, standing, status, joined date, `is_mine`). Members read their own `charges` directly (column grant hides `fee_minor` and `vendor_minor`). Realtime: subscribe to `pool_events` for a pool (kind + seats_now only) and re-fetch.
 
