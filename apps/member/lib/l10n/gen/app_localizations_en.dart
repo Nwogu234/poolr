@@ -1846,4 +1846,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vendorInviteRateLimited => 'You\'ve sent today\'s invites. Try again tomorrow.';
+
+  @override
+  String get addCardTitle => 'Add a card';
+
+  @override
+  String get addCardApplePay => 'Apple Pay';
+
+  @override
+  String get addCardGooglePay => 'Google Pay';
+
+  @override
+  String get addCardOr => 'or enter card details';
+
+  @override
+  String get addCardNumber => 'Card number';
+
+  @override
+  String get addCardNumberHint => '1234 5678 9012 3456';
+
+  @override
+  String get addCardExpiry => 'Expiry';
+
+  @override
+  String get addCardExpiryHint => 'MM / YY';
+
+  @override
+  String get addCardCvc => 'Security code';
+
+  @override
+  String get addCardCvcHint => '3 digits';
+
+  @override
+  String get addCardName => 'Name on card';
+
+  @override
+  String get addCardNameHint => 'As it appears on the card';
+
+  @override
+  String get addCardPostcode => 'Billing postcode';
+
+  @override
+  String get addCardPostcodeHint => 'LS1 4AP';
+
+  @override
+  String get addCardDefault => 'Make this my default card';
+
+  @override
+  String get addCardDefaultBody => 'New pools will use it. Live pools stay on their card.';
+
+  @override
+  String get addCardSave => 'Save card';
+
+  @override
+  String get addCardHoldNote => 'We\'ll check the card with a £0 hold. Nothing is charged.';
+
+  @override
+  String get addCardFailed => 'We couldn\'t save this card. Check the details and try again.';
 }

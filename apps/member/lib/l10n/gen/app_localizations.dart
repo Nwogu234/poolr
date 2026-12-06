@@ -2859,6 +2859,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'ve sent today\'s invites. Try again tomorrow.'**
   String get vendorInviteRateLimited;
+
+  /// No description provided for @addCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a card'**
+  String get addCardTitle;
+
+  /// No description provided for @addCardApplePay.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Pay'**
+  String get addCardApplePay;
+
+  /// No description provided for @addCardGooglePay.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Pay'**
+  String get addCardGooglePay;
+
+  /// No description provided for @addCardOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or enter card details'**
+  String get addCardOr;
+
+  /// No description provided for @addCardNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Card number'**
+  String get addCardNumber;
+
+  /// No description provided for @addCardNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'1234 5678 9012 3456'**
+  String get addCardNumberHint;
+
+  /// No description provided for @addCardExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry'**
+  String get addCardExpiry;
+
+  /// No description provided for @addCardExpiryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'MM / YY'**
+  String get addCardExpiryHint;
+
+  /// No description provided for @addCardCvc.
+  ///
+  /// In en, this message translates to:
+  /// **'Security code'**
+  String get addCardCvc;
+
+  /// No description provided for @addCardCvcHint.
+  ///
+  /// In en, this message translates to:
+  /// **'3 digits'**
+  String get addCardCvcHint;
+
+  /// No description provided for @addCardName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name on card'**
+  String get addCardName;
+
+  /// No description provided for @addCardNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'As it appears on the card'**
+  String get addCardNameHint;
+
+  /// No description provided for @addCardPostcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Billing postcode'**
+  String get addCardPostcode;
+
+  /// No description provided for @addCardPostcodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'LS1 4AP'**
+  String get addCardPostcodeHint;
+
+  /// No description provided for @addCardDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this my default card'**
+  String get addCardDefault;
+
+  /// No description provided for @addCardDefaultBody.
+  ///
+  /// In en, this message translates to:
+  /// **'New pools will use it. Live pools stay on their card.'**
+  String get addCardDefaultBody;
+
+  /// No description provided for @addCardSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save card'**
+  String get addCardSave;
+
+  /// No description provided for @addCardHoldNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll check the card with a £0 hold. Nothing is charged.'**
+  String get addCardHoldNote;
+
+  /// No description provided for @addCardFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t save this card. Check the details and try again.'**
+  String get addCardFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
