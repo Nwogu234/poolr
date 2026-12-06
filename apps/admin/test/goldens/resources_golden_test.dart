@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:poolr_admin/src/routes.dart';
 
 import '../helpers.dart';
@@ -18,11 +19,15 @@ void main() {
 
   testWidgets('A6 nothing left to check', (tester) async {
     await pumpAdminApp(tester, location: Routes.resources);
-    await tester.tap(find.bySemanticsLabel('Reject').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('Reject'));
-    await tester.pump(const Duration(seconds: 10));
-    await tester.pumpAndSettle();
+    for (final which in [find.bySemanticsLabel('Reject').last, find.bySemanticsLabel('Reject')]) {
+      await tester.tap(which);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Not a fit for the feed.');
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Reject').last);
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+    }
     await expectScreen(tester, 'a6_resources_empty');
   });
 }
