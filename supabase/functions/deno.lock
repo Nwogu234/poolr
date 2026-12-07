@@ -3,10 +3,10 @@
   "specifiers": {
     "jsr:@std/assert@1": "1.0.19",
     "jsr:@std/internal@^1.0.12": "1.0.14",
-    "npm:@anthropic-ai/sdk@^1.17.0": "1.17.0",
-    "npm:@supabase/supabase-js@2": "2.120.0",
-    "npm:postgres@3": "3.4.10",
-    "npm:stripe@17": "17.7.0"
+    "npm:@anthropic-ai/sdk@1.17.0": "1.17.0",
+    "npm:@supabase/supabase-js@2.120.0": "2.120.0",
+    "npm:postgres@3.4.10": "3.4.10",
+    "npm:stripe@17.7.0": "17.7.0"
   },
   "jsr": {
     "@std/assert@1.0.19": {
@@ -251,10 +251,10 @@
   },
   "workspace": {
     "dependencies": [
-      "npm:@anthropic-ai/sdk@^1.17.0",
-      "npm:@supabase/supabase-js@2",
-      "npm:postgres@3",
-      "npm:stripe@17"
+      "npm:@anthropic-ai/sdk@1.17.0",
+      "npm:@supabase/supabase-js@2.120.0",
+      "npm:postgres@3.4.10",
+      "npm:stripe@17.7.0"
     ]
   }
 }
