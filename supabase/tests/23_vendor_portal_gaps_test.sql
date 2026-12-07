@@ -1,6 +1,10 @@
 -- Vendor portal gaps: payouts details, dashboard counts, leave dates, inspector name, audit actor, alert de-dupe.
 begin;
 create extension if not exists pgtap with schema extensions;
+-- Test-only, rolled back: pgTAP and pg_temp helpers are created after the
+-- global "no execute for PUBLIC" default (migration 0030), so open them here.
+grant execute on all functions in schema extensions to public;
+alter default privileges for role postgres grant execute on functions to public;
 select plan(14);
 
 insert into auth.users (id, email)

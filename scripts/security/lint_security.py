@@ -9,6 +9,11 @@ Fast static checks that run on every pull request, with no database needed:
     META001 a policy or function trusts user_metadata (users can edit it)
     GRANT001 a privilege is granted to anon (needs a reviewed marker)
     POL001  a policy allows everything: using (true) / with check (true)
+    EXEC001 a function in public or private stays executable by PUBLIC (so by
+            anon): no global "alter default privileges ... revoke execute on
+            functions from public" before it (one "in schema" can't do it), no
+            revoke from public naming it (directly or in a format() loop), and
+            no "revoke ... on all functions in schema" after it
 
   App code (apps/, packages/)
     KEY001  a server-only secret appears in code that ships to users
@@ -86,6 +91,20 @@ FUNCTION = re.compile(
 GRANT_ANON = re.compile(r"\bgrant\b[^;]*?\bto\b[^;]*\banon\b[^;]*;", re.I | re.S)
 POLICY = re.compile(r"\bcreate\s+policy\b[^;]*;", re.I | re.S)
 OPEN_POLICY = re.compile(r"\b(using|with\s+check)\s*\(\s*true\s*\)", re.I)
+FUNC_NAME = re.compile(rf"\bcreate\s+(?:or\s+replace\s+)?function\s+{QUALIFIED}", re.I)
+# Only a default with no "in schema" removes PUBLIC's built-in execute.
+GLOBAL_DEFAULT_REVOKE = re.compile(
+    r"\balter\s+default\s+privileges\s+(?:for\s+(?:role|user)\s+\S+\s+)?revoke\s+(?:execute|all)(?:\s+privileges)?"
+    r"\s+on\s+functions\s+from\s+[^;]*\bpublic\b[^;]*;", re.I | re.S)
+SCHEMA_REVOKE = re.compile(
+    rf"\brevoke\s+(?:execute|all)(?:\s+privileges)?\s+on\s+all\s+functions\s+in\s+schema\s+(?P<schema>{IDENT})"
+    r"\s+from\s+[^;]*\bpublic\b[^;]*;", re.I | re.S)
+FUNC_REVOKE = re.compile(
+    rf"\brevoke\s+(?:execute|all)(?:\s+privileges)?\s+on\s+function\s+(?P<list>[^;]*?)\s+from\s+(?P<who>[^;]*);",
+    re.I | re.S)
+DO_BLOCK = re.compile(r"\bdo\s+\$(?P<tag>[A-Za-z0-9_]*)\$(?P<body>.*?)\$(?P=tag)\$", re.I | re.S)
+DYNAMIC_REVOKE = re.compile(
+    rf"revoke\s+(?:execute|all)(?:\s+privileges)?\s+on\s+function\s+(?P<schema>{IDENT})\.%s\s+from\s+[^']*\bpublic\b", re.I)
 USER_METADATA = re.compile(r"\b(raw_)?user_meta(_)?data\b", re.I)
 
 
@@ -99,8 +118,13 @@ def lint_sql(files: list[Path], root: Path) -> list[Finding]:
     findings: list[Finding] = []
     created: dict[tuple[str, str], tuple[str, int, bool]] = {}
     rls: set[tuple[str, str]] = set()
+    # EXEC001 bookkeeping; positions are (file index, offset) so order is total.
+    funcs: list[tuple[tuple[int, int], str, str, str, int, bool]] = []
+    global_revoke: list[tuple[int, int]] = []
+    schema_revoke: dict[str, list[tuple[int, int]]] = {}
+    func_revoke: dict[tuple[str, str], list[tuple[int, int]]] = {}
 
-    for path in files:
+    for fi, path in enumerate(files):
         raw = path.read_text(encoding="utf-8")
         raw_lines = raw.splitlines() or [""]
         text = _strip_sql_comments(raw)
@@ -139,8 +163,41 @@ def lint_sql(files: list[Path], root: Path) -> list[Finding]:
             if o:
                 add("POL001", m.start() + o.start(), "policy allows every row; scope it or mark it security-reviewed")
 
+        for m in FUNC_NAME.finditer(text):
+            schema = _norm(m.group("schema")) or "public"
+            if schema in ("public", "private"):
+                ln = _line_of(text, m.start())
+                funcs.append(((fi, m.start()), schema, _norm(m.group("name")), rel, ln,
+                              _reviewed(raw_lines, min(ln - 1, len(raw_lines) - 1))))
+        for m in GLOBAL_DEFAULT_REVOKE.finditer(text):
+            if not re.search(r"\bin\s+schema\b", m.group(0), re.I):
+                global_revoke.append((fi, m.start()))
+        for m in SCHEMA_REVOKE.finditer(text):
+            schema_revoke.setdefault(_norm(m.group("schema")), []).append((fi, m.start()))
+        for m in FUNC_REVOKE.finditer(text):
+            if not re.search(r"\bpublic\b", m.group("who"), re.I):
+                continue
+            for q in re.finditer(QUALIFIED, re.sub(r"\([^)]*\)", "", m.group("list"))):
+                key = (_norm(q.group("schema")) or "public", _norm(q.group("name")))
+                func_revoke.setdefault(key, []).append((fi, m.start()))
+
+        for d in DO_BLOCK.finditer(text):
+            for r in DYNAMIC_REVOKE.finditer(d.group("body")):
+                schema = _norm(r.group("schema"))
+                for q in re.finditer(rf"'(?P<name>{IDENT})\s*\(", d.group("body")):
+                    func_revoke.setdefault((schema, _norm(q.group("name"))), []).append((fi, d.start()))
+
         for m in GRANT_ANON.finditer(text):
             add("GRANT001", m.start(), "privilege granted to anon (signed-out visitors); mark it security-reviewed")
+
+    for pos, schema, name, rel, ln, reviewed in funcs:
+        if reviewed or any(g < pos for g in global_revoke):
+            continue
+        # create or replace keeps an existing ACL, so a revoke before counts too
+        if func_revoke.get((schema, name)) or any(r > pos for r in schema_revoke.get(schema, [])):
+            continue
+        findings.append(Finding("EXEC001", rel, ln,
+                                f"function {schema}.{name} stays executable by PUBLIC (so anon); revoke execute from public"))
 
     for key, (rel, ln, reviewed) in sorted(created.items()):
         if key not in rls and not reviewed:

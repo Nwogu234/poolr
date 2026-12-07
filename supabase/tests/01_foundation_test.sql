@@ -1,6 +1,10 @@
 -- Foundation: rules seeded, private data closed, staff-only tables closed.
 begin;
 create extension if not exists pgtap with schema extensions;
+-- Test-only, rolled back: pgTAP and pg_temp helpers are created after the
+-- global "no execute for PUBLIC" default (migration 0030), so open them here.
+grant execute on all functions in schema extensions to public;
+alter default privileges for role postgres grant execute on functions to public;
 select plan(7);
 
 select is((select value::text from public.rules where key = 'fee.standard_bps' and country_code is null), '1000', 'standard fee seeded at 10%');
