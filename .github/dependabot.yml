@@ -17,3 +17,13 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+
+  # Edge Functions: exact versions in deno.json + deno.lock; Dependabot moves them.
+  - package-ecosystem: deno
+    directory: /supabase/functions
+    schedule:
+      interval: weekly
+    groups:
+      deno:
+        patterns: ["*"]
+    open-pull-requests-limit: 5
