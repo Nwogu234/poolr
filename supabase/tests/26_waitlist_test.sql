@@ -1,6 +1,10 @@
 -- Landing-page waitlist: sign-ups only through join_waitlist(), capped, no list reads.
 begin;
 create extension if not exists pgtap with schema extensions;
+-- Test-only, rolled back: pgTAP and pg_temp helpers are created after the
+-- global "no execute for PUBLIC" default (migration 0030), so open them here.
+grant execute on all functions in schema extensions to public;
+alter default privileges for role postgres grant execute on functions to public;
 select plan(9);
 
 select is_empty($$ select privilege_type from information_schema.role_table_grants

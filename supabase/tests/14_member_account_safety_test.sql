@@ -1,6 +1,10 @@
 -- Default card, team roles, data export payload and account deletion (C5).
 begin;
 create extension if not exists pgtap with schema extensions;
+-- Test-only, rolled back: pgTAP and pg_temp helpers are created after the
+-- global "no execute for PUBLIC" default (migration 0030), so open them here.
+grant execute on all functions in schema extensions to public;
+alter default privileges for role postgres grant execute on functions to public;
 select plan(22);
 
 insert into auth.users (id, email) values

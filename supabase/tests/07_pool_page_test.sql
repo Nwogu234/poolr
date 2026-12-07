@@ -1,6 +1,10 @@
 -- Pool page: comments, invite by email, payment history, My Pools summary, invoice email.
 begin;
 create extension if not exists pgtap with schema extensions;
+-- Test-only, rolled back: pgTAP and pg_temp helpers are created after the
+-- global "no execute for PUBLIC" default (migration 0030), so open them here.
+grant execute on all functions in schema extensions to public;
+alter default privileges for role postgres grant execute on functions to public;
 select plan(38);
 
 -- Fixture: an approved vendor with a live monthly deal (starts at 3: £24, 4: £22.50, 5: £20).

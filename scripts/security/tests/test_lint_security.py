@@ -28,6 +28,9 @@ class Repo:
 class SqlRules(unittest.TestCase):
     def setUp(self):
         self.repo = Repo()
+        # These tests are about other rules: start from the global execute revoke.
+        self.repo.write("supabase/migrations/0_defaults.sql",
+                        "alter default privileges for role postgres revoke execute on functions from public;\n")
 
     def tearDown(self):
         self.repo.close()
@@ -127,6 +130,68 @@ class SqlRules(unittest.TestCase):
             as $$ select count(*) from public.waitlist $$;
         """)
         self.assertEqual(self.repo.rules(), ["GRANT001", "POL001"])
+
+
+class ExecRules(unittest.TestCase):
+    def setUp(self):
+        self.repo = Repo()
+
+    def tearDown(self):
+        self.repo.close()
+
+    def mig(self, sql, name):
+        self.repo.write(f"supabase/migrations/{name}", sql)
+
+    def test_function_left_executable_by_public_is_flagged(self):
+        self.mig("create function private.f() returns int language sql as $$ select 1 $$;", "1_a.sql")
+        self.assertEqual(self.repo.rules(), ["EXEC001"])
+
+    def test_schema_scoped_default_does_not_count(self):
+        self.mig("""
+            alter default privileges in schema private revoke execute on functions from public;
+            create function private.f() returns int language sql as $$ select 1 $$;
+        """, "1_a.sql")
+        self.assertEqual(self.repo.rules(), ["EXEC001"])
+
+    def test_global_default_before_counts(self):
+        self.mig("alter default privileges for role postgres revoke execute on functions from public;", "1_a.sql")
+        self.mig("create function private.f() returns int language sql as $$ select 1 $$;", "2_b.sql")
+        self.assertEqual(self.repo.rules(), [])
+
+    def test_global_default_after_does_not_count(self):
+        self.mig("create function private.f() returns int language sql as $$ select 1 $$;", "1_a.sql")
+        self.mig("alter default privileges for role postgres revoke execute on functions from public;", "2_b.sql")
+        self.assertEqual(self.repo.rules(), ["EXEC001"])
+
+    def test_explicit_revoke_counts(self):
+        self.mig("""
+            create function public.f(a int) returns int language sql as $$ select a $$;
+            revoke all on function public.f(int) from public, anon;
+        """, "1_a.sql")
+        self.assertEqual(self.repo.rules(), [])
+
+    def test_revoke_from_anon_only_does_not_count(self):
+        self.mig("""
+            create function public.f(a int) returns int language sql as $$ select a $$;
+            revoke all on function public.f(int) from anon;
+        """, "1_a.sql")
+        self.assertEqual(self.repo.rules(), ["EXEC001"])
+
+    def test_schema_wide_revoke_after_counts(self):
+        self.mig("create function private.f() returns int language sql as $$ select 1 $$;", "1_a.sql")
+        self.mig("revoke execute on all functions in schema private from public, anon;", "2_b.sql")
+        self.assertEqual(self.repo.rules(), [])
+
+    def test_format_loop_revoke_counts(self):
+        self.mig("""
+            create function public.f(a int) returns int language sql as $$ select a $$;
+            do $$ declare f text; begin
+              foreach f in array array['f(int)'] loop
+                execute format('revoke all on function public.%s from public, anon', f);
+              end loop;
+            end $$;
+        """, "1_a.sql")
+        self.assertEqual(self.repo.rules(), [])
 
 
 class ClientRules(unittest.TestCase):
