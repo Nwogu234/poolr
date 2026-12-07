@@ -15,12 +15,19 @@ Fast static checks that run on every pull request, with no database needed:
             revoke from public naming it (directly or in a format() loop), and
             no "revoke ... on all functions in schema" after it
 
+  Edge functions (supabase/functions/*, supabase/config.toml)
+    FN001   a function has no explicit verify_jwt line in supabase/config.toml
+    FN002   a function skips the sign-in check (verify_jwt = false) and has
+            no guard of its own: neither the cron secret check (requireCron)
+            nor a Stripe signature check (needs a reviewed marker otherwise)
+
   App code (apps/, packages/)
     KEY001  a server-only secret appears in code that ships to users
 
 A finding can be accepted by putting this on the same line or the line above:
     -- security-reviewed: <why this is safe>        (SQL)
     // security-reviewed: <why this is safe>        (Dart and others)
+    # security-reviewed: <why this is safe>         (config.toml)
 
 Exit code 1 when there are findings.
 """
@@ -229,9 +236,68 @@ def lint_client(root: Path) -> list[Finding]:
     return findings
 
 
+FUNCTION_BLOCK = re.compile(r"^\s*\[functions\.(?P<name>[A-Za-z0-9_-]+)\]\s*(#.*)?$")
+ANY_BLOCK = re.compile(r"^\s*\[")
+VERIFY_JWT = re.compile(r"^\s*verify_jwt\s*=\s*(?P<value>true|false)\b")
+OWN_GUARD = re.compile(r"\brequireCron\s*\(|\bconstructEvent(?:Async)?\s*\(")
+
+
+def _strip_ts_comments(text: str) -> str:
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    return re.sub(r"(?m)(^|\s)//[^\n]*", "", text)
+
+
+def lint_functions(root: Path) -> list[Finding]:
+    """Every edge function says in config.toml whether the platform checks the
+    caller's sign-in, and one that switches the check off carries its own."""
+    findings: list[Finding] = []
+    base = root / "supabase" / "functions"
+    if not base.is_dir():
+        return findings
+    names = sorted(p.name for p in base.iterdir()
+                   if p.is_dir() and not p.name.startswith(("_", ".")) and (p / "index.ts").is_file())
+    config = root / "supabase" / "config.toml"
+    try:
+        lines = config.read_text(encoding="utf-8").splitlines()
+    except (UnicodeDecodeError, OSError):
+        lines = []
+    settings: dict[str, tuple[bool, int]] = {}
+    current: str | None = None
+    for i, line in enumerate(lines):
+        block = FUNCTION_BLOCK.match(line)
+        if block:
+            current = block.group("name")
+            continue
+        if ANY_BLOCK.match(line):
+            current = None
+            continue
+        setting = VERIFY_JWT.match(line)
+        if setting and current:
+            settings[current] = (setting.group("value") == "true", i)
+    for name in names:
+        rel = f"supabase/functions/{name}/index.ts"
+        if name not in settings:
+            findings.append(Finding("FN001", rel, 1,
+                                    f"function {name} has no `[functions.{name}]` verify_jwt line in supabase/config.toml; "
+                                    "say true or false there"))
+            continue
+        verify, idx = settings[name]
+        if verify or _reviewed(lines, idx):
+            continue
+        try:
+            source = (base / name / "index.ts").read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            source = ""
+        if not OWN_GUARD.search(_strip_ts_comments(source)):
+            findings.append(Finding("FN002", "supabase/config.toml", idx + 1,
+                                    f"function {name} skips the sign-in check and has no guard of its own "
+                                    "(requireCron or a Stripe signature check); add one or mark this line security-reviewed"))
+    return findings
+
+
 def run(root: Path) -> list[Finding]:
     migrations = sorted((root / "supabase" / "migrations").glob("*.sql"))
-    return lint_sql(migrations, root) + lint_client(root)
+    return lint_sql(migrations, root) + lint_functions(root) + lint_client(root)
 
 
 def main(argv: list[str] | None = None) -> int:
