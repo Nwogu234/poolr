@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:poolr_member/src/features/onboarding/onboarding_controller.dart';
+import 'package:poolr_member/src/providers.dart';
 
 import 'helpers.dart';
 
@@ -54,6 +55,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Pools filling now'), findsOneWidget);
     expect(find.text('Harlow Physio Ltd'), findsOneWidget);
+  });
+
+  testWidgets('sample build: any company name works and the code screen says no email is sent', (tester) async {
+    await pumpMemberApp(tester, overrides: [sampleBuildProvider.overrideWithValue(true)]);
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'me@example.com');
+    await tester.tap(find.text('Email me a code'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Sample app: no email is sent'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '123456');
+    await tester.pumpAndSettle();
+    expect(find.text('Tell us your business'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, 'Kettle and Co');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kettle and Co Ltd'));
+    await tester.enterText(find.byType(TextField).at(1), 'Sam');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('What does your business pay for?'), findsOneWidget);
+  });
+
+  testWidgets('a normal build shows no sample hint on the code screen', (tester) async {
+    final app = await pumpMemberApp(tester);
+    app.container.read(onboardingProvider.notifier)
+      ..start(EntryPath.signUp)
+      ..setEmail('sam@example.com');
+    await app.go('/signup/code');
+    expect(find.textContaining('Sample app'), findsNothing);
   });
 
   testWidgets('a wrong code says so and stays on the code screen', (tester) async {

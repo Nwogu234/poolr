@@ -62,6 +62,13 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Thanks all, see you in the pool');
     await tester.tap(find.byTooltip('Send'));
     await tester.pumpAndSettle();
+    // The new comment is the newest, so it is last in the thread: scroll to it
+    // (whether it is on screen without scrolling depends on today's date).
+    await tester.scrollUntilVisible(
+      find.text('Thanks all, see you in the pool'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Thanks all, see you in the pool'), findsOneWidget);
     expect(find.text("For your safety, comments can't include card or bank details."), findsNothing);
   });

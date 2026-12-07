@@ -81,7 +81,13 @@ class MockAccountRepository implements AccountRepository {
     final q = query.trim().toLowerCase();
     if (q.length < 2) return const [];
     const all = [SampleData.harlowPhysio];
-    return all.where((c) => c.name.toLowerCase().contains(q) || c.companyNumber.contains(q)).toList();
+    final found = all.where((c) => c.name.toLowerCase().contains(q) || c.companyNumber.contains(q)).toList();
+    if (found.isNotEmpty) return found;
+    // Sample data has one real-looking company. So that anyone can finish
+    // sign-up on a sample build, any other name comes back as a made-up match.
+    final typed = query.trim();
+    final name = RegExp(r'\b(ltd|limited|plc|llp)\.?$', caseSensitive: false).hasMatch(typed) ? typed : '$typed Ltd';
+    return [CompanyMatch(name: name, companyNumber: '00000000', status: 'Active', locality: 'Sample town')];
   }
 
   @override

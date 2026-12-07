@@ -4923,6 +4923,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This build isn\'t set up. Please update the app.'**
   String get notSetUpMessage;
+
+  /// No description provided for @sampleCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample app: no email is sent. Type any 6 digits, for example 123456.'**
+  String get sampleCodeHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

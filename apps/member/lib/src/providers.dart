@@ -27,6 +27,12 @@ const supabaseConfig = PoolrSupabaseConfig.fromEnvironment();
 /// The single switch: true when the app was built with a Supabase
 /// publishable key. False (the default, and in every test) keeps the mock
 /// repositories and the board sample data.
+/// A sample-data test build (`--dart-define=ALLOW_SAMPLE_DATA=true`, no
+/// backend key): no emails are sent, so screens that wait for one say so.
+final sampleBuildProvider = Provider<bool>(
+  (ref) => !ref.watch(useBackendProvider) && const bool.fromEnvironment('ALLOW_SAMPLE_DATA'),
+);
+
 final useBackendProvider = Provider<bool>((ref) => supabaseConfig.publishableKey.isNotEmpty);
 
 /// The backend client. `main()` overrides it after `initPoolrSupabase`;

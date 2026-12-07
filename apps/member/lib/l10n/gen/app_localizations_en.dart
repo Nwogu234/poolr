@@ -3035,4 +3035,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notSetUpMessage => 'This build isn\'t set up. Please update the app.';
+
+  @override
+  String get sampleCodeHint => 'Sample app: no email is sent. Type any 6 digits, for example 123456.';
 }
