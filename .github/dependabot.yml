@@ -26,4 +26,9 @@ updates:
     groups:
       deno:
         patterns: ["*"]
+    # Major versions of the payment and database libraries change behaviour:
+    # they are moved on purpose, tested in the sandbox, never by a routine bump.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     open-pull-requests-limit: 5
