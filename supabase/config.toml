@@ -82,6 +82,7 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.unsubscribe]
+# security-reviewed: one-click unsubscribe from an email link; the token in the link is the proof, calls are rate limited and the answer is the same either way
 verify_jwt = false
 
 [functions.company-lookup]
@@ -109,4 +110,7 @@ verify_jwt = false
 verify_jwt = true
 
 [functions.pro-cancel]
+verify_jwt = true
+
+[functions.stripe-setup-intent]
 verify_jwt = true

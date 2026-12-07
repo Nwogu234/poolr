@@ -194,6 +194,94 @@ class ExecRules(unittest.TestCase):
         self.assertEqual(self.repo.rules(), [])
 
 
+class FunctionRules(unittest.TestCase):
+    def setUp(self):
+        self.repo = Repo()
+
+    def tearDown(self):
+        self.repo.close()
+
+    def fn(self, name, source="Deno.serve(() => new Response());\n"):
+        self.repo.write(f"supabase/functions/{name}/index.ts", source)
+
+    def config(self, text):
+        self.repo.write("supabase/config.toml", text)
+
+    def test_function_without_a_setting_is_flagged(self):
+        self.fn("pay")
+        self.config("""
+            [functions.other]
+            verify_jwt = true
+        """)
+        self.assertEqual(self.repo.rules(), ["FN001"])
+
+    def test_function_without_a_config_file_is_flagged(self):
+        self.fn("pay")
+        self.assertEqual(self.repo.rules(), ["FN001"])
+
+    def test_signed_in_function_passes(self):
+        self.fn("pay")
+        self.config("""
+            [functions.pay]
+            verify_jwt = true
+        """)
+        self.assertEqual(self.repo.rules(), [])
+
+    def test_open_function_with_cron_guard_passes(self):
+        self.fn("runner", 'requireCron(req, env("CRON_SECRET"));\n')
+        self.config("""
+            [functions.runner]
+            verify_jwt = false
+        """)
+        self.assertEqual(self.repo.rules(), [])
+
+    def test_open_function_with_stripe_signature_passes(self):
+        self.fn("hook", "event = await stripe().webhooks.constructEventAsync(body, sig, secret);\n")
+        self.config("""
+            [functions.hook]
+            verify_jwt = false
+        """)
+        self.assertEqual(self.repo.rules(), [])
+
+    def test_open_function_without_guard_is_flagged(self):
+        self.fn("open")
+        self.config("""
+            [functions.open]
+            verify_jwt = false
+        """)
+        self.assertEqual(self.repo.rules(), ["FN002"])
+
+    def test_guard_named_only_in_a_comment_does_not_count(self):
+        self.fn("open", "// requireCron(req, secret) was here\n/* constructEvent( */\nDeno.serve(() => new Response());\n")
+        self.config("""
+            [functions.open]
+            verify_jwt = false
+        """)
+        self.assertEqual(self.repo.rules(), ["FN002"])
+
+    def test_reviewed_marker_accepts_an_open_function(self):
+        self.fn("open")
+        self.config("""
+            [functions.open]
+            # security-reviewed: the token in the link is the proof
+            verify_jwt = false
+        """)
+        self.assertEqual(self.repo.rules(), [])
+
+    def test_setting_under_another_block_does_not_count(self):
+        self.fn("pay")
+        self.config("""
+            [functions.pay]
+            [edge_runtime]
+            verify_jwt = true
+        """)
+        self.assertEqual(self.repo.rules(), ["FN001"])
+
+    def test_shared_folder_is_not_a_function(self):
+        self.repo.write("supabase/functions/_shared/http.ts", "export const x = 1;\n")
+        self.assertEqual(self.repo.rules(), [])
+
+
 class ClientRules(unittest.TestCase):
     def setUp(self):
         self.repo = Repo()
@@ -219,6 +307,7 @@ class ClientRules(unittest.TestCase):
 
     def test_server_code_is_not_client_code(self):
         self.repo.write("supabase/functions/stripe-webhook/index.ts", "Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')\n")
+        self.repo.write("supabase/config.toml", "[functions.stripe-webhook]\nverify_jwt = true\n")
         self.assertEqual(self.repo.rules(), [])
 
 
