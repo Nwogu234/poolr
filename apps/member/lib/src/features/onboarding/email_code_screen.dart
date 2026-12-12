@@ -193,6 +193,14 @@ class _EmailCodeScreenState extends ConsumerState<EmailCodeScreen> {
           TextSpan(text: sub2),
         ],
       ),
+      if (ref.watch(sampleBuildProvider)) ...[
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: PoolrColors.lightBlue, borderRadius: BorderRadius.circular(12)),
+          child: Text(l10n.sampleCodeHint, style: PoolrType.bodySm.copyWith(color: PoolrColors.navy)),
+        ),
+      ],
       const SizedBox(height: 24),
       _CodeBoxes(controller: _code, focusNode: _focus, label: l10n.codeFieldLabel, onComplete: _confirm),
       if (_error != null) ...[

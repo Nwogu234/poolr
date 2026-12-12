@@ -2795,5 +2795,6 @@
   "reportProblemProofRefused": "Attach photos or PDFs up to 10 MB.",
   "loadFailedMessage": "We couldn't load your account. Check your connection.",
   "loadFailedTryAgain": "Try again",
-  "notSetUpMessage": "This build isn't set up. Please update the app."
+  "notSetUpMessage": "This build isn't set up. Please update the app.",
+  "sampleCodeHint": "Sample app: no email is sent. Type any 6 digits, for example 123456."
 }
