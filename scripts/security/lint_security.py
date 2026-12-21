@@ -20,6 +20,9 @@ Fast static checks that run on every pull request, with no database needed:
     FN002   a function skips the sign-in check (verify_jwt = false) and has
             no guard of its own: neither the cron secret check (requireCron)
             nor a Stripe signature check (needs a reviewed marker otherwise)
+    FN003   a function keeps the sign-in check (verify_jwt = true) but never
+            calls requireUser: the platform's check also lets a caller through
+            who sends only the public app key, so it is not proof of a user
 
   App code (apps/, packages/)
     KEY001  a server-only secret appears in code that ships to users
@@ -240,6 +243,7 @@ FUNCTION_BLOCK = re.compile(r"^\s*\[functions\.(?P<name>[A-Za-z0-9_-]+)\]\s*(#.*
 ANY_BLOCK = re.compile(r"^\s*\[")
 VERIFY_JWT = re.compile(r"^\s*verify_jwt\s*=\s*(?P<value>true|false)\b")
 OWN_GUARD = re.compile(r"\brequireCron\s*\(|\bconstructEvent(?:Async)?\s*\(")
+USER_GUARD = re.compile(r"\brequireUser\s*\(")
 
 
 def _strip_ts_comments(text: str) -> str:
@@ -249,7 +253,9 @@ def _strip_ts_comments(text: str) -> str:
 
 def lint_functions(root: Path) -> list[Finding]:
     """Every edge function says in config.toml whether the platform checks the
-    caller's sign-in, and one that switches the check off carries its own."""
+    caller's sign-in, and every one carries a check of its own: the platform's
+    check (verify_jwt) also accepts the public app key on its own, so it keeps
+    strangers' junk out but does not prove a signed-in user."""
     findings: list[Finding] = []
     base = root / "supabase" / "functions"
     if not base.is_dir():
@@ -282,13 +288,21 @@ def lint_functions(root: Path) -> list[Finding]:
                                     "say true or false there"))
             continue
         verify, idx = settings[name]
-        if verify or _reviewed(lines, idx):
+        if _reviewed(lines, idx):
             continue
         try:
             source = (base / name / "index.ts").read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             source = ""
-        if not OWN_GUARD.search(_strip_ts_comments(source)):
+        code = _strip_ts_comments(source)
+        if verify:
+            if not USER_GUARD.search(code):
+                findings.append(Finding("FN003", "supabase/config.toml", idx + 1,
+                                        f"function {name} relies on the platform's sign-in check alone, which also "
+                                        "accepts the public app key; call requireUser(req) in the function or mark "
+                                        "this line security-reviewed"))
+            continue
+        if not OWN_GUARD.search(code):
             findings.append(Finding("FN002", "supabase/config.toml", idx + 1,
                                     f"function {name} skips the sign-in check and has no guard of its own "
                                     "(requireCron or a Stripe signature check); add one or mark this line security-reviewed"))
