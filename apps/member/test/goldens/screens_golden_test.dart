@@ -13,6 +13,20 @@ void main() {
     await expectScreen(tester, 'o1_welcome');
   });
 
+  testWidgets('O1 welcome, slide 2', (tester) async {
+    await pumpMemberApp(tester);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    await expectScreen(tester, 'o1_welcome_2');
+  });
+
+  testWidgets('O1 welcome, slide 3', (tester) async {
+    await pumpMemberApp(tester);
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    await expectScreen(tester, 'o1_welcome_3');
+  });
+
   testWidgets('O2 create account', (tester) async {
     await pumpMemberApp(tester, location: '/signup');
     await tester.enterText(find.byType(TextField), 'sam@example.com');

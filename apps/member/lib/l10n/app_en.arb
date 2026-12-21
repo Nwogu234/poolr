@@ -16,7 +16,6 @@
       }
     }
   },
-  "welcomeTitle": "Buy business tools together. Pay less.",
   "welcomeSub": "Team up with other businesses for a better price from vendors Poolr checks and inspects.",
   "welcomeStep1": "Join or start a pool for free",
   "welcomeStep2": "When {count} businesses join, it starts",
@@ -28,6 +27,37 @@
     }
   },
   "welcomeStep3": "More businesses, lower price for all",
+  "welcomeSlide2Sub": "Your pool starts when {count} businesses are in. Nobody is charged before then.",
+  "@welcomeSlide2Sub": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "welcomeSlide3Sub": "When more businesses join, everyone's price drops from the next bill.",
+  "welcomeFreeChip": "Free to join",
+  "welcomeStartsChip": "{count} joined. It starts!",
+  "@welcomeStartsChip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "welcomeNext": "Next",
+  "welcomeSkip": "Skip",
+  "welcomeSlideOf": "Slide {page} of {total}",
+  "@welcomeSlideOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "getStarted": "Get started",
   "haveAccount": "I already have an account",
   "stepOf": "Step {step} of {total}",

@@ -142,12 +142,6 @@ abstract class AppLocalizations {
   /// **'In a pool of {count}'**
   String welcomeInAPoolOf(int count);
 
-  /// No description provided for @welcomeTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Buy business tools together. Pay less.'**
-  String get welcomeTitle;
-
   /// No description provided for @welcomeSub.
   ///
   /// In en, this message translates to:
@@ -171,6 +165,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More businesses, lower price for all'**
   String get welcomeStep3;
+
+  /// No description provided for @welcomeSlide2Sub.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pool starts when {count} businesses are in. Nobody is charged before then.'**
+  String welcomeSlide2Sub(int count);
+
+  /// No description provided for @welcomeSlide3Sub.
+  ///
+  /// In en, this message translates to:
+  /// **'When more businesses join, everyone\'s price drops from the next bill.'**
+  String get welcomeSlide3Sub;
+
+  /// No description provided for @welcomeFreeChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Free to join'**
+  String get welcomeFreeChip;
+
+  /// No description provided for @welcomeStartsChip.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} joined. It starts!'**
+  String welcomeStartsChip(int count);
+
+  /// No description provided for @welcomeNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get welcomeNext;
+
+  /// No description provided for @welcomeSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get welcomeSkip;
+
+  /// No description provided for @welcomeSlideOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide {page} of {total}'**
+  String welcomeSlideOf(int page, int total);
 
   /// No description provided for @getStarted.
   ///

@@ -8,12 +8,51 @@ import 'helpers.dart';
 void main() {
   testWidgets('signed-out people land on Welcome', (tester) async {
     await pumpMemberApp(tester);
-    expect(find.text('Buy business tools together. Pay less.'), findsOneWidget);
+    expect(find.text('Join or start a pool for free'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
+  });
+
+  testWidgets('Welcome has three slides: Next, swipe and Skip all move on', (tester) async {
+    await pumpMemberApp(tester);
+    expect(find.text('Skip'), findsOneWidget);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('When 3 businesses join, it starts'), findsOneWidget);
+    expect(find.text('3 joined. It starts!'), findsOneWidget);
+
+    await tester.drag(find.byType(PageView), const Offset(-400, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('More businesses, lower price for all'), findsOneWidget);
+    expect(find.text('Get started'), findsOneWidget);
+    expect(find.text('Next'), findsNothing);
+    expect(find.text('Skip'), findsNothing);
+
+    await tester.drag(find.byType(PageView), const Offset(400, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Skip'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
+
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    expect(find.text('Get started'), findsOneWidget);
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create your account'), findsOneWidget);
+  });
+
+  testWidgets('I already have an account works from the first slide', (tester) async {
+    await pumpMemberApp(tester);
+    await tester.tap(find.text('I already have an account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsOneWidget);
   });
 
   testWidgets('sign up end to end: email, code, business, interests, choices, done, home', (tester) async {
     final app = await pumpMemberApp(tester);
 
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
     expect(find.text('Create your account'), findsOneWidget);
@@ -59,6 +98,8 @@ void main() {
 
   testWidgets('sample build: any company name works and the code screen says no email is sent', (tester) async {
     await pumpMemberApp(tester, overrides: [sampleBuildProvider.overrideWithValue(true)]);
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'me@example.com');
