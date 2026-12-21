@@ -98,7 +98,10 @@ jobs:
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         if: steps.has.outputs.db == 'true'
         with:
-          version: latest
+          # A fixed CLI version, so the test database image only changes when
+          # this line does. "latest" moved to 3.7.0 on its own and broke every
+          # test file's set-up. Raise it by hand in a pull request of its own.
+          version: 3.6.0
       - name: Start a local database from the migrations
         if: steps.has.outputs.db == 'true'
         run: supabase db start
