@@ -39,9 +39,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get welcomeTitle => 'Buy business tools together. Pay less.';
-
-  @override
   String get welcomeSub => 'Team up with other businesses for a better price from vendors Poolr checks and inspects.';
 
   @override
@@ -54,6 +51,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeStep3 => 'More businesses, lower price for all';
+
+  @override
+  String welcomeSlide2Sub(int count) {
+    return 'Your pool starts when $count businesses are in. Nobody is charged before then.';
+  }
+
+  @override
+  String get welcomeSlide3Sub => 'When more businesses join, everyone\'s price drops from the next bill.';
+
+  @override
+  String get welcomeFreeChip => 'Free to join';
+
+  @override
+  String welcomeStartsChip(int count) {
+    return '$count joined. It starts!';
+  }
+
+  @override
+  String get welcomeNext => 'Next';
+
+  @override
+  String get welcomeSkip => 'Skip';
+
+  @override
+  String welcomeSlideOf(int page, int total) {
+    return 'Slide $page of $total';
+  }
 
   @override
   String get getStarted => 'Get started';

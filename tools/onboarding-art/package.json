@@ -1,0 +1,10 @@
+{
+  "name": "poolr-onboarding-art",
+  "private": true,
+  "description": "Draws the people on the member app's welcome slides from Open Peeps pieces.",
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-peeps": "0.1.10"
+  }
+}
