@@ -219,11 +219,43 @@ class FunctionRules(unittest.TestCase):
         self.fn("pay")
         self.assertEqual(self.repo.rules(), ["FN001"])
 
-    def test_signed_in_function_passes(self):
+    def test_signed_in_function_that_checks_the_user_passes(self):
+        self.fn("pay", "const user = await requireUser(req);\n")
+        self.config("""
+            [functions.pay]
+            verify_jwt = true
+        """)
+        self.assertEqual(self.repo.rules(), [])
+
+    def test_signed_in_function_without_its_own_user_check_is_flagged(self):
         self.fn("pay")
         self.config("""
             [functions.pay]
             verify_jwt = true
+        """)
+        self.assertEqual(self.repo.rules(), ["FN003"])
+
+    def test_user_check_only_imported_or_in_a_comment_does_not_count(self):
+        self.fn("pay", 'import { requireUser } from "../_shared/auth.ts";\n// const user = await requireUser(req);\n')
+        self.config("""
+            [functions.pay]
+            verify_jwt = true
+        """)
+        self.assertEqual(self.repo.rules(), ["FN003"])
+
+    def test_cron_guard_is_not_a_user_check(self):
+        self.fn("pay", 'requireCron(req, env("CRON_SECRET"));\n')
+        self.config("""
+            [functions.pay]
+            verify_jwt = true
+        """)
+        self.assertEqual(self.repo.rules(), ["FN003"])
+
+    def test_reviewed_marker_accepts_a_signed_in_function_without_user_check(self):
+        self.fn("pay")
+        self.config("""
+            [functions.pay]
+            verify_jwt = true # security-reviewed: answers the same to everyone and reads nothing
         """)
         self.assertEqual(self.repo.rules(), [])
 
@@ -306,7 +338,10 @@ class ClientRules(unittest.TestCase):
         self.assertEqual(self.repo.rules(), [])
 
     def test_server_code_is_not_client_code(self):
-        self.repo.write("supabase/functions/stripe-webhook/index.ts", "Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')\n")
+        self.repo.write(
+            "supabase/functions/stripe-webhook/index.ts",
+            "await requireUser(req);\nDeno.env.get('SUPABASE_SERVICE_ROLE_KEY')\n",
+        )
         self.repo.write("supabase/config.toml", "[functions.stripe-webhook]\nverify_jwt = true\n")
         self.assertEqual(self.repo.rules(), [])
 

@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | gitleaks | API keys, tokens and private keys anywhere in git history | every PR, pushes to main, weekly |
 | osv-scanner | Known-vulnerable Dart, npm and other packages in lockfiles | every PR, pushes to main, weekly |
-| `scripts/security/lint_security.py` | Tables without RLS, `SECURITY DEFINER` without `search_path`, policies trusting `user_metadata`, open `using (true)` policies, grants to `anon`, functions left executable by `PUBLIC` (EXEC001), server functions with no explicit `verify_jwt` line (FN001) or with the sign-in check off and no guard of their own (FN002), server secrets in app code | every PR |
+| `scripts/security/lint_security.py` | Tables without RLS, `SECURITY DEFINER` without `search_path`, policies trusting `user_metadata`, open `using (true)` policies, grants to `anon`, functions left executable by `PUBLIC` (EXEC001), server functions with no explicit `verify_jwt` line (FN001) with the sign-in check off and no guard of their own (FN002), or with the sign-in check on but no `requireUser` call (FN003), server secrets in app code | every PR |
 | `supabase test db` | pgTAP policy tests in `supabase/tests/` against a local database built from the migrations | every PR, once `supabase/config.toml` exists |
 | `supabase db lint` | Supabase's own schema linter | same |
 | Dependabot | Outdated GitHub Actions and pub packages | weekly |
@@ -61,8 +61,9 @@ line or the line above (`//` in Dart). Reviews of those markers happen in PR rev
 ### Server functions (Supabase Edge Functions)
 1. Every function has its own `[functions.<name>]` block in `supabase/config.toml` with `verify_jwt` written out. A function with no block gets whatever the deploy tool defaults to, which nobody reviewed.
 2. `verify_jwt = false` only for a function that carries its own check: the scheduler's secret (`requireCron`) or a Stripe signature. Anything else needs a `# security-reviewed:` line that says what stands in for the sign-in check.
-3. A missing secret must stop the function (`env()` throws); it never falls back to "no check".
-4. After every deploy, compare each deployed function's `verify_jwt` with `config.toml`.
+3. `verify_jwt = true` is not proof of a signed-in user. Supabase's check also lets a caller through who sends only the public app key (Supabase's guide to the publishable and secret keys says so). Every such function calls `requireUser(req)` itself before it does anything; `requireUser` asks Supabase Auth who the caller is and refuses anything that is not a user's own token.
+4. A missing secret must stop the function (`env()` throws); it never falls back to "no check".
+5. After every deploy, compare each deployed function's `verify_jwt` with `config.toml`.
 
 ### Secrets
 1. Server secrets only in Supabase Edge Function secrets or GitHub Actions secrets. Never in `apps/`, `packages/`, `.env` files committed to git, or logs.
