@@ -17,10 +17,19 @@ Deno.serve(handler(async (req) => {
   if (stale.length) {
     const { data, error } = await asService().storage.from("exports").remove(stale.map((r) => r.name));
     summary.exports_deleted = data?.length ?? 0;
-    if (error) {
-      summary.export_errors = stale.length - summary.exports_deleted;
-      console.error(`export purge failed: ${summary.export_errors} file(s) left`);
-      await sql`select private.export_purge_failed(${summary.export_errors}, ${error.message ?? ""})`;
+    // Storage can also answer "no error" while removing fewer files than asked
+    // (a low-rights caller sees nothing to remove), so count the shortfall.
+    const left = stale.length - summary.exports_deleted;
+    if (error || left > 0) {
+      summary.export_errors = left;
+      console.error(`export purge failed: ${left} file(s) left`);
+      try {
+        await sql`select private.export_purge_failed(${left}, ${
+          error?.message || "removed fewer than asked"
+        })`;
+      } catch {
+        console.error("export purge alert could not be recorded");
+      }
     }
   }
 
