@@ -3,16 +3,17 @@
 // with the service role for storage and auth admin work.
 import { createClient } from "@supabase/supabase-js";
 import { env } from "./http.ts";
+import { publishableKey, secretKey } from "./keys.ts";
 
 export function asCaller(req: Request) {
-  return createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), {
+  return createClient(env("SUPABASE_URL"), publishableKey(), {
     global: { headers: { Authorization: req.headers.get("authorization") ?? "" } },
     auth: { persistSession: false },
   });
 }
 
 export function asService() {
-  return createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
+  return createClient(env("SUPABASE_URL"), secretKey(), {
     auth: { persistSession: false },
   });
 }
