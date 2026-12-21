@@ -14,6 +14,16 @@ regexes = [
   '''sb_publishable_[A-Za-z0-9_-]+''',
 ]
 
+# Stripe publishable TEST keys (pk_test_...) are public by design as well: they
+# ship inside the apps, and a test key cannot move real money. Still reported:
+# every secret or restricted key (sk_, rk_), webhook signing secrets (whsec_),
+# and LIVE publishable keys, which only belong in a go-live change.
+[[allowlists]]
+description = "Stripe publishable test keys"
+regexes = [
+  '''pk_test_[A-Za-z0-9]{16,}''',
+]
+
 [[allowlists]]
 description = "Test fixtures for the security lint use fake key shapes"
 paths = ['''scripts/security/tests/.*''']
