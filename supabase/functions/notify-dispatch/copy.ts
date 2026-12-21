@@ -109,6 +109,11 @@ const KINDS: Record<string, Copy> = {
     title: "Poolr needs one more thing",
     body: "Open your application in Poolr to see what the vetting team asked for.",
   },
+  "staff.export_purge_failed": {
+    title: "Old data exports could not be deleted",
+    body:
+      "Some data-export files are past their hour and are still stored. Check storage access in Supabase.",
+  },
   "staff.job_failing": {
     title: "A scheduled job keeps failing",
     body: "It has failed 3 times in a row. See the health panel in the admin portal.",

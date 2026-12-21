@@ -1,6 +1,7 @@
 // Hourly tidy-up, called by the scheduler with the CRON_SECRET:
 // - deletes data-export files older than an hour (through the storage API, so
-//   the files themselves go, not just their rows);
+//   the files themselves go, not just their rows). If storage refuses, the
+//   files left are counted, admins are alerted and the run answers 500;
 // - detaches cards at Stripe that were removed in Poolr (sandbox until live).
 import { db } from "../_shared/db.ts";
 import { asService } from "../_shared/clients.ts";
@@ -10,13 +11,17 @@ import { stripe } from "../_shared/stripe.ts";
 Deno.serve(handler(async (req) => {
   requireCron(req, env("CRON_SECRET"));
   const sql = db();
-  const summary = { exports_deleted: 0, cards_detached: 0, card_errors: 0 };
+  const summary = { exports_deleted: 0, export_errors: 0, cards_detached: 0, card_errors: 0 };
 
   const stale = await sql<{ name: string }[]>`select name from private.stale_exports(500) as name`;
   if (stale.length) {
     const { data, error } = await asService().storage.from("exports").remove(stale.map((r) => r.name));
-    if (error) console.error("export purge failed");
     summary.exports_deleted = data?.length ?? 0;
+    if (error) {
+      summary.export_errors = stale.length - summary.exports_deleted;
+      console.error(`export purge failed: ${summary.export_errors} file(s) left`);
+      await sql`select private.export_purge_failed(${summary.export_errors}, ${error.message ?? ""})`;
+    }
   }
 
   for (
@@ -39,5 +44,6 @@ Deno.serve(handler(async (req) => {
       }
     }
   }
-  return json(summary);
+  // A non-200 also marks the run as failing for whoever reads the job log.
+  return json(summary, summary.export_errors > 0 ? 500 : 200);
 }));
